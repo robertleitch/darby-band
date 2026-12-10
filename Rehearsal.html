@@ -2013,8 +2013,8 @@ html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-siz
  </div>
 </div>
 <dialog id="settings">
-  <div class="dhead bandhead"><img id="bhLogo" alt=""><div class="bht"><b id="bhName"></b><small>SETTINGS · VERSION 54</small></div><button id="sClose" aria-label="Close">✕ Close</button></div>
-  <div class="srow" id="verRow"><div class="sl">Version <b id="verNum">54</b> <small id="verMsg"></small></div><button id="verBtn">⟳ Update</button></div>
+  <div class="dhead bandhead"><img id="bhLogo" alt=""><div class="bht"><b id="bhName"></b><small>SETTINGS · VERSION 55</small></div><button id="sClose" aria-label="Close">✕ Close</button></div>
+  <div class="srow" id="verRow"><div class="sl">Version <b id="verNum">55</b> <small id="verMsg"></small></div><button id="verBtn">⟳ Update</button></div>
   <div class="srow">
     <div class="sl">Field view</div>
     <div class="seg" role="group"><button id="vBottom" class="sel">Front ▼ bottom</button><button id="vTop">Front ▲ top</button></div>
@@ -5233,7 +5233,7 @@ const _chainAt48=chainAt; chainAt=function(p){ C2.fdbDone=false; return _chainAt
 // cheater (v54): the downbeat of each block's last measure plays 1-e (the 1 plus the next 16th), so you know you're in the last measure. Every beat stays on time.
 function c2Cheat(s,t,span){ if(!prefs.cheat||s.k!=='play'||C2.beat!==0||C2.bar!==s.bars-1) return;
   if(patFor(`${s.ts[0]}/${s.ts[1]}`).s[0]) return;   // the 16ths already play the e
-  click(t+span/4,'sub','s'); }   // v54: the last bar's downbeat plays 1-e (the 1 plus the next 16th)
+  click(t+span/4,'wood','s'); }   // v55: the Cheater's e is a woodblock at half the 16ths' volume
 function c2NextPlay(i){ for(let k=i+1;k<C2.segs.length;k++){ const x=C2.segs[k]; if(x.k==='play'||x.k==='loop') return x; } return null; }
 // a block that loops until you tap: the "and" comes right before the next block's 1
 function c2CheatTap(s){ if(!prefs.cheat) return; const span=c2Span(Math.max(20,s.b+C2.nudge),s.ts), tt=tNext-span/2; if(tt>ac.currentTime+0.01) click(tt,'bar','acc'); }
@@ -5498,7 +5498,7 @@ runChips(); $('tBpm').textContent=prefs.testBpm; showSplash();
 goSet(prefs.run.startsWith('p:')||prefs.run.startsWith('s:')?rangeOf(prefs.run)[0]:(prefs.run==='move'?1:0)); if(me>=0) setMe(me);
 try{ const g=localStorage.getItem('rm_goto'); if(g){ localStorage.removeItem('rm_goto'); const k=SETS.findIndex(s=>s.l===g); if(k>=0){ goSet(k); setUI('side',true); } } }catch(e){} 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=54;
+const APP_V=55;
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
   const m=$('verMsg'); if(manual) m.textContent='Checking…';
