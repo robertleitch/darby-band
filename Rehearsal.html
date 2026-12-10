@@ -5591,8 +5591,135 @@ const _metDrawerPlace57=metDrawerPlace; metDrawerPlace=function(){ const d=$('me
 const _c2Square57=c2Square; c2Square=function(item,s,i,mini,L){ const el=_c2Square57(item,s,i,mini,L); if(item&&item.mlab&&el){ const n=el.querySelector('.n'); if(n){ n.textContent=item.mlab; el.classList.add('mlab'); } } return el; };
 (function(){ const st=document.createElement('style'); st.textContent='.c2sq.mlab>.n{font-size:9px!important;letter-spacing:0!important;white-space:nowrap}'; document.head.appendChild(st); })();
 try{ asRunUI(); mABUI(); }catch(e){}
+/* ================= v58: Google Drive: pick the band's folder, set up its folders, choose which files the app uses ================= */
+const GD_SUBS=[['SHOW',['Scores','Drill','Audio','Video']],['SETUP',['AppData']]];
+const GD_SHOWN=['Drill','Scores','Audio','Video'];
+const GD_FOLDER='application/vnd.google-apps.folder';
+let GD=(()=>{ try{ return JSON.parse(localStorage.getItem('rm_gdrive')||'{}'); }catch(e){ return {}; } })();
+GD.keys=GD.keys||{cid:'',key:''}; GD.ids=GD.ids||{}; GD.files=GD.files||{}; GD.sel=GD.sel||{}; GD.seen=GD.seen||{};
+let GD_TOK=null, GD_EXP=0, GD_OPEN=false, GD_SUBOPEN={}, GD_BUSY='', GD_MSG='';
+const gdSave=()=>{ try{ localStorage.setItem('rm_gdrive',JSON.stringify(GD)); }catch(e){} };
+const gdEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const gdReady=()=>!!(GD.keys.cid&&GD.keys.key);
+const gdFoldersReady=()=>GD_SUBS.every(([p,kids])=>GD.ids[p]&&kids.every(k=>GD.ids[p+'/'+k]));
+function gdLoad(src){ return new Promise((ok,no)=>{ if(document.querySelector(`script[src="${src}"]`)){ ok(); return; } const s=document.createElement('script'); s.src=src; s.async=true; s.onload=()=>ok(); s.onerror=()=>no(new Error('Could not reach Google. Check the internet connection.')); document.head.appendChild(s); }); }
+let GD_LIBS=null;
+function gdLibs(){ if(!GD_LIBS) GD_LIBS=Promise.all([gdLoad('https://accounts.google.com/gsi/client'),gdLoad('https://apis.google.com/js/api.js')])
+  .then(()=>new Promise(ok=>gapi.load('picker',ok))).catch(e=>{ GD_LIBS=null; throw e; }); return GD_LIBS; }
+const gdLibsOk=()=>!!(window.google&&google.accounts&&google.accounts.oauth2&&google.picker);
+// sign-in: Google's own window asks; the app only keeps the short-lived pass (about an hour) in memory
+function gdToken(){ return new Promise((ok,no)=>{ if(GD_TOK&&Date.now()<GD_EXP) return ok(GD_TOK);
+  const tc=google.accounts.oauth2.initTokenClient({client_id:GD.keys.cid,scope:'https://www.googleapis.com/auth/drive',
+    callback:r=>{ if(r&&r.access_token){ GD_TOK=r.access_token; GD_EXP=Date.now()+((+r.expires_in||3600)-60)*1000; ok(GD_TOK); } else no(new Error(r&&r.error_description||'Google sign-in did not finish.')); },
+    error_callback:e=>no(new Error(e&&e.type==='popup_closed'?'The Google sign-in window was closed.':'Google sign-in did not open. Allow pop-ups for this site and try again.')) });
+  tc.requestAccessToken({prompt:GD_TOK?'':(GD.id?'':'consent'),login_hint:GD.email||undefined}); }); }
+async function gdApi(path,opt={}){ const t=await gdToken();
+  const r=await fetch('https://www.googleapis.com/drive/v3/'+path,{...opt,headers:{Authorization:'Bearer '+t,...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(r.status===401){ GD_TOK=null; throw new Error('Google sign-in ran out. Tap again.'); }
+  const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error((j.error&&j.error.message)||('Drive said no ('+r.status+').')); return j; }
+const gdQ=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+async function gdList(q,fields){ let out=[], pt='';
+  do{ const j=await gdApi('files?'+new URLSearchParams({q,fields:'nextPageToken,files('+fields+')',pageSize:'200',supportsAllDrives:'true',includeItemsFromAllDrives:'true',...(pt?{pageToken:pt}:{})}));
+    out=out.concat(j.files||[]); pt=j.nextPageToken||''; }while(pt); return out; }
+async function gdFind(parent,name){ const f=await gdList(`'${parent}' in parents and name='${gdQ(name)}' and mimeType='${GD_FOLDER}' and trashed=false`,'id,name'); return f[0]||null; }
+async function gdMake(parent,name){ return gdApi('files?supportsAllDrives=true&fields=id,name',{method:'POST',body:JSON.stringify({name,mimeType:GD_FOLDER,parents:[parent]})}); }
+async function gdEnsure(parent,name){ return (await gdFind(parent,name))||(await gdMake(parent,name)); }
+// the one Google step that needs a tap: run it straight from the button so the sign-in window isn't blocked
+function gdTap(fn){ if(!gdReady()){ GD_MSG='Enter the Google keys first.'; gdRender(); return; }
+  if(!gdLibsOk()){ GD_MSG='Connecting to Google… tap again in a moment.'; gdRender(); gdLibs().then(()=>{ GD_MSG=''; gdRender(); },e=>{ GD_MSG=e.message; gdRender(); }); return; }
+  GD_MSG=''; Promise.resolve().then(fn).catch(e=>{ GD_BUSY=''; GD_MSG=e.message||String(e); gdRender(); }); }
+async function gdPick(){ const tok=await gdToken();
+  try{ const me=await gdApi('about?fields=user(emailAddress,displayName)'); GD.email=me.user&&me.user.emailAddress||''; GD.who=me.user&&me.user.displayName||''; }catch(e){}
+  const wasOpen=dlg.open; if(wasOpen) dlg.close(); // the picker can't sit above the settings window
+  const view=new google.picker.DocsView(google.picker.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes(GD_FOLDER).setOwnedByMe(false);
+  const mine=new google.picker.DocsView(google.picker.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes(GD_FOLDER).setOwnedByMe(true);
+  const tab=SETT, back=()=>{ if(wasOpen){ openSettings(); setTab(tab); const c=$('gdCard'); if(c) setTimeout(()=>c.scrollIntoView({block:'start'}),50); } };
+  new google.picker.PickerBuilder().setTitle("Pick the band's folder").setOAuthToken(tok).setDeveloperKey(GD.keys.key).addView(mine).addView(view)
+    .enableFeature(google.picker.Feature.SUPPORT_DRIVES).setCallback(d=>{ const a=d[google.picker.Response.ACTION];
+      if(a===google.picker.Action.PICKED){ const f=d[google.picker.Response.DOCUMENTS][0];
+        if(f.id!==GD.id){ GD.ids={}; GD.files={}; GD.sel={}; GD.seen={}; }
+        GD.id=f.id; GD.name=f.name; GD.url=f.url||('https://drive.google.com/drive/folders/'+f.id);
+        BR.drive=GD.url; try{ brSave(); }catch(e){} gdSave(); GD_OPEN=false; back(); gdRender(); gdCheck(); }
+      else if(a===google.picker.Action.CANCEL) back(); }).build().setVisible(true); }
+// SET UP FOLDERS: SHOW (Scores, Drill, Audio, Video) and SETUP (AppData); folders already there are left alone
+async function gdSetup(){ GD_BUSY='setup'; gdRender();
+  for(const [p,kids] of GD_SUBS){ const pf=await gdEnsure(GD.id,p); GD.ids[p]=pf.id; for(const k of kids){ const kf=await gdEnsure(pf.id,k); GD.ids[p+'/'+k]=kf.id; } }
+  gdSave(); GD_BUSY=''; gdRender(); await gdScan(); }
+// quietly find folders that already exist (no new ones) after picking or on a fresh sign-in
+async function gdCheck(){ try{ for(const [p,kids] of GD_SUBS){ const pf=await gdFind(GD.id,p); if(!pf) continue; GD.ids[p]=pf.id; for(const k of kids){ const kf=await gdFind(pf.id,k); if(kf) GD.ids[p+'/'+k]=kf.id; } }
+  gdSave(); gdRender(); if(gdFoldersReady()) await gdScan(); }catch(e){ GD_MSG=e.message; gdRender(); } }
+const gdUsable=n=>!/\.(sib|sibz|tmp|ds_store)$/i.test(n);
+// read what's in Drill, Scores, Audio, Video. The first look ticks every usable file; files that show up later come in unticked, marked NEW
+async function gdScan(){ GD_BUSY='scan'; gdRender();
+  for(const s of GD_SHOWN){ const id=GD.ids['SHOW/'+s]; if(!id) continue; const first=!GD.seen[s];
+    const fs=await gdList(`'${id}' in parents and trashed=false and mimeType!='${GD_FOLDER}'`,'id,name,modifiedTime,size');
+    fs.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+    const seen=new Set(GD.seen[s]||[]);
+    GD.files[s]=fs.map(f=>({id:f.id,n:f.name,t:f.modifiedTime||'',nw:!first&&!seen.has(f.id)}));
+    fs.forEach(f=>{ if(!(f.id in GD.sel)) GD.sel[f.id]=first&&gdUsable(f.name); });
+    GD.seen[s]=[...new Set([...(GD.seen[s]||[]),...fs.map(f=>f.id)])]; }
+  GD.scanned=Date.now(); gdSave(); GD_BUSY=''; gdRender(); }
+const DRVI='<svg class="gdi" viewBox="0 0 87.3 78" aria-hidden="true"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>';
+const FOLDI='<svg class="gdf" viewBox="0 0 24 20" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h6l2 3h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="#8ab8e8" stroke="#3d658f" stroke-width="1.2"/></svg>';
+function gdKeysHtml(){ return `<div class="gdkeys"><small>One-time Google setup: paste the two values from Google Cloud (see the setup steps).</small>
+  <label>Client ID<input id="gdCid" autocomplete="off" spellcheck="false" placeholder="….apps.googleusercontent.com" value="${gdEsc(GD.keys.cid)}"></label>
+  <label>API key<input id="gdKey" autocomplete="off" spellcheck="false" placeholder="AIza…" value="${gdEsc(GD.keys.key)}"></label></div>`; }
+function gdRender(){ const w=$('gdCard'); if(!w) return; let h='<div class="sl">Google Drive</div>';
+  const msg=GD_MSG?`<small class="gdmsg">${gdEsc(GD_MSG)}</small>`:'';
+  if(!GD.id){
+    h+=`<div class="gdbox"><div class="gdrow">${DRVI}<div><b>Google Drive: not connected</b><small>Pick the band's Drive folder. The app keeps its scores, drill and audio there.</small></div></div>
+      ${gdReady()&&!GD_OPEN?'':gdKeysHtml()}<button class="gdbtn pri" data-a="pick">Connect Google Drive</button>${msg}
+      ${gdReady()?`<button class="gdlink" data-a="keys">${GD_OPEN?'Hide':'Change'} Google keys</button>`:''}</div>`;
+  } else {
+    const ready=gdFoldersReady();
+    h+=`<button class="gdbox gdsum" data-a="toggle" aria-expanded="${GD_OPEN}">${DRVI}<span class="gdtx"><b>${gdEsc(GD.name||'Drive folder')}</b>
+      <small class="${ready?'ok':''}">${ready?'✓ Connected · folders ready':'Connected · folders not set up yet'}</small></span><span class="gdgo">${GD_OPEN?'⌄':'›'}</span></button>`;
+    if(GD_OPEN){ h+=`<div class="gdbox gdopen">${GD.email?`<small>Connected as ${gdEsc(GD.email)}</small>`:''}
+      <button class="gdbtn" data-a="pick">Change folder</button>
+      ${ready?`<button class="gdbtn done" data-a="setup">✓ Folders ready</button>`:`<button class="gdbtn pri" data-a="setup" ${GD_BUSY?'disabled':''}>${GD_BUSY==='setup'?'Setting up…':FOLDI.replace('gdf','gdf w')+' Set up folders'}</button>
+      <small>Makes these inside ${gdEsc(GD.name||'the folder')} (skips any already there): SHOW (with Scores, Drill, Audio, Video inside) and SETUP (with AppData inside)</small>`}
+      ${msg}<button class="gdlink" data-a="keys2">Google keys</button>${GD_OPEN==='keys'?gdKeysHtml():''}</div>`; }
+    else if(msg) h+=msg;
+    if(ready){ h+='<div class="gdlist">'; GD_SHOWN.forEach(s=>{ const fs=GD.files[s], op=!!GD_SUBOPEN[s];
+        const cnt=fs?`${fs.length} file${fs.length===1?'':'s'} · ${fs.filter(f=>GD.sel[f.id]).length} in use`:(GD_BUSY==='scan'?'reading…':'tap to read');
+        h+=`<button class="gdfh" data-a="sub" data-s="${s}" aria-expanded="${op}"><span class="ch">${op?'▾':'▸'}</span>${FOLDI}${s}<span class="cnt">${cnt}</span></button>`;
+        if(op&&fs){ if(!fs.length) h+=`<div class="gdfi empty">Nothing in ${s} yet. Add files to SHOW / ${s} in Google Drive.</div>`;
+          fs.forEach(f=>{ const on=!!GD.sel[f.id], sib=/\.sibz?$/i.test(f.n);
+            h+=`<label class="gdfi"><input type="checkbox" data-f="${f.id}" ${on?'checked':''}><span class="bx"></span><span class="nm">${gdEsc(f.n)}<small>${sib?'Sibelius file: export MusicXML to use it':(f.t?'changed '+new Date(f.t).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'')}</small></span>${f.nw?'<span class="nw">NEW</span>':''}</label>`; }); } });
+      h+=`<button class="gdlink" data-a="scan">${GD_BUSY==='scan'?'Reading Drive…':'↻ Check Drive for new files'}</button></div>`; } }
+  w.innerHTML=h;
+  w.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{ e.preventDefault(); const a=b.dataset.a;
+    if(a==='pick') gdTap(gdPick);
+    else if(a==='toggle'){ GD_OPEN=!GD_OPEN; GD_MSG=''; gdRender(); }
+    else if(a==='keys'){ GD_OPEN=!GD_OPEN; gdRender(); }
+    else if(a==='keys2'){ GD_OPEN=GD_OPEN==='keys'?true:'keys'; gdRender(); }
+    else if(a==='setup'){ if(gdFoldersReady()) return; gdTap(gdSetup); }
+    else if(a==='scan') gdTap(gdScan);
+    else if(a==='sub'){ const s=b.dataset.s; GD_SUBOPEN[s]=!GD_SUBOPEN[s]; if(GD_SUBOPEN[s]&&!GD.files[s]) gdTap(gdScan); else gdRender(); } });
+  w.querySelectorAll('input[data-f]').forEach(c=>c.onchange=()=>{ GD.sel[c.dataset.f]=c.checked; gdSave(); gdRender(); });
+  const ci=$('gdCid'), ki=$('gdKey'); const keyCh=()=>{ GD.keys={cid:(ci.value||'').trim(),key:(ki.value||'').trim()}; gdSave(); if(gdReady()) gdLibs().catch(()=>{}); };
+  if(ci) ci.onchange=keyCh; if(ki) ki.onchange=keyCh; }
+(function(){ const st=document.createElement('style'); st.textContent=`html body dialog#settings #gdCard:not(#zz#yy#xx){padding:14px 4px 16px!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .sl{font-weight:600!important;font-size:19px!important;margin-bottom:6px!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdbox{display:block!important;width:100%!important;text-align:left!important;border:1.5px solid var(--b-act)!important;border-radius:12px!important;padding:12px!important;background:#fff!important;font:inherit!important;color:inherit!important;margin-top:8px!important;box-sizing:border-box!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdrow{display:flex!important;align-items:center!important;gap:10px!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdi{width:34px!important;height:34px!important;flex:none!important}html body dialog#settings #gdCard:not(#zz#yy#xx) b{font-size:15px!important}html body dialog#settings #gdCard:not(#zz#yy#xx) small{display:block!important;color:#5b6b7b!important;font-size:12.5px!important;margin-top:2px!important;line-height:1.35!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdsum{display:flex!important;align-items:center!important;gap:12px!important;cursor:pointer!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdtx{flex:1!important;min-width:0!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdsum small.ok{color:#24713a!important;font-weight:600!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdgo{font-size:26px!important;color:var(--b-act)!important;line-height:1!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdbtn{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;height:44px!important;margin-top:10px!important;border-radius:9px!important;font:700 13px system-ui!important;letter-spacing:.1em!important;text-transform:uppercase!important;border:1.5px solid var(--b-act)!important;background:#fff!important;color:var(--b-deep)!important;cursor:pointer!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdbtn.pri{background:var(--b-deep)!important;color:#fff!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdbtn.done{color:#24713a!important;cursor:default!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdbtn:disabled{opacity:.7!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdf{width:20px!important;height:16px!important;flex:none!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdf.w path{fill:#fff!important;stroke:#fff!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdlink{border:0!important;background:none!important;padding:0!important;margin-top:10px!important;font:500 12.5px system-ui!important;color:var(--b-act)!important;text-decoration:underline!important;cursor:pointer!important;display:block!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdmsg{color:#8a3a14!important;margin-top:8px!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdkeys{margin-top:10px!important;display:flex!important;flex-direction:column!important;gap:8px!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdkeys label{display:flex!important;flex-direction:column!important;gap:3px!important;font:700 12px system-ui!important;color:var(--b-deep)!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdkeys input{border:1px solid var(--b-t2)!important;background:var(--b-t1)!important;border-radius:8px!important;padding:7px 9px!important;font:13px ui-monospace,monospace!important;color:inherit!important;min-width:0!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdlist{margin-top:10px!important;border:1.5px solid var(--b-act)!important;border-radius:12px!important;background:#fff!important;overflow:hidden!important;padding-bottom:10px!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdlist .gdlink{margin:10px 14px 0!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfh{display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;padding:12px 14px!important;border:0!important;border-top:1px solid #e3e8ee!important;background:#fff!important;font:600 15px system-ui!important;color:var(--b-deep)!important;cursor:pointer!important;text-align:left!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfh:first-child{border-top:0!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfh .cnt{margin-left:auto!important;font:500 12.5px system-ui!important;color:#5b6b7b!important;white-space:nowrap!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfh .ch{color:var(--b-act)!important;width:14px!important;text-align:center!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi{display:flex!important;align-items:center!important;gap:10px!important;padding:9px 14px 9px 46px!important;border-top:1px solid #eef1f5!important;font-size:13.5px!important;color:#1d2b38!important;background:#f7f9fb!important;cursor:pointer!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi.empty{color:#5b6b7b!important;cursor:default!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi input{position:absolute!important;opacity:0!important;pointer-events:none!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi .bx{width:20px!important;height:20px!important;border-radius:5px!important;border:1.8px solid var(--b-act)!important;flex:none!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;background:#fff!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi input:checked+.bx{background:var(--b-deep)!important;border-color:var(--b-deep)!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi input:checked+.bx::after{content:'✓';color:#fff!important;font:700 13px system-ui!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi .nm{flex:1!important;min-width:0!important;line-height:1.3!important;word-break:break-word!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi small{color:#7a8896!important;font-size:11.5px!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi .nw{font:700 10px system-ui!important;letter-spacing:.08em!important;background:#e6eef7!important;color:var(--b-deep)!important;padding:2px 6px!important;border-radius:5px!important}
+html body dialog#settings #gdCard:not(#zz#yy#xx) button::after{content:none!important}
+html body dialog#settings #gdCard:not(#zz#yy#xx) button{box-shadow:none!important;outline-offset:2px}
+html body dialog#settings #gdCard:not(#zz#yy#xx) .gdbtn{box-shadow:none!important}
+html body dialog#settings #gdCard:not(#zz#yy#xx) .gdbox.gdsum{height:auto!important;padding:12px 14px!important;white-space:normal!important;justify-content:flex-start!important;text-transform:none!important;letter-spacing:0!important;font:inherit!important;color:inherit!important;background:#fff!important;border:1.5px solid var(--b-act)!important;border-radius:12px!important}
+html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfh{height:auto!important;border-radius:0!important;border-top:1px solid #e3e8ee!important;text-transform:none!important;letter-spacing:0!important;justify-content:flex-start!important}
+html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfh:first-child{border-top:0!important}
+html body dialog#settings #gdCard:not(#zz#yy#xx) .gdlink{height:auto!important;text-transform:none!important;letter-spacing:0!important;display:block!important;border-radius:0!important;border:0!important;background:none!important;line-height:1.4!important;font:500 12.5px system-ui!important;padding:0!important}`;
+  document.head.appendChild(st);
+  const d=$('settings'); if(!d) return; const c=document.createElement('div'); c.id='gdCard'; c.className='srow col';
+  const at=$('ssuOpen')||$('ssOpen'); if(at&&at.parentElement===d) at.after(c); else { const ah=d.querySelector('.admhead'); if(ah) ah.before(c); else d.appendChild(c); }
+  SETPROG.add('gdCard');
+  // the old link box and the "server comes next" button give way to this card
+  const ad=$('adDrive'); if(ad&&ad.closest('.ar')) ad.closest('.ar').style.display='none';
+  const ck=$('drvCheck'); if(ck) ck.style.display='none';
+  const _fr=fileRows; fileRows=function(){ _fr(); const m=$('drvMsg'); if(m) m.textContent=GD.id?`Drive folder: ${GD.name} (PROGRAM › Google Drive). Until the app reads Drive, it plays the files built into this version:`:'Connect Google Drive under PROGRAM › Google Drive. Until then the app plays the files built into this version:'; };
+  try{ fileRows(); }catch(e){}
+  gdRender(); if(gdReady()) gdLibs().catch(()=>{});
+  const _os=openSettings; openSettings=function(){ _os(); gdRender(); }; $('bGear').onclick=openSettings; })();
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=57;
+const APP_V=58;
 try{ $('spVer').textContent='VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
