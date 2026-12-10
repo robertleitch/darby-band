@@ -1136,7 +1136,7 @@ body.met.freem #free .fgo{display:none!important}
 .c2pick[hidden],.c2pg[hidden]{display:none!important}
 .c2grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media (min-width:700px){ .c2grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px} }
-.c2sq{position:relative;aspect-ratio:1;border-radius:12px;background:#fff;border:2px solid #cce0f5;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform .12s}
+.c2sq.cfl{box-shadow:inset 0 0 0 3px #e8a317}.c2sq .cfb{position:absolute;top:2px;right:3px;z-index:2;background:#e8a317;color:#fff;border-radius:99px;font:800 9px/1.4 system-ui;padding:0 4px;cursor:pointer}.c2sq{position:relative;aspect-ratio:1;border-radius:12px;background:#fff;border:2px solid #cce0f5;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform .12s}
 .c2sq .n{position:absolute;top:4px;left:7px;font:600 10px system-ui;color:#9aa3ad;z-index:1}
 .c2sq .t2{flex:1;display:flex;align-items:center;justify-content:center;padding:0 4px}
 .c2sq .t2 b{font:700 clamp(20px,6.4vw,32px) system-ui;letter-spacing:-.02em;white-space:nowrap}
@@ -3258,6 +3258,67 @@ function svFrame(){ if(!svOpen) return; $('svPlay').textContent=playing?'■':'�
   $('svDone').style.height=y+'px'; const dot=$('svDot'); dot.hidden=!(playing||pv.cur>=0); dot.style.top=y+'px';
   const cr=k>=0?rows[k]:null; if(cr!==svCurRow){ rows.forEach(r=>r.classList.toggle('cur',r===cr)); svCurRow=cr;
     if(cr&&playing){ const b=cr.getBoundingClientRect(), vh=window.innerHeight; if(b.top<140||b.bottom>vh-20) $('scoreView').scrollBy({top:b.top-vh*0.4,behavior:'smooth'}); } } }
+/* ================= v55: drill vs music slow-downs =================
+   Compare the drill writer's taps with the score's rits.
+   Both slow → the rit is as deep as the drill's. Only one slows → a question to decide ("to check");
+   until it's decided the block shows a ! . The blocks are rebuilt from the answer, and the met follows the blocks. */
+(function(){ if(!D.sync||!D.steady||!RITS) return; const sy=D.sync, N=sy.length, b=c=>60/(sy[c]-sy[c-1]);
+  const med=a=>{ const q=a.slice().sort((x,y)=>x-y); return q[Math.floor(q.length/2)]; };
+  const before=a=>med([0,1,2,3,4,5,6,7].map(k=>b(a-8+k)));
+  const pctAt=a=>(a<9||a+4>=N)?null:100*(1-((b(a+2)+b(a+3))/2)/before(a));
+  const r5=v=>Math.max(5,Math.min(40,Math.round(v/5)*5));
+  const setOf=p=>{ for(let i=1;i<NS;i++) if(SETS[i].s>=p-1e-6) return SETS[i].l; return SETS[NS-1].l; };
+  const btAt=p=>BT.find(x=>Math.abs(x.p-p)<1e-6);
+  // 1) the score's rits
+  RITS.forEach(r=>{ const d=pctAt(r.a); if(d==null) return; r.drill=Math.round(d);
+    if(d>=7){ r.def=r5(d); return; }                       // both slow: match the drill
+    const x=SC.find(y=>y.ctl&&y.ctl.t==='rit'&&y.ctl.rit===r.a); if(!x) return;   // music slows, drill doesn't
+    x.kind='decide'; x.cat='rit'; x.ctl.cf='music'; r.cid=x.id; r.dpct=r.def;
+    x.ctl.q=`The score says rit. here, but the drill doesn't slow down. Which should the app follow?`; });
+  // 2) slow-downs in the drill taps that the score doesn't mark
+  const busy=p=>RITS.some(r=>Math.abs(r.a-p)<8)||SC.some(y=>y.ctl&&/tempo|freely|m17|rit\+atempo|missing/.test(y.ctl.t)&&Math.abs(y.p-p)<8);
+  const add=[]; let last=-99;
+  for(let a=9;a<N-12;a++){ const bf=before(a), end=(b(a+2)+b(a+3))/2, af=med([0,1,2,3,4,5,6,7].map(k=>b(a+4+k)));
+    if(!(end<0.85*bf&&af>0.92*bf&&af<1.12*bf&&b(a+3)<b(a)*0.97)) continue;
+    if(a-last<=6){ last=a; continue; } last=a;
+    let s0=a; for(const k of [0,-1,1,-2,2]){ const t=btAt(a+k); if(t&&t.b===1){ s0=a+k; break; } }
+    const bt=btAt(s0); if(!bt||busy(s0)) continue; add.push({a:s0,d:pctAt(s0)??pctAt(a),bt}); }
+  add.forEach(({a,d,bt})=>{ const id='rd'+a;
+    RITS.push({sc:'',m:bt.m,set:setOf(a),a,n:4,def:0,k:'d'+a,dpct:r5(d||10),cid:id,drill:Math.round(d||0)});
+    SC.push({id,mv:bt.mv,m:bt.m,kind:'decide',cat:'rit',mlabel:`m. ${bt.m}`,says:[['w','drill: slows'],['plain','score: no rit.']],
+      ctl:{t:'rit',rit:a,cf:'drill',q:`The drill slows down here, but the score has no rit. Which should the app follow?`},p:a,set:setOf(a)}); });
+  SC.sort((x,y)=>x.mv-y.mv||x.p-y.p);
+  // a decided conflict sets the rit: Slow → the rit, Steady → no rit
+  RITS.forEach(r=>{ if(!r.cid) return; const x=SC.find(y=>y.id===r.cid), ch=sc.ch[r.cid];
+    if(ch==='steady') ritPct[ritKey(r)]=0; else if(ch==='slow'&&ritPct[ritKey(r)]===undefined) ritPct[ritKey(r)]=r.dpct||10;
+    else if(!ch&&x&&x.ctl.cf==='drill') delete ritPct[ritKey(r)]; });
+})();
+const cfChoice=x=>sc.ch[x.id]||(x.ctl.cf==='music'?'slow':'steady');
+const _ctlEl55=ctlEl; ctlEl=function(x){ const c=x.ctl; if(!c||!c.cf) return _ctlEl55(x);
+  const h=document.createElement('div'); h.className='svh'; h.onclick=e=>e.stopPropagation();
+  const q=document.createElement('div'); q.className='q'; q.textContent=c.q; h.appendChild(q);
+  const r=RITS.find(y=>y.a===c.rit), cur=cfChoice(x);
+  h.appendChild(segEl([['slow',c.cf==='music'?'Slow down (score)':'Slow down (drill)'],['steady',c.cf==='music'?'Stay steady (drill)':'Stay steady (score)']],cur,v=>{
+    sc.ch[x.id]=v; sc.chk[x.id]=1; if(r){ if(v==='steady') ritPct[ritKey(r)]=0; else ritPct[ritKey(r)]=r.dpct||r.def||10; try{ localStorage.setItem('rm_rits',JSON.stringify(ritPct)); }catch(e){} }
+    scApply(); svRows(); }));
+  if(cur==='slow') h.appendChild(ritStep(c.rit));
+  return h; };
+// after any score choice: rebuild the blocks so they show it, and the met plays them
+const _scApply55=scApply; scApply=function(){ _scApply55(); try{ if(typeof RUNBPM!=='undefined') for(const k in RUNBPM) delete RUNBPM[k];
+  if(typeof RUN!=='undefined'&&RUN.id){ const c=CHF, was=FC.side; metLoadRun(RUN.id,true); setCHF(c); FC.side=was; if(was==='met'&&typeof freePages==='function'){ fPage='tempo'; freePages(); } if(typeof mcUI==='function') mcUI(); } }catch(e){} };
+// blocks that still have an open drill/music question get a !
+const _runBuild55=runBuild; runBuild=function(id){ const r=_runBuild55(id); if(!r) return r;
+  r.chain.items.forEach((it,fi)=>{ if(it.t!=='ref'||!r.meas[fi]) return; const ms=r.meas[fi], p0=BT[ms[0].js[0]].p, lm=ms[ms.length-1], p1=BT[lm.js[lm.js.length-1]].p;
+    const x=SC.find(y=>y.ctl&&y.ctl.cf&&isNeed(y)&&y.p>=p0-1e-6&&y.p<=p1+1e-6); if(x&&r.blocks[it.id]) r.blocks[it.id].cf=x.id; });
+  return r; };
+const _c2Square55=c2Square; c2Square=function(item,s,i,mini,L){ const el=_c2Square55(item,s,i,mini,L);
+  if(item.t==='ref'){ const bl=libGet(item.id); if(bl&&bl.cf){ el.classList.add('cfl'); const t=document.createElement('span'); t.className='cfb'; t.textContent='!'; t.title='Drill and music disagree here: tap to decide';
+    t.onclick=e=>{ e.stopPropagation(); svFilter='need'; svOpenFn(); }; el.appendChild(t); } }
+  return el; };
+// the Cheater's woodblock: hollow 'tock', half the 16ths' level
+const _buildClicks55=buildClicks; buildClicks=function(){ _buildClicks55(); const sr=ac.sampleRate, n=Math.round(sr*0.06), w=ac.createBuffer(1,n,sr), d=w.getChannelData(0);
+  for(let i=0;i<n;i++){ const t=i/sr; d[i]=0.17*Math.exp(-t/0.011)*(0.75*Math.sin(2*Math.PI*1180*t)+0.25*Math.sin(2*Math.PI*1960*t))+(t<0.0012?0.06*(Math.random()*2-1)*(1-t/0.0012):0); }
+  BUF.wood=w; };
 function svOpenFn(){ if(playing) stop(); dlg.close(); svOpen=true; pv.on=true; $('scoreView').hidden=false; $('svWarn').hidden=prefs.tsrc==='steady'; svChips(); svPlayer(); svRows(); }
 function svClose(){ if(playing) stop(); svOpen=false; pv.on=false; svCurRow=null; $('scoreView').hidden=true; openSettings(); }
 $('ssOpen').onclick=svOpenFn; $('svBack').onclick=svClose;
