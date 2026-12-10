@@ -5347,6 +5347,12 @@ addEventListener('resize',()=>rotApply()); addEventListener('orientationchange',
 if(screen.orientation&&screen.orientation.addEventListener) screen.orientation.addEventListener('change',()=>setTimeout(()=>rotApply(true),60));
 if(window.visualViewport) visualViewport.addEventListener('resize',()=>{ if(ROT.on) document.documentElement.style.setProperty('--fcvh',ROT.H+'px'); });
 const _fcGo48r=fcGo; fcGo=function(k){ _fcGo48r(k); rotApply(); };
+/* v56 */ // MET shows the A·B run picked in DRILL (or whatever run is picked there) instead of the old one, while setting up
+const _fcGo56=fcGo; fcGo=function(k){ _fcGo56(k);
+  if(k!=='met'||FC.mode!=='field'||!RUN.id||!FC.metChain||playing||metLive()) return;
+  const id=String(prefs.run||'show'); if(id===RUN.id||!/^(show$|p:|s:)/.test(id)) return;
+  if(id.startsWith('s:')&&!sections[+id.slice(2)]) return;
+  try{ metLoadRun(id,true); }catch(e){} };
 const _setView48r=setView; setView=function(v){ _setView48r(v); rotApply(); };
 const _fcMode48r=fcMode; fcMode=function(m){ _fcMode48r(m); rotApply(); };
 setTimeout(()=>rotApply(),0);
@@ -5499,7 +5505,7 @@ runChips(); $('tBpm').textContent=prefs.testBpm; showSplash();
 goSet(prefs.run.startsWith('p:')||prefs.run.startsWith('s:')?rangeOf(prefs.run)[0]:(prefs.run==='move'?1:0)); if(me>=0) setMe(me);
 try{ const g=localStorage.getItem('rm_goto'); if(g){ localStorage.removeItem('rm_goto'); const k=SETS.findIndex(s=>s.l===g); if(k>=0){ goSet(k); setUI('side',true); } } }catch(e){} 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=55;
+const APP_V=56;
 try{ $('spVer').textContent='VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
