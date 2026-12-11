@@ -113,7 +113,8 @@ const LS=(()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');
 const DEF={screen:'p_welcome',name:'Robert Leitch',title:'Director of Bands',sees:'Mr. Leitch',school:'Hilliard Darby High School',band:'Hilliard Darby Marching Band',city:'Hilliard',state:'Ohio',season:'2026',email:'rleitch@school.org',paid:false,tokens:25,used:0,main:'#253d56',accent:'#8ab8e8',logo:'',folder:null,fcFolders:null,files:[],saved:false};
 let S=Object.assign({},DEF,JSON.parse(LS.getItem('fcSetupTest')||'{}'));
 const save=()=>LS.setItem('fcSetupTest',JSON.stringify(S));
-const G=JSON.parse(LS.getItem('fcSetupGoogle')||'{}'); // {clientId,apiKey,appId}
+const G=(()=>{let g={};try{g=JSON.parse(LS.getItem('fcSetupGoogle')||'{}')}catch(e){}
+ if(!g.clientId){try{const k=(JSON.parse(LS.getItem('rm_gdrive')||'{}').keys)||{};if(k.cid&&k.key){g={clientId:k.cid,apiKey:k.key,fromApp:true}}}catch(e){}}return g})(); // reuses the live app's Google keys on the same site
 const gReady=()=>!!(G.clientId&&G.apiKey);
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -272,7 +273,7 @@ V.c_publish=()=>desk('after',`<h2 class="t">Publish</h2><div class="card"><b>Com
 function fit(){const d=document.querySelector('.desk');if(d){d.style.zoom=Math.min(1,(innerWidth-24)/1360)}}
 addEventListener('resize',fit);
 function render(){jump.value=S.screen;$('#stage').innerHTML=(V[S.screen]||V.p_welcome)();bind();fit();
- const gs=$('#gstat');gs.textContent=gReady()?(token?'Google: connected':'Google: ready (sign in on first use)'):'Google: demo mode';gs.className=gReady()?'on':''}
+ const gs=$('#gstat');gs.textContent=gReady()?(token?'Google: connected':(G.fromApp?'Google: using the app\'s keys':'Google: ready (sign in on first use)')):'Google: demo mode';gs.className=gReady()?'on':''}
 function bind(){
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
  document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>ACT[b.dataset.act](b));

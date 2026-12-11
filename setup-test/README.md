@@ -10,7 +10,7 @@ A clickable test page for reviewing the director setup flow. It is **not** linke
 
 With no settings filled in, the page uses a **demo Drive** with sample folders and files.
 
-To use a real Drive:
+On darbybandscores.org the page **reuses the Google keys already saved in the live app** (Client ID and Picker API key from the app's Google Drive settings), so nothing new is needed there. Otherwise, to use a real Drive:
 
 1. In Google Cloud, create a project and turn on the **Google Drive API** and the **Google Picker API**.
 2. Under Credentials, create an **OAuth client ID** (type: Web application). Add the page's address as an authorized JavaScript origin, for example `https://darbybandscores.org`.
