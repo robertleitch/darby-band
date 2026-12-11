@@ -1413,7 +1413,7 @@ body #c2TopBtn>i svg,body #c2BotBtn>i svg{display:block}
 /* ================= v24: FIELD | PROGRAM ================= */
 .fcmode{display:flex;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 2px #253d56;flex:none;align-self:center}
 .fcmode button{border:0;background:#fff;color:#253d56;font:700 10.5px system-ui;letter-spacing:.1em;padding:0 10px;height:32px;cursor:pointer;touch-action:manipulation}
-.fcmode button.sel[data-m="field"]{background:#2e8b57;color:#fff}
+.fcmode button.sel[data-m="field"]{background:#253d56;color:#fff}
 .fcmode button.sel[data-m="prog"]{background:#3d658f;color:#fff}
 .fcnav{display:flex;gap:5px;margin:6px 0 4px;flex:none}
 .fcnav button{flex:1;height:34px;border:0;border-radius:9px;background:#fff;box-shadow:inset 0 0 0 2px #253d56;color:#253d56;font:700 11.5px system-ui;letter-spacing:.14em;cursor:pointer;touch-action:manipulation}
@@ -2014,8 +2014,8 @@ html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-siz
  </div>
 </div>
 <dialog id="settings">
-  <div class="dhead bandhead"><img id="bhLogo" alt=""><div class="bht"><b id="bhName"></b><small>SETTINGS · VERSION 55</small></div><button id="sClose" aria-label="Close">✕ Close</button></div>
-  <div class="srow" id="verRow"><div class="sl">Version <b id="verNum">55</b> <small id="verMsg"></small></div><button id="verBtn">⟳ Update</button></div>
+  <div class="dhead bandhead"><img id="bhLogo" alt=""><div class="bht"><b id="bhName"></b><small id="setVer">SETTINGS · VERSION</small></div><button id="sClose" aria-label="Close">✕ Close</button></div>
+  <div class="srow" id="verRow"><div class="sl">Version <b id="verNum"></b> <small id="verMsg"></small></div><button id="verBtn">⟳ Update</button></div>
   <div class="srow">
     <div class="sl">Field view</div>
     <div class="seg" role="group"><button id="vBottom" class="sel">Front ▼ bottom</button><button id="vTop">Front ▲ top</button></div>
@@ -5512,11 +5512,9 @@ goSet(prefs.run.startsWith('p:')||prefs.run.startsWith('s:')?rangeOf(prefs.run)[
 try{ const g=localStorage.getItem('rm_goto'); if(g){ localStorage.removeItem('rm_goto'); const k=SETS.findIndex(s=>s.l===g); if(k>=0){ goSet(k); setUI('side',true); } } }catch(e){} 
 /* v57 */ // SHOW tab on the Met too · one A-B button (SHOW panel and Met) · a picked run shows only its sets · no + SET
 //          Met: A-B beside the chain ✕, LOOP is just its symbol, Chains drawer opens right under MET | DRILL
-//          colours: off = white with a blue outline · on / picked = navy with a blue outline and white text · RUN stays green
+//          colours: off = white with a blue outline · on / picked = navy with a blue outline and white text
 //          Met ♪ view: a block for every rehearsal section of the score
 (function(){ const N='#253d56', BL='#3d658f', st=document.createElement('style'); st.textContent=`
-html body.showtab.freem #edge:not(#zz){display:flex!important}
-html body.showtab.freem main:not(#zz){padding-right:26px!important;box-sizing:border-box}
 html body #asRun>#asA:not(#zz),html body #asRun>#asB:not(#zz),html body #asRun>#asClr:not(#zz),html body #asRun>.to:not(#zz),html body #asRun>#asAdd:not(#zz),html body #addSet:not(#zz){display:none!important}
 html body button.v57ab:not(#a#b#c#d){flex:none!important;min-width:72px!important;height:44px!important;min-height:0!important;padding:0 10px!important;margin:0!important;box-sizing:border-box;border:0!important;border-radius:3px!important;font:700 16px/1 system-ui!important;letter-spacing:.06em!important;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;background:#fff!important;color:${BL}!important;box-shadow:inset 0 0 0 2px ${BL}!important}
 html body button.v57ab.on:not(#a#b#c#d){background:${N}!important;color:#fff!important;box-shadow:inset 0 0 0 3px ${BL}!important}
@@ -5538,7 +5536,7 @@ html body #mcSw:not(#zz),html body #bkSw:not(#zz){background:${BL}!important}
 html body button.sel:not(#a#b#c#d):not(.sbk),html body .seg>button.sel:not(#a#b#c#d),html body .chsm.sel:not(#a#b#c#d),html body #moBtn.on:not(#a#b#c#d),html body .dotcard .dcf.on:not(#a#b#c#d),html body .dotcard .dcb button.on:not(#a#b#c#d){background:${N}!important;color:#fff!important;border-color:${BL}!important;box-shadow:inset 0 0 0 3px ${BL}!important}
 html body #fcNav>button:not(#a#b#c#d){background:#fff!important;color:${BL}!important;box-shadow:inset 0 0 0 2px ${BL}!important}
 html body #fcNav>button.sel:not(#a#b#c#d){background:${N}!important;color:#fff!important;box-shadow:inset 0 0 0 3px ${BL}!important}
-html body #fcMode>button[data-m="field"].sel:not(#a#b#c#d#e){background:#2e8b57!important;color:#fff!important;box-shadow:none!important;border-color:#1d5c3a!important}
+html body #fcMode>button[data-m="field"].sel:not(#a#b#c#d#e){background:${N}!important;color:#fff!important;box-shadow:inset 0 0 0 3px ${BL}!important;border-color:${BL}!important}
 html body .fbar #fGo2.fgo2:not(.on):not(.tap):not(.back):not(#a#b#c#d){background:${N}!important;color:#fff!important;box-shadow:inset 0 0 0 3px ${BL}!important}
 `; document.head.appendChild(st); })();
 // SHOW tab: shown on the Met too (field mode) whenever the SHOW panel is closed
@@ -5718,9 +5716,34 @@ html body dialog#settings #gdCard:not(#zz#yy#xx) .gdlink{height:auto!important;t
   try{ fileRows(); }catch(e){}
   gdRender(); if(gdReady()) gdLibs().catch(()=>{});
   const _os=openSettings; openSettings=function(){ _os(); gdRender(); }; $('bGear').onclick=openSettings; })();
+/* v59 */ // Met: no way to the SHOW panel (no tab, no edge swipe; Chains is enough) · Settings: tap a set on the Met = Cue or Play
+const metNoShow=()=>FC.mode==='field'&&view==='met';
+const _applyUI59=applyUI; applyUI=function(){ if(ui.side&&metNoShow()){ ui.side=false; try{ uiSave(); }catch(e){} } _applyUI59(); };
+const _fcUI59=fcUI; fcUI=function(){ _fcUI59(); if(ui.side&&metNoShow()) applyUI(); };
+setTimeout(()=>{ if(ui.side&&metNoShow()) applyUI(); },0);
+(function(){ const st=document.createElement('style'); st.textContent=`
+html body.met.fc-field #edge:not(#a#b#c){display:none!important}
+#setGrid .sbk.cued{outline:4px solid #253d56!important;outline-offset:-2px;background:#dfe9f5!important}
+`; document.head.appendChild(st); })();
+// tap a set: 'play' = starts it (as before) · 'cue' = picks it, PLAY starts from it
+let TAPSET='play'; try{ if(localStorage.getItem('rm_tapset')==='cue') TAPSET='cue'; }catch(e){}
+let CUE=-1, cueKey='';
+function cueOn(){ return TAPSET==='cue'&&CUE>=0&&FC.mode==='field'&&view==='met'&&RV==='sets'&&!!RUN.id&&CUE>RUN.a&&CUE<=RUN.z; }
+function cueMark(){ const g=$('setGrid'); if(!g) return; g.querySelectorAll('.sbk').forEach(e=>e.classList.toggle('cued',TAPSET==='cue'&&+e.dataset.i===CUE)); }
+function cueSet(i){ CUE=i; cueMark(); try{ fGoUI(); }catch(e){} }
+const _setGridUI59=setGridUI; setGridUI=function(){ const k=RUN.id+'|'+RUN.a+'|'+RUN.z; if(k!==cueKey){ cueKey=k; CUE=-1; } _setGridUI59(); const g=$('setGrid'); if(!g) return;
+  g.querySelectorAll('.sbk').forEach(e=>e.onclick=()=>{ const i=+e.dataset.i; if(TAPSET==='cue'){ cueSet(CUE===i?-1:i); return; } runFromSet(i); }); cueMark(); };
+const _fGoUI59=fGoUI; fGoUI=function(){ _fGoUI59(); const b=$('fGo2'); if(!b||testing||playing||!cueOn()) return; if(/PLAY/.test(b.textContent)) b.textContent='▶  PLAY FROM '+SETS[CUE].l; };
+(function(){ const g=$('fGo2'); if(!g) return; const prev=g.onclick; g.onclick=e=>{ if(cueOn()&&!testing&&!playing){ runFromSet(CUE); try{ fGoUI(); }catch(x){} return; } return prev&&prev.call(g,e); }; })();
+(function(){ const fv=$('vBottom'); const row=fv&&fv.closest('.srow'); if(!row) return; const r=document.createElement('div'); r.className='srow'; r.id='tapSetRow';
+  r.innerHTML='<div class="sl">Tap a set (Met)<br><small>Cue: a tap picks the set, PLAY starts it · Play: a tap starts it right away</small></div><div class="seg" role="group" id="tapSetSeg"><button data-v="cue">Cue</button><button data-v="play">Play</button></div>';
+  row.after(r); const ui=()=>r.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.v===TAPSET));
+  r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ TAPSET=b.dataset.v; try{ localStorage.setItem('rm_tapset',TAPSET); }catch(e){} if(TAPSET==='play') CUE=-1; ui(); cueMark(); try{ fGoUI(); }catch(e){} }); ui(); })();
+try{ setGridUI(); }catch(e){}
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=58;
+const APP_V=59;
 try{ $('spVer').textContent='VERSION '+APP_V; }catch(e){}
+try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
   const m=$('verMsg'); if(manual) m.textContent='Checking…';
