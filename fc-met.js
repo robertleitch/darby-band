@@ -1,0 +1,478 @@
+/* Field Commander · Metronome Only (free) with Blocks and Chains.
+   One self-contained module so the main app can load the same engine later.
+   Use: FCMet.mount(element, {onHome}) · FCMet.stop()
+   Data is kept on this device (localStorage "fcmet.v1"). Item formats match Rehearsal.html:
+   block {id,name,ts:[n,d],a,b,bars,crv}, chain {id,name,items:[{t:'ref',id}|{t:'loop'}|{t:'stop',n}|{t:'hold',n,sec}|{t:'div',name}|{t:'chain',id}]} */
+(function(){
+'use strict';
+const KEY='fcmet.v1';
+const TSL=['2/4','3/4','4/4','5/4','6/8','7/8','9/8','12/8'];
+const ICON={
+ run:'<svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg>',
+ build:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 20.5l1.1-4.4L16.3 4.4a2.1 2.1 0 0 1 3 0l.3.3a2.1 2.1 0 0 1 0 3L7.9 19.4z"/><path d="M14.3 6.4l3.3 3.3"/></svg>',
+ blocks:'<svg viewBox="0 0 24 24" class="fx-ic"><rect x="2.5" y="5" width="8.5" height="14" rx="2"/><rect x="13" y="5" width="8.5" height="14" rx="2"/><path d="M2.5 12h8.5M13 12h8.5"/></svg>',
+ chains:'<svg viewBox="0 0 24 24" class="fx-ic"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>',
+ sounds:'<svg viewBox="0 0 24 24" class="fx-ic"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+ sort:'<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l7 7.5H5z M12 21l-7-7.5h14z" fill="#1c2733"/></svg>',
+ up:'<svg viewBox="0 0 10 7" width="11" height="8"><path d="M1 6 L5 2 L9 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>'};
+const PRE={
+ loop:{n:'Loop',sym:'∞',c:'#0f8a8a',bg:'#e3f4f4',sub:'until tap'},
+ stop:{n:'Stop',sym:'■',c:'#b3261e',bg:'#fbe9e7',sub:'then count-off'},
+ hold:{n:'Hold',sym:'‖',c:'#5d6773',bg:'#eef0f2',sub:'tap or seconds'},
+ div:{n:'Marker',sym:'⚑',c:'#253d56',bg:'#e8eef5',sub:'section label'}};
+const STRIP={'':'#9fb0c3',up:'#3b6fb6',dn:'#d47a3c',stop:'#b3261e',loop:'#0f8a8a',hold:'#5d6773'};
+
+/* ---------------- data ---------------- */
+let DB=null;
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function seed(){let t=Date.now()-100000;const b=(id,name,ts,a,bb,bars)=>({id,name,ts,a,b:bb,bars,crv:'lin',created:t++});
+ const blocks=[b('b_wu','Warm-up',[4,4],96,96,8),b('b_s100','Steady 100',[4,4],100,100,4),b('b_s120','Steady 120',[4,4],120,120,4),b('b_s140','Steady 140',[4,4],140,140,4),
+  b('b_68','6/8 groove',[6,8],120,120,8),b('b_68s','6/8 groove',[6,8],120,120,2),b('b_p120','Push to 120',[4,4],100,120,4),b('b_p140','Push to 140',[4,4],120,140,8),b('b_set','Settle',[4,4],144,110,4)];
+ const r=id=>({t:'ref',id});
+ const chains=[
+  {id:'c_fr',name:'Full Rehearsal',created:t++,items:[{t:'div',name:'Part 1 · Warm-up'},r('b_wu'),{t:'loop'},{t:'stop',n:4},{t:'div',name:'Part 2'},r('b_p140'),r('b_s140'),{t:'div',name:'Part 3'},r('b_68'),r('b_68s'),r('b_set'),{t:'hold',n:2,sec:0},r('b_wu')]},
+  {id:'c_dw',name:'Double Warm-up',created:t++,items:[{t:'chain',id:'c_wu'},{t:'chain',id:'c_wu'}]},
+  {id:'c_wu',name:'Warm-up',created:t++,items:[r('b_s100'),r('b_p120'),r('b_s120')]}];
+ return {v:1,blocks,chains,slots:['c_wu','c_fr',null,null],bpm:120,ts:'4/4',mode:'run',tab:'blocks',sortB:'created',sortC:'created',loaded:null}}
+function load(){try{DB=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){DB=null}
+ if(!DB||!Array.isArray(DB.blocks)||!Array.isArray(DB.chains))DB=seed();
+ if(!Array.isArray(DB.slots))DB.slots=[null,null,null,null];}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+const blk=id=>DB.blocks.find(x=>x.id===id);
+const chn=id=>DB.chains.find(x=>x.id===id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kindOf=b=>b.b>b.a?'up':b.b<b.a?'dn':'';
+const tempoTxt=b=>b.a===b.b?String(b.a):`${b.a}${b.b>b.a?'↗':'↘'}${b.b}`;
+function flat(items,seen){seen=seen||new Set();const out=[];
+ items.forEach((it,top)=>{if(it.t==='chain'){const c=chn(it.id);if(!c||seen.has(c.id))return;seen.add(c.id);flat(c.items,seen).forEach(x=>out.push({it:x.it,top}));seen.delete(c.id);return}out.push({it,top})});return out}
+function has(aId,bId,seen){if(aId===bId)return true;seen=seen||new Set();if(seen.has(aId))return false;seen.add(aId);const a=chn(aId);return !!a&&a.items.some(it=>it.t==='chain'&&has(it.id,bId,seen))}
+const CRV={lin:t=>t,late:t=>t*t,early:t=>1-(1-t)*(1-t),s:t=>(1-Math.cos(Math.PI*t))/2};
+function resolve(items){let prev={bpm:DB.bpm||120,ts:[4,4]};const segs=items.map(it=>{
+  if(it.t==='ref'){const b=blk(it.id);if(!b)return{k:'skip'};prev={bpm:b.b,ts:[...b.ts]};return{k:'play',ts:[...b.ts],a:b.a,b:b.b,bars:b.bars,crv:b.crv||'lin'}}
+  if(it.t==='loop')return{k:'loop',ts:[...prev.ts],a:prev.bpm,b:prev.bpm,bars:1};
+  if(it.t==='hold')return{k:'wait',n:it.n||0,sec:it.sec||0,hold:1};
+  if(it.t==='stop')return{k:'wait',n:it.n==null?4:it.n,stop:1};
+  if(it.t==='div')return{k:'div'};return{k:'skip'}});
+ segs.forEach((s,i)=>{if(s.k!=='wait')return;let nx=null;for(let j=i+1;j<segs.length;j++){if(segs[j].k==='play'||segs[j].k==='loop'){nx=segs[j];break}if(segs[j].k==='wait')break}
+  if(!nx)for(let j=i-1;j>=0;j--)if(segs[j].k==='play'||segs[j].k==='loop'){nx={ts:segs[j].ts,a:segs[j].b};break}
+  s.ts=nx?[...nx.ts]:[4,4];s.a=nx?nx.a:(DB.bpm||120)});return segs}
+const span=(bpm,ts)=>60/bpm*4/ts[1];
+function tempoAt(s,bar,beat){if(s.a===s.b)return s.a;const n=s.ts[0],T=s.bars*n,f=T>1?(bar*n+beat)/(T-1):1;return s.a+(s.b-s.a)*(CRV[s.crv]||CRV.lin)(Math.max(0,Math.min(1,f)))}
+function dur(s){if(s.k==='wait')return(s.sec||0)+(s.n?s.n*span(s.a,s.ts):0);
+ if(s.k==='play'||s.k==='loop'){let t=0;for(let b=0;b<s.bars;b++)for(let k=0;k<s.ts[0];k++)t+=span(tempoAt(s,b,k),s.ts);return t}return 0}
+function itemKind(it,seg){if(it.t==='ref'){const b=blk(it.id);return b?kindOf(b):''}return it.t==='stop'?'stop':it.t==='loop'?'loop':it.t==='hold'?'hold':''}
+function info(c){const f=flat(c.items),segs=resolve(f.map(x=>x.it));let n=0,t=0,wait=false;const kinds=[];
+ f.forEach((x,i)=>{if(x.it.t==='div')return;n++;t+=dur(segs[i]);kinds.push(itemKind(x.it));if(/loop|stop|hold/.test(x.it.t))wait=true});return{n,t,wait,kinds,f,segs}}
+const fmt=t=>`${Math.floor(t/60)}:${String(Math.round(t%60)).padStart(2,'0')}`;
+const strip=kinds=>`<div class="fx-strip">${(kinds.length?kinds:['']).slice(0,24).map(k=>`<i style="background:${STRIP[k]||STRIP['']}"></i>`).join('')}</div>`;
+
+/* ---------------- styles ---------------- */
+const CSS=`
+.fxm{--main:#253d56;--line:#cfdcec;--panel:#eaf1fa;--text:#1c2733;--muted:#5d6773;--go:#2e8b57;--red:#b3261e;--up:#3b6fb6;--dn:#d47a3c;
+ position:relative;height:100%;width:100%;overflow:hidden;background:#f4f5f2;color:var(--text);font-family:Inter,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+ display:flex;flex-direction:column;gap:8px;padding:12px 12px calc(34px + env(safe-area-inset-bottom,0px));box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.fxm *{box-sizing:border-box}
+.fxm button{font:inherit;font-weight:700;font-size:14px;letter-spacing:1px;height:44px;border-radius:8px;white-space:nowrap;cursor:pointer;padding:0 10px;margin:0}
+.fx-act{background:var(--main);color:#fff;border:1px solid var(--main)}
+.fx-ch{background:#fff;color:var(--main);border:1px solid var(--main)}.fx-ch.on{background:var(--main);color:#fff}
+.fx-top{display:flex;gap:8px;align-items:center;flex:none}
+.fx-sw{display:flex;border:1px solid var(--main);border-radius:6px;overflow:hidden;flex:none}
+.fx-sw button{border:0;border-radius:0;padding:0 9px;height:42px;font-size:12px;letter-spacing:.6px;display:flex;align-items:center;gap:6px;background:#fff;color:var(--main)}
+.fx-sw button.on{background:var(--main);color:#fff}
+.fx-gear{width:46px;font-size:20px!important;padding:0!important;letter-spacing:0!important}
+.fx-fc{margin-left:auto;display:flex;align-items:center;gap:6px;background:#fff;color:var(--main);border:1px solid var(--main);padding:0 8px 0 5px!important;font-size:13px!important;letter-spacing:0!important;font-weight:800!important;min-width:0;overflow:hidden}
+.fx-fc img{width:28px;height:28px;border-radius:6px;flex:none}
+.fx-ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.fx-tabs{display:flex;gap:8px;flex:none}.fx-tabs button{flex:1;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 4px}
+.fx-panel{flex:1;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;padding:10px;gap:8px;position:relative}
+.fx-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;min-height:44px}
+.fx-hl{display:flex;align-items:center;gap:10px;min-width:0}
+.fx-hl .fx-ic{width:28px;height:28px;color:var(--main)}
+.fx-ttl{font-size:22px;font-weight:800;color:var(--main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-sum{font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap}
+.fx-sortb{width:34px!important;height:34px!important;padding:0!important;border:1px solid var(--line)!important;border-radius:8px;background:#f4f6f9;display:flex;align-items:center;justify-content:center;flex:none}
+.fx-new{padding:0 14px!important}
+.fx-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin:0 -10px -10px;padding:2px 10px 34px;-webkit-overflow-scrolling:touch;
+ -webkit-mask-image:linear-gradient(#000 calc(100% - 30px),transparent);mask-image:linear-gradient(#000 calc(100% - 30px),transparent)}
+.fx-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+.fx-gl{grid-column:1/-1;font-size:11px;font-weight:800;letter-spacing:2px;color:var(--muted);margin:6px 0 0}
+.fx-t{position:relative;aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1px;padding:3px;min-width:0;cursor:pointer;color:var(--text)}
+.fx-t b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fx-t span{font-size:17px;font-weight:700;line-height:1.1;white-space:nowrap}
+.fx-t small{font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fx-t em{position:absolute;top:3px;left:6px;font-style:normal;font-size:9px;font-weight:700;color:var(--muted)}
+.fx-t .ck{position:absolute;top:3px;left:0;right:0;font-size:10px;color:var(--main);font-weight:800}
+.fx-t.up{background:#e6effb;border-color:var(--up)}.fx-t.up span{color:#2a5ea8}
+.fx-t.dn{background:#fbede6;border-color:var(--dn)}.fx-t.dn span{color:#b4582a}
+.fx-t.pk{border:2px solid var(--main)}
+.fx-t.chain{border-color:var(--main);gap:2px}.fx-t.chain b{white-space:normal;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.fx-t.chain .fx-ic{width:18px;height:18px;color:var(--main)}.fx-t.chain .fx-strip{width:80%;height:6px;gap:2px}
+.fx-t.off{opacity:.45;cursor:default}
+.fx-t.plus{border:1px solid var(--main);color:var(--main)}.fx-t.plus span{font-size:30px;color:var(--main)}.fx-t.plus small{color:var(--main);font-weight:800;letter-spacing:1px;font-size:10px}
+.fx-t.slot{border:2px dashed var(--main);background:#f4f7fb;color:var(--main);cursor:default}.fx-t.slot span{font-size:24px;line-height:1}.fx-t.slot small{color:var(--main);font-weight:800;letter-spacing:1px;margin-top:3px}
+.fx-mk{grid-column:1/-1;display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid var(--main);background:#e8eef5;border-radius:8px;color:var(--main);font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-lit{position:relative;z-index:60;box-shadow:0 0 0 3px #fff;border:2px solid var(--main)!important}
+.fx-drag{opacity:.35}
+.fx-ghost{position:absolute;z-index:80;pointer-events:none;opacity:.9;transform:scale(1.06);box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.fx-ins{position:absolute;z-index:79;background:var(--main);border-radius:2px;pointer-events:none}
+.fx-cards{display:flex;flex-direction:column;gap:8px}
+.fx-cc{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;color:var(--text)}
+.fx-cc .r1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.fx-cc b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fx-cc small{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+.fx-cc.pk{border:2px solid var(--main)}
+.fx-strip{display:flex;gap:3px;height:10px}.fx-strip i{flex:1;border-radius:3px}
+.fx-go{flex:none;width:100%;height:56px!important;background:var(--go);color:#fff;border:1px solid var(--go);font-size:17px!important;letter-spacing:3px!important;display:flex;align-items:center;justify-content:center;gap:10px}
+.fx-go.on{background:var(--main);border-color:var(--main)}
+.fx-go svg{width:22px;height:22px}
+.fx-empty{color:var(--muted);font-size:14px;text-align:center;padding:30px 10px}
+/* run view */
+.fx-metp{align-items:center;justify-content:space-between}
+.fx-st{width:100%;text-align:center;font-size:12px;font-weight:700;color:var(--main);letter-spacing:.5px;min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.fx-dial{position:relative;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#80aedc,#5b8cc0 55%,#3d6a9c);box-shadow:0 10px 26px rgba(37,61,86,.35);touch-action:none;cursor:grab;margin:auto 0;flex:none}
+.fx-tk{position:absolute;inset:0;pointer-events:none}
+.fx-tk i{position:absolute;left:50%;top:50%;width:3px;height:4.5%;margin-left:-1.5px;background:#ffffff99;border-radius:2px;transform-origin:50% 0}
+.fx-tk i.tm{height:6%;width:4px;margin-left:-2px;background:#fff}
+.fx-knob{position:absolute;width:13%;aspect-ratio:1;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 50% 62%,#fff 0%,#f1f4f8 55%,#d9e1ea 100%);box-shadow:inset 0 5px 9px rgba(0,0,0,.45),inset 0 -3px 4px rgba(255,255,255,.95),0 1px 1px rgba(255,255,255,.35)}
+.fx-cen{position:absolute;inset:29%;pointer-events:none;border-radius:50%;background:#2c3d4e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background .08s}
+.fx-cen b{font-size:calc(var(--dz,240px)*.17);line-height:1;font-weight:800}.fx-cen span{font-size:12px;color:#c9d6e3;margin-top:4px}
+.fx-cen.beat{background:#3f5d7c}.fx-cen.one{background:#e8a317}.fx-cen.one span{color:#fff}
+.fx-ctl{width:100%;display:flex;flex-direction:column;gap:8px;flex:none}
+.fx-row{display:flex;gap:8px;width:100%}.fx-row button{flex:1;font-size:16px;padding:0}
+.fx-ts{display:flex;gap:6px;width:100%;align-items:center}
+.fx-ts .ar{flex:none;width:32px;padding:0;font-size:18px}
+.fx-tsl{flex:1;display:flex;gap:6px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none}.fx-tsl::-webkit-scrollbar{display:none}
+.fx-tsl button{flex:0 0 64px;font-size:16px;padding:0}
+.fx-tsl.dim{opacity:.5}
+.fx-drawer{flex:none;width:100%;height:32px!important;background:var(--main);color:#fff;border:1px solid var(--main);font-size:12px!important;letter-spacing:2px!important;display:flex;align-items:center;justify-content:center;gap:10px;overflow:hidden}
+.fx-drawer .fx-ic{width:20px;height:20px}
+.fx-drawer em{font-style:normal;letter-spacing:.5px;text-transform:none;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.fx-slots{display:flex;gap:8px;flex:none}
+.fx-slots button{flex:1;min-width:0;height:52px!important;border:1px solid var(--line);background:#fff;border-radius:12px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px!important;color:#9fb0c3;padding:0 4px!important;letter-spacing:0!important;line-height:1.1}
+.fx-slots button.full{color:var(--main);border-color:var(--main)}
+.fx-slots button.full i{font-style:normal;font-size:10px;color:var(--muted)}
+.fx-slots button.full b{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-slots button.on{background:var(--main);color:#fff}.fx-slots button.on i{color:#c9d6e3}
+/* popups */
+.fx-ov{position:absolute;inset:0;z-index:50;background:rgba(28,39,51,.45);display:flex;justify-content:center;padding:14px 20px 20px;align-items:center}
+.fx-ov.top{align-items:flex-start}.fx-ov.bot{align-items:flex-end;padding-bottom:40px}
+.fx-card{position:relative;z-index:70;background:#fff;border-radius:12px;padding:20px;width:100%;max-width:360px;box-shadow:0 12px 32px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:10px;max-height:100%}
+.fx-card.wide{max-width:none;padding:14px}
+.fx-card .big{height:56px!important;width:100%;font-size:18px!important;letter-spacing:.5px!important;font-weight:800!important}
+.fx-card .del{background:#fff;color:var(--red);border:1px solid var(--red)}
+.fx-card .yes{background:var(--red);color:#fff;border:1px solid var(--red)}
+.fx-card .fx-t.hero{width:56%;align-self:center;gap:6px;cursor:default}
+.fx-card .fx-t.hero b{font-size:17px}.fx-card .fx-t.hero span{font-size:30px}.fx-card .fx-t.hero small{font-size:13px}.fx-card .fx-t.hero em{font-size:13px;top:8px;left:12px}
+.fx-card .fx-t.hero.chain .fx-ic{width:30px;height:30px}
+.fx-card .fx-mk.hero{cursor:default}
+.fx-nm{display:flex;align-items:center;gap:12px;height:56px;border:1px solid var(--main);border-radius:8px;padding:0 14px}
+.fx-nm span{font-size:22px;color:var(--main)}.fx-nm .fx-ic{width:26px;height:26px;color:var(--main)}
+.fx-nm input{flex:1;min-width:0;border:0;outline:0;font:inherit;font-size:22px;font-weight:700;color:var(--text);background:transparent}
+.fx-seg{display:flex;border:1px solid var(--main);border-radius:6px;overflow:hidden;width:100%;flex:none}
+.fx-seg button{flex:1;height:32px!important;border:0;border-radius:0!important;background:#fff;color:var(--main);font-size:12px!important;letter-spacing:1px}
+.fx-seg button.on{background:var(--main);color:#fff}
+.fx-addbody{flex:1;min-height:0;overflow-y:auto;margin:0 -14px -14px;padding:0 14px 14px}
+.fx-sep{border-top:1px solid var(--line);margin:0 -14px}
+.fx-insb{height:44px!important;width:100%;letter-spacing:1px!important;font-weight:800!important;font-size:15px!important}
+.fx-insb[disabled]{background:#fff;color:#9fb0c3;border:1px solid var(--line);cursor:default}
+/* block editor */
+.fx-ed{gap:10px;padding:14px}
+.fx-ed .in{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.fx-lab{font-size:12px;font-weight:800;letter-spacing:2px;color:#3d658f}
+.fx-name{display:flex;align-items:center;gap:12px}
+.fx-name input{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:8px;background:#ecf3fb;padding:0 14px;font:inherit;font-size:20px;font-weight:600;color:var(--text);outline:0}
+.fx-mtr{display:flex;gap:6px;align-items:center}
+.fx-mtr .ar{flex:none;width:32px;height:52px!important;padding:0;font-size:18px}
+.fx-mtrl{flex:1;display:flex;gap:6px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none}.fx-mtrl::-webkit-scrollbar{display:none}
+.fx-mtrl button{flex:0 0 calc((100% - 12px)/3.2);height:52px!important;font-size:24px!important;padding:0;border-radius:6px!important}
+.fx-box{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
+.fx-tbox{height:178px;justify-content:center}
+.fx-stp{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px}
+.fx-stp button{width:56px!important;height:56px!important;padding:0!important;border-radius:6px!important;font-size:28px!important;flex:none}
+.fx-stp b{flex:1;text-align:center;font-size:48px;font-weight:800;line-height:1}
+.fx-two{display:flex;gap:10px;width:100%;height:178px}
+.fx-two .fx-box{flex:1;justify-content:center}
+.fx-two .fx-box b{font-size:44px;font-weight:800;line-height:1.1}
+.fx-two .pm{display:flex;gap:8px}
+.fx-two .pm button{width:56px!important;height:56px!important;padding:0!important;border-radius:6px!important;font-size:28px!important}
+.fx-x{position:absolute;top:6px;right:6px;width:28px!important;height:28px!important;padding:0!important;border:1px solid var(--line)!important;background:#fff!important;color:var(--muted)!important;border-radius:6px!important;font-size:16px!important;letter-spacing:0!important}
+.fx-addon{height:28px!important;padding:0 12px!important;border-radius:6px!important;font-size:11px!important;letter-spacing:1.5px!important;font-weight:800!important}
+.fx-edb{display:flex;gap:12px;align-items:center}
+.fx-edb .fx-t{flex:none;width:30%;cursor:default;box-shadow:0 2px 6px rgba(37,61,86,.12)}
+.fx-edb .fx-t b{font-size:12px}.fx-edb .fx-t span{font-size:18px}.fx-edb .fx-t small{font-size:10px}
+.fx-edb .btns{flex:1;display:flex;flex-direction:column;gap:8px}
+.fx-edb .btns button{width:100%;height:44px!important;font-size:18px!important;letter-spacing:0!important}
+.fx-toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);z-index:90;background:#1c2733;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none}
+`;
+
+/* ---------------- state ---------------- */
+let root=null,opts={},UI={chain:null},pop=null;
+const P={on:false,ctx:null,next:0,beat:0,timer:null,q:[],raf:0,endAt:0,taps:[],ang:0};
+let C=null; // loaded chain play state
+
+function $(s){return root.querySelector(s)}
+function $$(s){return [...root.querySelectorAll(s)]}
+function toast(m){const t=document.createElement('div');t.className='fx-toast';t.textContent=m;root.appendChild(t);setTimeout(()=>t.remove(),1800)}
+
+/* ---------------- tiles ---------------- */
+function tileBlock(b,num,cls){return `<div class="fx-t ${kindOf(b)} ${cls||''}">${num!=null?`<em>${num}</em>`:''}<b>${esc(b.name)}</b><span>${tempoTxt(b)}</span><small>${b.ts[0]}/${b.ts[1]} · ${b.bars} bar${b.bars===1?'':'s'}</small></div>`}
+function tilePreset(t,sub,num,cls){const p=PRE[t];return `<div class="fx-t ${cls||''}" style="background:${p.bg};border-color:${p.c}">${num!=null?`<em>${num}</em>`:''}<b>${p.n}</b><span style="color:${p.c}">${p.sym}</span><small>${esc(sub)}</small></div>`}
+function tileChain(c,num,cls,sub){const f=info(c);return `<div class="fx-t chain ${cls||''}">${num!=null?`<em>${num}</em>`:''}${ICON.chains}<b>${esc(c.name)}</b>${strip(f.kinds)}<small>${sub||`${f.n} block${f.n===1?'':'s'} · ${fmt(f.t)}`}</small></div>`}
+function presetSub(it,prevBpm){if(it.t==='loop')return prevBpm?`${prevBpm} · until tap`:'until tap';if(it.t==='stop')return (it.n==null?4:it.n)?`count-off ${it.n==null?4:it.n}`:'no count-off';
+ if(it.t==='hold')return it.sec?`${it.sec}s${it.n?` · count ${it.n}`:''}`:(it.n?`count ${it.n}`:'until tap');return ''}
+function tileItem(it,num,cls,prevBpm){if(it.t==='ref'){const b=blk(it.id);return b?tileBlock(b,num,cls):`<div class="fx-t ${cls||''}"><b>missing</b></div>`}
+ if(it.t==='chain'){const c=chn(it.id);return c?tileChain(c,num,cls):`<div class="fx-t ${cls||''}"><b>missing</b></div>`}
+ if(it.t==='div')return `<div class="fx-t ${cls||''}" style="background:#e8eef5;border-color:#253d56;color:#253d56"><b>Marker</b><span style="color:#253d56">⚑</span><small style="color:#253d56">${esc(it.name||'Marker')}</small></div>`;
+ return tilePreset(it.t,presetSub(it,prevBpm),num,cls)}
+function cardChain(c,cls,extra){const f=info(c);return `<div class="fx-cc ${cls||''}" ${extra||''}><div class="r1"><b>${esc(c.name)}</b><small>${f.n} block${f.n===1?'':'s'} · ${f.wait?'about ':''}${fmt(f.t)}</small></div>${strip(f.kinds)}</div>`}
+
+/* ---------------- sorting ---------------- */
+function sorted(list,how,tempo){const a=[...list];
+ if(how==='name')a.sort((x,y)=>x.name.localeCompare(y.name,undefined,{numeric:true})||x.created-y.created);
+ else if(how==='tempo')a.sort((x,y)=>tempo(x)-tempo(y)||x.name.localeCompare(y.name));
+ else a.sort((x,y)=>(x.created||0)-(y.created||0));return a}
+
+/* ---------------- render ---------------- */
+function render(){if(!root)return;closePop(true);
+ const run=DB.mode!=='build';
+ root.innerHTML=`<div class="fx-top"><div class="fx-sw"><button data-mode="run" class="${run?'on':''}">${ICON.run}RUN</button><button data-mode="build" class="${run?'':'on'}">${ICON.build}BUILD</button></div>
+  <button class="fx-act fx-gear" aria-label="Settings">⚙</button>
+  <button class="fx-fc" id="fxHome" title="Back to the opening screen"><img src="${opts.logo||''}" alt="">Field Commander</button></div>`+(run?runHTML():buildHTML());
+ $$('[data-mode]').forEach(b=>b.onclick=()=>{if(DB.mode===b.dataset.mode&&b.dataset.mode==='build'&&UI.chain){UI.chain=null}DB.mode=b.dataset.mode;save();render()});
+ $('#fxHome').onclick=()=>{stop();opts.onHome&&opts.onHome()};
+ if(run)bindRun();else bindBuild();}
+
+/* ======== BUILD ======== */
+function buildHTML(){const tab=DB.tab||'blocks';
+ const tabs=`<div class="fx-tabs">${[['blocks','BLOCKS'],['chains','CHAINS'],['sounds','SOUNDS']].map(([k,l])=>`<button data-tab="${k}" class="fx-ch ${tab===k?'on':''}">${ICON[k]}${l}</button>`).join('')}</div>`;
+ if(tab==='chains'&&UI.chain&&chn(UI.chain))return tabs+builderHTML();
+ if(tab==='chains')return tabs+chainsHTML();
+ if(tab==='sounds')return tabs+`<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${ICON.sounds}<span class="fx-ttl">Sounds</span></div></div><div class="fx-empty">Sounds are coming later.</div></div>`;
+ return tabs+blocksHTML()}
+function blockSections(list,tileFn){const st=list.filter(b=>b.a===b.b),tc=list.filter(b=>b.a!==b.b);let h='';
+ if(st.length)h+=`<div class="fx-gl">STEADY</div>`+st.map(tileFn).join('');
+ if(tc.length)h+=`<div class="fx-gl">TEMPO CHANGE</div>`+tc.map(tileFn).join('');return h}
+function blocksHTML(){const list=sorted(DB.blocks,DB.sortB,b=>b.a);
+ return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${ICON.blocks}<span class="fx-ttl">Blocks</span><button class="fx-sortb" data-sort="B" aria-label="Sort">${ICON.sort}</button></div><button class="fx-act fx-new" id="fxNewB">+ NEW BLOCK</button></div>
+ <div class="fx-scroll"><div class="fx-grid">${list.length?blockSections(list,b=>tileBlock(b,null,'" data-b="'+b.id)):'<div class="fx-gl">No blocks yet. Tap + NEW BLOCK.</div>'}</div></div></div>`}
+function chainsHTML(){const list=sorted(DB.chains,DB.sortC,c=>{const s=resolve(flat(c.items).map(x=>x.it)).find(x=>x.k==='play');return s?s.a:0});
+ return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${ICON.chains}<span class="fx-ttl">Chains</span><button class="fx-sortb" data-sort="C" aria-label="Sort">${ICON.sort}</button></div><button class="fx-act fx-new" id="fxNewC">+ NEW CHAIN</button></div>
+ <div class="fx-scroll"><div class="fx-cards">${list.length?list.map(c=>cardChain(c,'',`data-c="${c.id}"`)).join(''):'<div class="fx-empty">No chains yet. Tap + NEW CHAIN.</div>'}</div></div></div>`}
+function builderHTML(){const c=chn(UI.chain),f=info(c);let num=0,prevBpm=null;const segsTop=resolve(c.items.map(x=>x));
+ const cells=c.items.map((it,i)=>{if(it.t==='div')return `<div class="fx-mk" data-i="${i}">⚑ ${esc(it.name||'Marker')}</div>`;num++;
+   const s=segsTop[i];const pb=s&&s.k==='loop'?s.a:null;return tileItem(it,num,'" data-i="'+i,pb)}).join('');
+ return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl" id="fxCName" style="cursor:pointer">${ICON.chains}<span class="fx-ttl">${esc(c.name)}</span></div><span class="fx-sum">${f.n} block${f.n===1?'':'s'} · ${f.wait?'~':''}${fmt(f.t)}</span></div>
+ <div class="fx-scroll" id="fxBScroll"><div class="fx-grid" id="fxBGrid">${cells}<div class="fx-t plus" id="fxAddEnd"><span>+</span><small>ADD</small></div></div></div></div>
+ <button class="fx-go" id="fxBPlay">${ICON.run.replace('16','22').replace('16','22')}PLAY</button>`}
+function bindBuild(){
+ $$('[data-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.tab==='sounds'){toast('Sounds are coming later');return}DB.tab=b.dataset.tab;UI.chain=null;save();render()});
+ $$('[data-sort]').forEach(b=>b.onclick=()=>sortPop(b.dataset.sort));
+ if($('#fxNewB'))$('#fxNewB').onclick=()=>blockEditor(null);
+ $$('[data-b]').forEach(el=>el.onclick=()=>blockPop(el.dataset.b));
+ if($('#fxNewC'))$('#fxNewC').onclick=()=>{const c={id:uid('c'),name:'New chain',created:Date.now(),items:[]};DB.chains.push(c);save();UI.chain=c.id;render();chainName(c.id,true)};
+ $$('[data-c]').forEach(el=>el.onclick=()=>chainPop(el.dataset.c));
+ if($('#fxBGrid'))bindBuilder();}
+
+/* --- popups (shared) --- */
+function openPop(html,o){o=o||{};closePop(true);const ov=document.createElement('div');ov.className='fx-ov '+(o.pos||'');
+ ov.innerHTML=`<div class="fx-card ${o.cls||''}" ${o.style?`style="${o.style}"`:''}>${html}</div>`;root.appendChild(ov);pop={ov,onClose:o.onClose,lit:o.lit};
+ ov.addEventListener('click',e=>{if(e.target===ov)closePop()});if(o.lit)o.lit.classList.add('fx-lit');return ov.firstElementChild}
+function closePop(silent){if(!pop)return;const p=pop;pop=null;p.ov.remove();if(p.lit)p.lit.classList.remove('fx-lit');if(!silent&&p.onClose)p.onClose()}
+function sortPop(w){const cur=w==='B'?DB.sortB:DB.sortC;const card=openPop([['name','Name'],['created','Created'],['tempo','Tempo']].map(([k,l])=>`<button class="big ${cur===k?'fx-act':'fx-ch'}" data-k="${k}">${cur===k?'✓ ':''}${l}</button>`).join(''));
+ card.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(w==='B')DB.sortB=b.dataset.k;else DB.sortC=b.dataset.k;save();render()})}
+function blockPop(id){const b=blk(id);if(!b)return;const card=openPop(tileBlock(b,null,'hero')+`<button class="big fx-act" id="pE">Edit</button><button class="big fx-ch" id="pD">Duplicate</button>`);
+ card.querySelector('#pE').onclick=()=>blockEditor(id);
+ card.querySelector('#pD').onclick=()=>{const n=dupBlock(b);save();render();toast(`Made “${n.name}”`)}}
+function dupBlock(b){const n=JSON.parse(JSON.stringify(b));n.id=uid('b');n.created=Date.now();n.name=copyName(b.name,DB.blocks.map(x=>x.name));DB.blocks.push(n);return n}
+function copyName(n,all){let k=2,base=n.replace(/ \d+$/,'');let m=`${base} ${k}`;while(all.includes(m))m=`${base} ${++k}`;return m}
+function chainPop(id){const c=chn(id);if(!c)return;const card=openPop(cardChain(c,'','style="cursor:default"')+`<button class="big fx-act" id="pE">Edit</button><button class="big fx-ch" id="pD">Duplicate</button>`);
+ card.querySelector('#pE').onclick=()=>{UI.chain=id;render()};
+ card.querySelector('#pD').onclick=()=>{const n=JSON.parse(JSON.stringify(c));n.id=uid('c');n.created=Date.now();n.name=copyName(c.name,DB.chains.map(x=>x.name));DB.chains.push(n);save();render();toast(`Made “${n.name}”`)}}
+
+/* --- block editor --- */
+function blockEditor(id,after){const src=id?blk(id):null;const e=src?JSON.parse(JSON.stringify(src)):{id:null,name:'New block',ts:[4,4],a:120,b:120,bars:4,crv:'lin'};let two=e.a!==e.b;
+ const card=openPop('',{cls:'wide fx-ed',onClose:after});
+ const draw=()=>{const tsI=TSL.indexOf(e.ts.join('/'));
+  card.innerHTML=`<div class="in"><div class="fx-name"><span class="fx-lab">NAME</span><input id="eN" maxlength="24" value="${esc(e.name)}"></div>
+   <span class="fx-lab">METER</span><div class="fx-mtr"><button class="fx-ch ar" data-sc="-1">‹</button><div class="fx-mtrl" id="eM">${TSL.map(t=>`<button class="fx-ch ${t===e.ts.join('/')?'on':''}" data-ts="${t}">${t}</button>`).join('')}</div><button class="fx-ch ar" data-sc="1">›</button></div>
+   ${two?`<div class="fx-two"><div class="fx-box"><span class="fx-lab">START</span><b data-v="a">${e.a}</b><div class="pm"><button class="fx-act" data-k="a" data-d="-1">−</button><button class="fx-act" data-k="a" data-d="1">+</button></div></div>
+     <div class="fx-box"><button class="fx-x" id="eX" aria-label="Remove end tempo">✕</button><span class="fx-lab">END</span><b data-v="b">${e.b}</b><div class="pm"><button class="fx-act" data-k="b" data-d="-1">−</button><button class="fx-act" data-k="b" data-d="1">+</button></div></div></div>`
+   :`<div class="fx-box fx-tbox"><span class="fx-lab">TEMPO</span><div class="fx-stp"><button class="fx-act" data-k="ab" data-d="-1">−</button><b data-v="a">${e.a}</b><button class="fx-act" data-k="ab" data-d="1">+</button></div><button class="fx-ch fx-addon" id="eEnd">+ END TEMPO</button></div>`}
+   <div class="fx-box"><span class="fx-lab">BARS</span><div class="fx-stp"><button class="fx-act" data-k="bars" data-d="-1">−</button><b data-v="bars">${e.bars}</b><button class="fx-act" data-k="bars" data-d="1">+</button></div></div>
+   <div class="fx-edb">${tileBlock(e)}<div class="btns"><button class="fx-act" id="eS">Save</button>${src?'<button class="fx-ch del" id="eD">Delete</button>':''}</div></div></div>`;
+  const nm=card.querySelector('#eN');nm.oninput=()=>{e.name=nm.value;const t=card.querySelector('.fx-edb .fx-t b');if(t)t.textContent=e.name};
+  const ml=card.querySelector('#eM');ml.style.scrollBehavior='auto';const on=ml.querySelector('.on');if(on)ml.scrollLeft=Math.max(0,on.offsetLeft-ml.offsetLeft-on.offsetWidth);ml.style.scrollBehavior='';
+  card.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{ml.scrollLeft+= +b.dataset.sc*ml.clientWidth*0.6});
+  card.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{e.ts=b.dataset.ts.split('/').map(Number);const sl=ml.scrollLeft;draw();card.querySelector('#eM').style.scrollBehavior='auto';card.querySelector('#eM').scrollLeft=sl});
+  card.querySelectorAll('[data-d]').forEach(b=>hold(b,()=>{const k=b.dataset.k,d=+b.dataset.d;
+   if(k==='bars')e.bars=Math.max(1,Math.min(64,e.bars+d));else if(k==='ab'){e.a=e.b=Math.max(30,Math.min(300,e.a+d))}else e[k]=Math.max(30,Math.min(300,e[k]+d));
+   card.querySelectorAll('[data-v]').forEach(v=>v.textContent=e[v.dataset.v]);const pv=card.querySelector('.fx-edb .fx-t');if(pv)pv.outerHTML=tileBlock(e)}));
+  const en=card.querySelector('#eEnd');if(en)en.onclick=()=>{two=true;e.b=Math.min(300,e.a+20);draw()};
+  const ex=card.querySelector('#eX');if(ex)ex.onclick=()=>{two=false;e.b=e.a;draw()};
+  card.querySelector('#eS').onclick=()=>{e.name=(e.name||'').trim()||'Block';if(src){Object.assign(src,{name:e.name,ts:e.ts,a:e.a,b:e.b,bars:e.bars})}else{e.id=uid('b');e.created=Date.now();DB.blocks.push(e)}
+   save();const a=after;pop.onClose=null;closePop(true);render();if(a)a()};
+  const dl=card.querySelector('#eD');if(dl)dl.onclick=()=>{const card2=openPop(tileBlock(src,null,'hero')+`<button class="big yes" id="pY">Yes, delete</button>`);card2.querySelector('#pY').onclick=()=>{
+   DB.blocks=DB.blocks.filter(x=>x!==src);DB.chains.forEach(c=>c.items=c.items.filter(it=>!(it.t==='ref'&&it.id===src.id)));save();render()}};};
+ draw()}
+function hold(btn,fn){let t1=0,t2=0;const end=()=>{clearTimeout(t1);clearInterval(t2)};
+ btn.onpointerdown=ev=>{ev.preventDefault();fn();t1=setTimeout(()=>{t2=setInterval(()=>{const b=document.body.contains(btn);if(!b){end();return}fn()},80)},420)};
+ btn.onpointerup=btn.onpointerleave=btn.onpointercancel=end;}
+
+/* --- chain builder --- */
+function bindBuilder(){const c=chn(UI.chain),grid=$('#fxBGrid');
+ $('#fxCName').onclick=()=>chainName(c.id,false);
+ $('#fxAddEnd').onclick=()=>addPop(c,null);
+ $('#fxBPlay').onclick=()=>{if(!flat(c.items).some(x=>x.it.t!=='div')){toast('Add a block first');return}loadChain(c.id);DB.mode='run';save();render();playChain()};
+ grid.querySelectorAll('[data-i]').forEach(el=>{el.onclick=()=>{if(drag.moved)return;itemPop(c,+el.dataset.i,el)};dragHook(el,c)})}
+function itemPop(c,i,el){const it=c.items[i];if(!it)return;const r=el.getBoundingClientRect(),rr=root.getBoundingClientRect();const lower=(r.top+r.height/2-rr.top)>rr.height*0.5;
+ const canEdit=it.t==='ref'||it.t==='div'||it.t==='chain';
+ const card=openPop(`<button class="big fx-act" id="pI">Insert after</button>${canEdit?'<button class="big fx-ch" id="pE">Edit</button>':''}<button class="big fx-ch" id="pD">Duplicate</button><button class="big fx-ch del" id="pR">Remove</button>`,{pos:lower?'top':'bot',lit:el,style:'padding:10px 20px 20px'});
+ card.querySelector('#pI').onclick=()=>addPop(c,i);
+ if(canEdit)card.querySelector('#pE').onclick=()=>{if(it.t==='ref')blockEditor(it.id);else if(it.t==='div')markerName(c,i);else{UI.chain=it.id;render()}};
+ card.querySelector('#pD').onclick=()=>{c.items.splice(i+1,0,JSON.parse(JSON.stringify(it)));save();render()};
+ card.querySelector('#pR').onclick=()=>{const hero=it.t==='div'?`<div class="fx-mk hero">⚑ ${esc(it.name||'Marker')}</div>`:tileItem(it,numOf(c,i),'hero');
+  const c2=openPop(hero+`<button class="big yes" id="pY">Yes, remove</button>`);c2.querySelector('#pY').onclick=()=>{c.items.splice(i,1);save();render()}}}
+function numOf(c,i){let n=0;for(let k=0;k<=i;k++)if(c.items[k].t!=='div')n++;return c.items[i].t==='div'?null:n}
+function markerName(c,i){const it=c.items[i];const lit=$(`#fxBGrid [data-i="${i}"]`);const r=lit&&lit.getBoundingClientRect(),rr=root.getBoundingClientRect();const lower=r&&(r.top-rr.top)>rr.height*0.5;
+ const card=openPop(`<div class="fx-nm"><span>⚑</span><input id="mN" maxlength="30" value="${esc(it.name||'Marker')}"></div><button class="big fx-act" id="mS">Save</button>`,{pos:lower?'top':'bot',lit});
+ const inp=card.querySelector('#mN');setTimeout(()=>{inp.focus();inp.select()},50);
+ const ok=()=>{it.name=inp.value.trim()||'Marker';save();render()};card.querySelector('#mS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()}}
+function chainName(id,isNew){const c=chn(id);const card=openPop(`<div class="fx-nm">${ICON.chains}<input id="cN" maxlength="30" value="${esc(c.name)}"></div><button class="big fx-act" id="cS">Save</button><button class="big fx-ch del" id="cD">Delete chain</button>`,{pos:'top'});
+ const inp=card.querySelector('#cN');setTimeout(()=>{inp.focus();inp.select()},50);
+ const ok=()=>{c.name=inp.value.trim()||'Chain';save();render()};card.querySelector('#cS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};
+ card.querySelector('#cD').onclick=()=>{const c2=openPop(cardChain(c,'','style="cursor:default"')+`<button class="big yes" id="pY">Yes, delete</button>`);c2.querySelector('#pY').onclick=()=>{
+  if(DB.loaded===c.id)unloadChain();DB.chains=DB.chains.filter(x=>x!==c);DB.chains.forEach(x=>x.items=x.items.filter(it=>!(it.t==='chain'&&it.id===c.id)));DB.slots=DB.slots.map(s=>s===c.id?null:s);UI.chain=null;save();render()}}}
+/* + ADD popup. at=null: tap adds to the end. at=i: Insert after item i (strip + INSERT). */
+function addPop(c,at){const st={side:'blocks',src:'user',pick:null};const ins=at!=null;
+ const card=openPop('',{cls:'wide',pos:'bot',style:`height:${Math.min(600,root.clientHeight-70)}px;padding:14px;gap:10px`});
+ const pickTile=()=>{if(!st.pick)return `<div class="fx-t slot"><span>+</span><small>PICK ONE</small></div>`;return tileItem(st.pick,null,'pk')};
+ const draw=()=>{let strip='';if(ins){const cur=c.items[at],nx=c.items[at+1];
+   const t=it=>it?tileItem(it,it.t==='div'?null:numOf(c,c.items.indexOf(it)),''):'<div></div>';
+   strip=`<div class="fx-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));padding:0 12%;flex:none">${t(cur)}${pickTile()}${nx?t(nx):'<div></div>'}</div>
+    <button class="fx-act fx-insb" id="aIns" ${st.pick?'':'disabled'}>INSERT</button><div class="fx-sep"></div>`}
+  let body='';
+  if(st.side==='blocks'&&st.src==='user'){const list=sorted(DB.blocks,DB.sortB,b=>b.a);
+   body=`<div class="fx-grid">${blockSections(list,b=>{const pk=st.pick&&st.pick.t==='ref'&&st.pick.id===b.id;return tileBlock(b,null,(pk?'pk':'')+'" data-ab="'+b.id).replace('<b>',pk?'<i class="ck">✓</i><b>':'<b>')})}</div>`}
+  else if(st.side==='blocks'){body=`<div class="fx-grid">${['loop','stop','hold','div'].map(k=>{const pk=st.pick&&st.pick.t===k;return tilePreset(k,PRE[k].sub,null,(pk?'pk':'')+'" data-ap="'+k).replace('<b>',pk?'<i class="ck">✓</i><b>':'<b>')}).join('')}</div>`}
+  else{body=`<div class="fx-grid">${sorted(DB.chains,DB.sortC,()=>0).map(x=>{const bad=has(x.id,c.id);const pk=st.pick&&st.pick.t==='chain'&&st.pick.id===x.id;
+    return bad?tileChain(x,null,'off',x.id===c.id?'this chain':'has this chain'):tileChain(x,null,(pk?'pk':'')+'" data-ac="'+x.id).replace('<svg',pk?'<i class="ck">✓</i><svg':'<svg')}).join('')}</div>`}
+  card.innerHTML=strip+`<div class="fx-seg"><button data-side="blocks" class="${st.side==='blocks'?'on':''}">BLOCKS</button><button data-side="chains" class="${st.side==='chains'?'on':''}">CHAINS</button></div>`+
+   (st.side==='blocks'?`<div class="fx-seg" style="width:70%;align-self:center"><button data-src="user" class="${st.src==='user'?'on':''}">USER</button><button data-src="presets" class="${st.src==='presets'?'on':''}">PRESETS</button></div>`:'')+
+   `<div class="fx-addbody">${body}</div>`;
+  card.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{st.side=b.dataset.side;draw()});
+  card.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{st.src=b.dataset.src;draw()});
+  const take=it=>{if(ins){st.pick=it;draw()}else{c.items.push(it);save();render()}};
+  card.querySelectorAll('[data-ab]').forEach(el=>el.onclick=()=>take({t:'ref',id:el.dataset.ab}));
+  card.querySelectorAll('[data-ap]').forEach(el=>el.onclick=()=>{const k=el.dataset.ap;take(k==='stop'?{t:'stop',n:4}:k==='hold'?{t:'hold',n:2,sec:0}:k==='div'?{t:'div',name:'Marker'}:{t:'loop'})});
+  card.querySelectorAll('[data-ac]').forEach(el=>el.onclick=()=>take({t:'chain',id:el.dataset.ac}));
+  const ib=card.querySelector('#aIns');if(ib&&st.pick)ib.onclick=()=>{c.items.splice(at+1,0,st.pick);save();render()}};
+ draw()}
+/* press and drag to reorder */
+const drag={el:null,on:false,moved:false,t:0,x:0,y:0,g:null,bar:null,from:-1,to:-1};
+function dragHook(el,c){el.addEventListener('pointerdown',e=>{if(e.button)return;drag.el=el;drag.on=false;drag.moved=false;drag.x=e.clientX;drag.y=e.clientY;drag.from=+el.dataset.i;clearTimeout(drag.t);drag.t=setTimeout(()=>dragStart(),380)})}
+function dragStart(){const el=drag.el;if(!el||drag.on)return;drag.on=true;drag.moved=true;const rr=root.getBoundingClientRect(),r=el.getBoundingClientRect();
+ const g=el.cloneNode(true);g.classList.add('fx-ghost');g.style.width=r.width+'px';g.style.height=r.height+'px';g.style.left=(r.left-rr.left)+'px';g.style.top=(r.top-rr.top)+'px';root.appendChild(g);drag.g=g;
+ const bar=document.createElement('div');bar.className='fx-ins';bar.hidden=true;root.appendChild(bar);drag.bar=bar;el.classList.add('fx-drag');try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}}
+function dragMove(e){if(!drag.el)return;if(!drag.on){if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>8){clearTimeout(drag.t);drag.el=null}return}
+ e.preventDefault();const rr=root.getBoundingClientRect(),g=drag.g;g.style.left=(e.clientX-rr.left-g.offsetWidth/2)+'px';g.style.top=(e.clientY-rr.top-g.offsetHeight/2)+'px';
+ g.style.display='none';const u=document.elementFromPoint(e.clientX,e.clientY);g.style.display='';const t=u&&u.closest&&u.closest('#fxBGrid [data-i], #fxAddEnd');const bar=drag.bar;bar.hidden=true;drag.to=-1;if(!t)return;
+ const r=t.getBoundingClientRect();const show=(l,tp,w,h)=>{bar.hidden=false;Object.assign(bar.style,{left:(l-rr.left)+'px',top:(tp-rr.top)+'px',width:w+'px',height:h+'px'})};
+ if(t.id==='fxAddEnd'){drag.to=chn(UI.chain).items.length;show(r.left-4,r.top,3,r.height);return}
+ const i=+t.dataset.i;if(t.classList.contains('fx-mk')){const before=e.clientY<r.top+r.height/2;drag.to=before?i:i+1;show(r.left,before?r.top-4:r.bottom+1,r.width,3)}
+ else{const before=e.clientX<r.left+r.width/2;drag.to=before?i:i+1;show(before?r.left-5:r.right+2,r.top,3,r.height)}
+ const sc=$('#fxBScroll');if(sc){const sr=sc.getBoundingClientRect();if(e.clientY>sr.bottom-30)sc.scrollTop+=8;else if(e.clientY<sr.top+30)sc.scrollTop-=8}}
+function dragEnd(){clearTimeout(drag.t);const was=drag.on,from=drag.from,to=drag.to;if(drag.g)drag.g.remove();if(drag.bar)drag.bar.remove();if(drag.el)drag.el.classList.remove('fx-drag');
+ drag.el=null;drag.on=false;drag.g=drag.bar=null;if(was){setTimeout(()=>{drag.moved=false},50);const c=chn(UI.chain);if(c&&to>=0&&to!==from&&to!==from+1){const[m]=c.items.splice(from,1);c.items.splice(to>from?to-1:to,0,m);save();render()}}}
+document.addEventListener('pointermove',dragMove,{passive:false});document.addEventListener('pointerup',dragEnd);document.addEventListener('pointercancel',dragEnd);
+document.addEventListener('touchmove',e=>{if(drag.on)e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>{if(drag.el&&root&&root.contains(e.target))e.preventDefault()});
+
+/* ======== RUN (metronome + chains) ======== */
+function runHTML(){const ticks=Array.from({length:30},(_,k)=>`<i class="${k%5===0?'tm':''}"></i>`).join('');const lc=DB.loaded&&chn(DB.loaded);
+ return `<div class="fx-panel fx-metp" id="fxMet"><div class="fx-st" id="fxSt"></div><div class="fx-dial" id="fxDial"><div class="fx-tk" id="fxTk">${ticks}</div><div class="fx-knob" id="fxKnob"></div><div class="fx-cen" id="fxCen"><b id="fxBpm">${DB.bpm}</b><span>BPM</span></div></div>
+ <div class="fx-ctl"><div class="fx-row"><button class="fx-act" data-d="-10">−10</button><button class="fx-act" data-d="-1">−1</button><button class="fx-act" id="fxTap">TAP</button><button class="fx-act" data-d="1">+1</button><button class="fx-act" data-d="10">+10</button></div>
+ <div class="fx-ts"><button class="fx-ch ar" data-sc="-1">‹</button><div class="fx-tsl" id="fxTs">${TSL.map(t=>`<button class="fx-ch" data-ts="${t}">${t}</button>`).join('')}</div><button class="fx-ch ar" data-sc="1">›</button></div></div></div>
+ <button class="fx-drawer" id="fxDrawer">${ICON.up}${ICON.chains}<span>CHAINS</span>${lc?`<em>· ${esc(lc.name)}</em>`:''}${ICON.up}</button>
+ <div class="fx-slots">${DB.slots.map((id,k)=>{const c=id&&chn(id);return c?`<button class="full ${DB.loaded===id?'on':''}" data-slot="${k}"><i>${k+1}</i><b>${esc(c.name)}</b></button>`:`<button data-slot="${k}">${k+1}</button>`}).join('')}</div>
+ <button class="fx-go" id="fxPlay"></button>`}
+function bindRun(){dialSize();showBpm();playBtn();status();
+ $$('#fxMet [data-d]').forEach(b=>hold(b,()=>bump(+b.dataset.d)));
+ $$('#fxMet [data-ts]').forEach(b=>b.onclick=()=>{if(DB.loaded)return;DB.ts=b.dataset.ts;P.beat=0;save();showBpm()});
+ $$('#fxMet [data-sc]').forEach(b=>b.onclick=()=>{$('#fxTs').scrollLeft+= +b.dataset.sc*140});
+ $('#fxPlay').onclick=()=>{if(P.on)stop();else if(DB.loaded)playChain();else startFree()};
+ $('#fxTap').onclick=()=>{if(P.on&&C){C.tap=true;tick();return}const n=performance.now();P.taps=P.taps.filter(t=>n-t<2000);P.taps.push(n);if(P.taps.length>5)P.taps.shift();
+  if(P.taps.length>1){const d=(P.taps[P.taps.length-1]-P.taps[0])/(P.taps.length-1);setBpm(60000/d)}};
+ const d=$('#fxDial');let last=null,acc=0;const ang=e=>{const r=d.getBoundingClientRect();return Math.atan2(e.clientX-r.left-r.width/2,-(e.clientY-r.top-r.height/2))*180/Math.PI};
+ d.onpointerdown=e=>{d.setPointerCapture(e.pointerId);last=ang(e);acc=curBpm()};
+ d.onpointermove=e=>{if(last==null)return;let a=ang(e),da=a-last;if(da>180)da-=360;if(da<-180)da+=360;last=a;acc+=da/10;P.ang+=da;setBpm(acc,true)};
+ d.onpointerup=d.onpointercancel=()=>{last=null};
+ $('#fxDrawer').onclick=()=>chainsPick(null);
+ $$('[data-slot]').forEach(b=>{const k=+b.dataset.slot;let lp=0,long=false;
+  b.onpointerdown=()=>{long=false;lp=setTimeout(()=>{long=true;if(DB.slots[k])chainsPick(k,true)},550)};b.onpointerup=b.onpointerleave=()=>clearTimeout(lp);
+  b.onclick=()=>{if(long)return;const id=DB.slots[k];if(!id||!chn(id)){chainsPick(k);return}if(DB.loaded===id)unloadChain();else loadChain(id);render()}});
+ const ts=$('#fxTs'),sel=$('#fxTs .on');ts.style.scrollBehavior='auto';if(sel){const x=sel.offsetLeft-ts.offsetLeft;if(x+sel.offsetWidth>ts.clientWidth)ts.scrollLeft=x-70}ts.style.scrollBehavior='';}
+function chainsPick(slot,reassign){const card=openPop(`<div class="fx-cards" style="overflow-y:auto;min-height:0">${DB.chains.map(c=>cardChain(c,DB.loaded===c.id&&slot==null?'pk':'',`data-pc="${c.id}"`)).join('')||'<div class="fx-empty">No chains yet. Make one in BUILD.</div>'}</div>`+
+  (reassign?`<button class="big fx-ch del" id="pClr">Clear slot ${slot+1}</button>`:''),{style:'max-height:80%'});
+ card.querySelectorAll('[data-pc]').forEach(el=>el.onclick=()=>{const id=el.dataset.pc;if(slot!=null){DB.slots[slot]=id;loadChain(id)}else{if(DB.loaded===id)unloadChain();else loadChain(id)}save();render()});
+ const cl=card.querySelector('#pClr');if(cl)cl.onclick=()=>{if(DB.loaded===DB.slots[slot])unloadChain();DB.slots[slot]=null;save();render()}}
+function curBpm(){return C?Math.round(C.show||DB.bpm):DB.bpm}
+function bump(d){setBpm(curBpm()+d)}
+function setBpm(v,drag){v=Math.max(30,Math.min(300,Math.round(v)));if(C){const old=curBpm();C.nudge+=v-old;C.show=v}else{DB.bpm=v;save()}showBpm(drag)}
+function showBpm(drag){const b=$('#fxBpm');if(!b)return;const v=curBpm();b.textContent=v;if(!drag)P.ang=((v-120)*10)%360;dial();
+ const ts=C?(C.ts||[4,4]).join('/'):DB.ts;$$('#fxTs button').forEach(x=>x.classList.toggle('on',x.dataset.ts===ts));const tl=$('#fxTs');if(tl)tl.classList.toggle('dim',!!C);
+ const tap=$('#fxTap');if(tap)tap.textContent=P.on&&C?'NEXT':'TAP'}
+function dialSize(){const d=$('#fxDial'),pn=d&&d.parentNode;if(!pn)return;const W=pn.clientWidth-20,H=pn.clientHeight-20-pn.querySelector('.fx-ctl').offsetHeight-pn.querySelector('.fx-st').offsetHeight-16;
+ const sz=Math.max(120,Math.floor(Math.min(W*0.72,H,320)));d.style.width=d.style.height=sz+'px';d.style.setProperty('--dz',sz+'px')}
+function dial(){const d=$('#fxDial');if(!d)return;const w=d.clientWidth,k=$('#fxKnob'),kw=k.offsetWidth,R=w*0.325,a=(P.ang-90)*Math.PI/180;
+ k.style.left=(w/2+R*Math.cos(a)-kw/2)+'px';k.style.top=(w/2+R*Math.sin(a)-kw/2)+'px';
+ d.querySelectorAll('#fxTk i').forEach((e,i)=>e.style.transform=`rotate(${i*12+180+P.ang}deg) translateY(${w*0.44}px)`)}
+function playBtn(){const p=$('#fxPlay');if(!p)return;p.classList.toggle('on',P.on);p.innerHTML=P.on?'■&nbsp; STOP':`${ICON.run.replace(/16/g,'22')}PLAY`}
+function status(txt){const s=$('#fxSt');if(!s)return;if(txt!=null){s.textContent=txt;return}
+ if(!C){s.textContent='';return}const c=chn(DB.loaded);if(!c){s.textContent='';return}const f=info(c);s.textContent=`${c.name} · ${f.n} block${f.n===1?'':'s'} · ${f.wait?'~':''}${fmt(f.t)}`}
+
+/* ---------------- sound engine ---------------- */
+function ac(){if(!P.ctx)P.ctx=new (window.AudioContext||window.webkitAudioContext)();P.ctx.resume();return P.ctx}
+function click(t,kind){const x=P.ctx,o=x.createOscillator(),g=x.createGain();o.frequency.value=kind==='one'?1600:kind==='ci'?1250:1000;const v=kind==='one'?0.9:0.55;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);o.connect(g).connect(x.destination);o.start(t);o.stop(t+0.06)}
+function vis(ev){P.q.push(ev);if(P.q.length>200)P.q.shift()}
+function startFree(){ac();stopTimers();P.on=true;P.beat=0;P.q=[];P.next=P.ctx.currentTime+0.06;P.timer=setInterval(tick,25);tick();loop();playBtn();showBpm()}
+function tick(){if(!P.on)return;if(C)return chainTick();const beats=+DB.ts.split('/')[0];
+ while(P.next<P.ctx.currentTime+0.12){const one=P.beat%beats===0;click(P.next,one?'one':'beat');vis({t:P.next,one});P.next+=60/DB.bpm;P.beat++}}
+function stopTimers(){clearInterval(P.timer);P.timer=null;cancelAnimationFrame(P.raf);P.raf=0}
+function stop(){const was=P.on;P.on=false;P.endAt=0;stopTimers();P.q=[];if(C){C.show=null;resetChain()}if(root){playBtn();showBpm();if(was)status()}}
+function loop(){cancelAnimationFrame(P.raf);const f=()=>{if(!P.on)return;const now=P.ctx.currentTime;let last=null,st=null,bp=null;while(P.q.length&&P.q[0].t<=now){last=P.q.shift();if(last.st!=null)st=last.st;if(last.bpm)bp=last}
+  if(last&&root){if(bp&&C){C.show=Math.round(bp.bpm);C.ts=bp.ts||C.ts;showBpm()}if(st!=null)status(st);
+   if(last.one!=null){const c=$('#fxCen');if(c){c.classList.remove('beat','one');void c.offsetWidth;c.classList.add(last.one?'one':'beat');setTimeout(()=>c.classList.remove('beat','one'),110)}}}
+  if(P.endAt&&now>=P.endAt){stop();status('Done · tap PLAY to start again');return}P.raf=requestAnimationFrame(f)};P.raf=requestAnimationFrame(f)}
+/* chains */
+function loadChain(id){const c=chn(id);if(!c)return;if(P.on)stop();DB.loaded=id;save();resetChain()}
+function unloadChain(){if(P.on)stop();DB.loaded=null;C=null;save()}
+function resetChain(){const c=DB.loaded&&chn(DB.loaded);if(!c){C=null;return}const f=flat(c.items),items=f.map(x=>x.it),segs=resolve(items);const first=segs.find(s=>s.k==='play'||s.k==='loop'||s.k==='wait');
+ const keep=C&&C.id===c.id?C.nudge:0;
+ C={id:c.id,f,items,segs,i:0,bar:0,beat:0,tap:false,held:false,waitEnd:0,ci:0,nudge:keep,ts:first?first.ts:[4,4],show:first?Math.round((first.a||DB.bpm)+keep):DB.bpm}}
+function playChain(){if(!DB.loaded)return;const c=chn(DB.loaded);if(!c)return;resetChain();if(!C.segs.some(s=>s.k!=='div'&&s.k!=='skip')){toast('This chain is empty');return}
+ ac();stopTimers();P.on=true;P.q=[];P.endAt=0;P.next=P.ctx.currentTime+0.08;P.timer=setInterval(tick,25);tick();loop();playBtn();showBpm()}
+function partOf(i){for(let k=i;k>=0;k--){const it=C.items[k];if(it.t==='div')return it.name||'Marker'}return ''}
+function nameOf(i){const it=C.items[i];if(it.t==='ref'){const b=blk(it.id);return b?b.name:''}return PRE[it.t]?PRE[it.t].n:''}
+function label(i,txt){const p=partOf(i);return (p?p+' · ':'')+nameOf(i)+(txt?' · '+txt:'')}
+function chainTick(){const x=P.ctx,h=x.currentTime+0.12;let g=0;
+ while(P.on&&!P.endAt&&P.next<h&&g++<300){const s=C.segs[C.i];
+  if(!s){P.endAt=P.next;return}
+  if(s.k==='div'||s.k==='skip'){C.i++;C.bar=C.beat=0;continue}
+  if(s.k==='wait'){if(!C.held){C.held=true;C.waitEnd=s.sec?P.next+s.sec:0;vis({t:P.next,st:label(C.i,s.sec?`${s.sec}s or tap NEXT`:'tap NEXT to go on')})}
+   const up=C.waitEnd&&C.waitEnd<=h;if(C.tap||up){P.next=C.tap?Math.max(P.next,x.currentTime+0.1):Math.max(P.next,C.waitEnd);C.tap=false;C.held=false;C.waitEnd=0;C.i++;C.bar=C.beat=0;C.ci=s.n||0;continue}return}
+  const n=s.ts[0];
+  if(C.beat===0){if(s.k==='play'&&C.bar>=s.bars){C.i++;C.bar=0;C.tap=false;continue}if(C.tap&&C.bar>0){C.tap=false;C.i++;C.bar=0;continue}}
+  if(C.ci>0&&C.bar===0&&C.beat===0){const cb=Math.max(20,s.a+C.nudge),sp=span(cb,s.ts),N=C.ci;C.ci=0;
+   for(let k=0;k<N;k++){click(P.next,k===0?'one':'ci');vis({t:P.next,one:k===0,bpm:cb,ts:s.ts,st:`count-off ${k+1} of ${N}`});P.next+=sp}continue}
+  const bpm=Math.max(20,Math.min(400,tempoAt(s,C.bar,C.beat)+C.nudge)),sp=span(bpm,s.ts);
+  click(P.next,C.beat===0?'one':'beat');
+  vis({t:P.next,one:C.beat===0,bpm,ts:s.ts,st:C.beat===0?label(C.i,s.k==='loop'?'tap NEXT to go on':`bar ${C.bar+1} of ${s.bars}`):null});
+  P.next+=sp;C.beat++;if(C.beat>=n){C.beat=0;C.bar++}}}
+
+/* ---------------- public ---------------- */
+let cssDone=false;
+function mount(el,o){opts=o||{};if(!cssDone){const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s);cssDone=true}
+ load();root=el;root.classList.add('fxm');UI.chain=null;if(DB.loaded&&chn(DB.loaded))resetChain();else{DB.loaded=null;C=null}render()}
+function resize(){if(root&&$('#fxDial')){dialSize();dial()}}
+addEventListener('resize',resize);
+window.FCMet={mount,stop:()=>{stop()},resize,_db:()=>DB,_reset:()=>{localStorage.removeItem(KEY)}};
+})();
