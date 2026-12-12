@@ -42,10 +42,45 @@ h2.t{font-size:20px;font-weight:800;color:var(--navy);margin:2px 0 10px}
 .sso{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:13px;font-weight:700;font-size:16px;margin:6px 0;border:1px solid #b9c2be;background:#fff;width:100%}
 .sso.apple{background:#000;color:#fff;border-color:#000}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin:10px 0}
+.dirbox{width:100%;border:2px solid var(--navy);border-radius:14px;background:#fff;padding:12px 14px 6px;margin:0 0 16px;text-align:center}
+.dirlab{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--navy)}
+.dirline{font-size:14.5px;font-weight:600;color:var(--navy);margin-top:4px}
 .link{color:var(--ai);font-weight:600;text-decoration:underline;cursor:pointer;background:none;border:0;padding:0}
 /* welcome */
 .wel{align-items:center;text-align:center}
-.mtile{width:190px;height:190px;border:2px solid var(--navy);border-radius:16px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin:18px auto 10px}
+.mtile{width:190px;height:190px;border:2px solid var(--navy);border-radius:16px;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin:18px auto 10px}
+/* metronome only */
+.met{display:flex;flex-direction:column;flex:1;gap:8px;padding-bottom:12px;user-select:none;-webkit-user-select:none}
+.mtop{display:flex;align-items:center;gap:10px}
+.mseg{display:flex;border:2px solid var(--navy);border-radius:6px;overflow:hidden}
+.mseg button{border:0;background:#fff;color:var(--navy);font-weight:800;font-size:11.5px;letter-spacing:1.3px;padding:8px 9px;display:flex;align-items:center;gap:4px}
+.mseg button.on{background:var(--navy);color:#fff}
+.mgear{background:var(--navy);color:#fff;border:0;border-radius:6px;width:42px;height:34px;font-size:19px;display:flex;align-items:center;justify-content:center}
+.mfc{margin-left:auto;display:flex;align-items:center;gap:6px;border:2px solid var(--navy);border-radius:9px;background:#fff;padding:4px 8px 4px 5px;color:var(--navy);font-weight:800;font-size:13.5px;white-space:nowrap}
+.mfc img{width:24px;height:24px;border-radius:5px}
+.mpanel{flex:1;background:#eaf1fa;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 10px 14px}
+.mdial{position:relative;width:296px;height:296px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#80aedc,#5b8cc0 55%,#3d6a9c);box-shadow:0 10px 26px rgba(37,61,86,.35);touch-action:none;cursor:grab;margin:auto 0}
+.mtk{position:absolute;inset:0;pointer-events:none}
+.mtk i{position:absolute;left:50%;top:50%;width:3px;height:4.5%;margin-left:-1.5px;background:#ffffff99;border-radius:2px;transform-origin:50% 0}
+.mtk i.tm{height:6%;width:4px;margin-left:-2px;background:#fff}
+.mknob{position:absolute;width:13%;aspect-ratio:1;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 50% 62%,#fff 0%,#f1f4f8 55%,#d9e1ea 100%);box-shadow:inset 0 5px 9px rgba(0,0,0,.45),inset 0 -3px 4px rgba(255,255,255,.95),0 1px 1px rgba(255,255,255,.35)}
+.mcen{position:absolute;inset:29%;pointer-events:none;border-radius:50%;background:#2c3d4e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background .08s}
+.mcen b{font-size:50px;line-height:1;font-weight:800}
+.mcen span{font-size:12px;color:#c9d6e3;margin-top:4px}
+.mcen.beat{background:#3f5d7c}.mcen.one{background:#e8a317}.mcen.one span{color:#fff}
+.mrow{display:flex;gap:6px;width:100%;justify-content:center}
+.mrow button{flex:1;background:#2c3d4e;color:#fff;border:0;border-radius:4px;height:44px;font-weight:700;font-size:16px;letter-spacing:1px}
+.mts{display:flex;gap:6px;width:100%;align-items:center}
+.mts .arr{flex:none;width:30px;height:42px;background:#fff;border:2px solid #2c3d4e;border-radius:4px;color:#2c3d4e;font-weight:800;font-size:17px;padding:0}
+.mtsl{flex:1;display:flex;gap:6px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none}
+.mtsl::-webkit-scrollbar{display:none}
+.mtsl button{flex:0 0 62px;height:42px;background:#2c3d4e;color:#fff;border:0;border-radius:4px;font-weight:700;font-size:16px;letter-spacing:1px}
+.mtsl button.on{background:#253d56;box-shadow:inset 0 0 0 3px #6f9ccc}
+.mchb{background:var(--navy);color:#fff;border:0;border-radius:4px;height:26px;font-size:11px;font-weight:700;letter-spacing:2px;width:100%}
+.mch{display:flex;gap:6px}
+.mch button{flex:1;height:52px;background:#dce5f0;border:2px solid var(--navy);border-radius:4px;color:#8da2b8;font-size:24px;font-weight:700}
+.mplay{background:var(--navy);color:#fff;border:0;border-radius:4px;height:52px;font-weight:800;font-size:17px;letter-spacing:3px;display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.mplay.on{background:#a23b2e}
 /* desktop */
 .desk{width:1360px;max-width:100%;background:#f4f5f2;border-radius:12px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .chrome{background:#e6e7ea;padding:10px 14px;display:flex;align-items:center;gap:12px}
@@ -145,7 +180,7 @@ jump.onchange=()=>go(jump.value);
 $('#reset').onclick=()=>{if(confirmBox('Clear everything typed in this test and start over?'))return;};
 function confirmBox(msg){modal(`<div style="padding:22px"><b style="font-size:17px">${esc(msg)}</b><div class="btns"><button class="btn out" id="mno">CANCEL</button><button class="btn" id="myes">START OVER</button></div></div>`);
  $('#mno').onclick=closeModal;$('#myes').onclick=()=>{LS.removeItem('fcSetupTest');S=Object.assign({},DEF);closeModal();go('p_welcome')};return true}
-function go(k){S.screen=k;save();render();window.scrollTo(0,0)}
+function go(k){if(k!=='p_metro'&&typeof metStop==='function'&&M.on)metStop();S.screen=k;save();render();window.scrollTo(0,0)}
 
 /* ---------- phone shell ---------- */
 function phone(inner,{prog=null,foot=true,hdr=true}={}){
@@ -172,14 +207,20 @@ function afterSide(){const k=S.screen;const it=[['Setup saved','ok'],['Analyze',
 const V={};
 V.p_welcome=()=>phone(`<div class="wel" style="display:flex;flex-direction:column;align-items:center;text-align:center;flex:1">
  <img src="${FC_LOGO}" style="width:96px;height:96px;border-radius:22px;margin-top:18px"><div style="font-size:26px;font-weight:800;color:var(--navy);margin-top:10px">Field Commander</div>
- <button class="mtile" data-go="p_metro">${MET_SVG}<b style="color:var(--navy);font-size:17px">Metronome Only</b><span class="muted">No Account Needed</span></button>
+ <button class="mtile" data-go="p_metro">${MET_SVG.replace(/#253d56/g,'#fff')}<b style="color:#fff;font-size:17px">Metronome Only</b><span style="color:#c9d6e3">No Account Needed</span></button>
  <button class="link" data-go="p_join">I have a join code</button>
  <div class="muted" style="margin-top:16px">Already set up on another device?</div><button class="link" style="margin-top:4px" data-go="p_signin">Sign in</button>
  <div style="flex:1"></div>
- <button class="btn" style="margin-bottom:4px" data-go="p_signin">SIGN UP</button><div class="muted" style="margin-bottom:16px">Directors: set up your band and your show</div></div>`,{hdr:false,foot:false});
-V.p_metro=()=>phone(`<h2 class="t">Metronome</h2><div class="card" style="text-align:center">${MET_SVG}<div style="font-size:44px;font-weight:800;color:var(--navy)">120</div><div class="muted">BPM · Blocks and Chains</div></div>
- <div class="muted">The free version: metronome, blocks and chains. (This is a placeholder in the test site. The real one is the app's metronome.)</div>
- <div style="flex:1"></div><button class="btn out" data-go="p_welcome" style="margin-bottom:16px">BACK TO START</button>`,{hdr:true,foot:false});
+ <div class="dirbox"><div class="dirlab">FOR DIRECTORS</div><div class="dirline">Set up your band and your show</div><button class="btn" style="margin:10px 0 8px" data-go="p_signin">SIGN UP</button></div></div>`,{hdr:false,foot:false});
+V.p_metro=()=>{const ticks=Array.from({length:30},(_,k)=>`<i class="${k%5===0?'tm':''}"></i>`).join('');
+ return `<div class="phone"><div class="pbody" style="padding:12px 12px 0"><div class="met" id="met">
+ <div class="mtop"><div class="mseg"><button class="on">▶ RUN</button><button data-soon>✎ BUILD</button></div><button class="mgear" data-soon>⚙</button>
+ <button class="mfc" data-go="p_welcome" title="Back to the opening screen"><img src="${FC_LOGO}">Field Commander</button></div>
+ <div class="mpanel"><div class="mdial" id="mDial"><div class="mtk" id="mTk">${ticks}</div><div class="mknob" id="mKnob"></div><div class="mcen" id="mCen"><b id="mBpm">120</b><span>BPM</span></div></div>
+ <div style="width:100%;display:flex;flex-direction:column;gap:8px"><div class="mrow"><button data-d="-10">−10</button><button data-d="-1">−1</button><button id="mTap">TAP</button><button data-d="1">+1</button><button data-d="10">+10</button></div>
+ <div class="mts"><button class="arr" data-sc="-1">‹</button><div class="mtsl" id="mTs">${MET_TS.map(t=>`<button data-ts="${t}">${t}</button>`).join('')}</div><button class="arr" data-sc="1">›</button></div></div></div>
+ <button class="mchb" data-soon>︿ &nbsp;CHAINS&nbsp; ︿</button><div class="mch">${[1,2,3,4].map(n=>`<button data-soon>${n}</button>`).join('')}</div>
+ <button class="mplay" id="mPlay">▶ PLAY</button></div></div></div>`};
 V.p_join=()=>phone(`<h2 class="t">Join your band</h2><div class="lab">JOIN CODE</div><input class="field" placeholder="ABC-123"><div class="muted" style="margin-top:8px">Students and staff get this code from their director. Codes are made when the director publishes.</div>
  <button class="btn" onclick="toast('Join codes come later, at Publish')">JOIN</button><div style="flex:1"></div><button class="btn out" data-go="p_welcome" style="margin-bottom:6px">BACK</button>`);
 V.p_signin=()=>phone(`<h2 class="t">Create your director account.</h2>
@@ -285,9 +326,41 @@ V.c_publish=()=>desk('after',`<h2 class="t">Publish</h2><div class="card"><b>Com
 /* ---------- render + events ---------- */
 function fit(){const d=document.querySelector('.desk');if(d&&TEST){d.style.zoom=Math.min(1,(innerWidth-24)/1360)}}
 addEventListener('resize',fit);
+/* ---------- metronome (Metronome Only screen) ---------- */
+const MET_TS=['2/4','3/4','4/4','5/4','6/8','7/8','9/8','12/8'];
+const M={bpm:120,ts:'4/4',on:false,ctx:null,next:0,beat:0,timer:null,taps:[],ang:0};
+function metBeats(){return +M.ts.split('/')[0]}
+function metDial(){const d=$('#mDial');if(!d)return;const w=d.clientWidth,k=$('#mKnob'),kw=k.offsetWidth,R=w*0.385,a=(M.ang-90)*Math.PI/180;
+ k.style.left=(w/2+R*Math.cos(a)-kw/2)+'px';k.style.top=(w/2+R*Math.sin(a)-kw/2)+'px';
+ d.querySelectorAll('#mTk i').forEach((e,i)=>e.style.transform=`rotate(${i*12+180+M.ang}deg) translateY(${w*0.44}px)`)}
+function metShow(drag){const b=$('#mBpm');if(!b)return;b.textContent=M.bpm;if(!drag)M.ang=((M.bpm-120)*10)%360;metDial();
+ document.querySelectorAll('#mTs button').forEach(x=>x.classList.toggle('on',x.dataset.ts===M.ts))}
+function metSet(v,drag){M.bpm=Math.max(30,Math.min(300,Math.round(v)));metShow(drag)}
+function metClick(t,accent){const o=M.ctx.createOscillator(),g=M.ctx.createGain();o.frequency.value=accent?1600:1000;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(accent?0.9:0.55,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
+ o.connect(g).connect(M.ctx.destination);o.start(t);o.stop(t+0.06)}
+function metFlash(t,one){const ms=Math.max(0,(t-M.ctx.currentTime)*1000);setTimeout(()=>{const c=$('#mCen');if(!c||!M.on)return;c.classList.remove('beat','one');void c.offsetWidth;c.classList.add(one?'one':'beat');setTimeout(()=>c.classList.remove('beat','one'),110)},ms)}
+function metTick(){while(M.next<M.ctx.currentTime+0.12){const one=M.beat%metBeats()===0;metClick(M.next,one);metFlash(M.next,one);M.next+=60/M.bpm;M.beat++}}
+function metStart(){if(!M.ctx)M.ctx=new (window.AudioContext||window.webkitAudioContext)();M.ctx.resume();M.on=true;M.beat=0;M.next=M.ctx.currentTime+0.06;metTick();M.timer=setInterval(metTick,25);metPlayBtn()}
+function metStop(){M.on=false;clearInterval(M.timer);M.timer=null;metPlayBtn()}
+function metPlayBtn(){const p=$('#mPlay');if(p){p.classList.toggle('on',M.on);p.innerHTML=M.on?'■ STOP':'▶ PLAY'}}
+function metBind(){metShow();metPlayBtn();
+ document.querySelectorAll('#met [data-d]').forEach(b=>b.onclick=()=>metSet(M.bpm+ +b.dataset.d));
+ document.querySelectorAll('#met [data-ts]').forEach(b=>b.onclick=()=>{M.ts=b.dataset.ts;M.beat=0;metShow()});
+ document.querySelectorAll('#met [data-sc]').forEach(b=>b.onclick=()=>{$('#mTs').scrollLeft+= +b.dataset.sc*136});
+ document.querySelectorAll('#met [data-soon]').forEach(b=>b.onclick=null);
+ $('#mPlay').onclick=()=>M.on?metStop():metStart();
+ $('#mTap').onclick=()=>{const n=performance.now();M.taps=M.taps.filter(t=>n-t<2000);M.taps.push(n);if(M.taps.length>5)M.taps.shift();
+  if(M.taps.length>1){const d=(M.taps[M.taps.length-1]-M.taps[0])/(M.taps.length-1);metSet(60000/d)}};
+ const d=$('#mDial');let last=null,acc=0;const ang=e=>{const r=d.getBoundingClientRect();return Math.atan2(e.clientX-r.left-r.width/2,-(e.clientY-r.top-r.height/2))*180/Math.PI};
+ d.onpointerdown=e=>{d.setPointerCapture(e.pointerId);last=ang(e);acc=M.bpm};
+ d.onpointermove=e=>{if(last==null)return;let a=ang(e),da=a-last;if(da>180)da-=360;if(da<-180)da+=360;last=a;acc+=da/10;M.ang+=da;metSet(acc,true)};
+ d.onpointerup=d.onpointercancel=()=>{last=null};
+ const ts=$('#mTs'),sel=$('#mTs .on');ts.style.scrollBehavior='auto';if(sel){const x=sel.offsetLeft-ts.offsetLeft;if(x+sel.offsetWidth>ts.clientWidth)ts.scrollLeft=x-68}ts.style.scrollBehavior=''}
 function render(){jump.value=S.screen;$('#stage').innerHTML=(V[S.screen]||V.p_welcome)();bind();fit();
  const gs=$('#gstat');gs.textContent=gReady()?(token?'Google: connected':(G.fromApp?'Google: using the app\'s keys':'Google: ready (sign in on first use)')):'Google: demo mode';gs.className=gReady()?'on':''}
 function bind(){
+ if($('#met'))metBind();
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
  document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>ACT[b.dataset.act](b));
  document.querySelectorAll('[data-k]').forEach(i=>i.oninput=()=>{S[i.dataset.k]=i.value;save()});
