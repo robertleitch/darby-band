@@ -1491,8 +1491,8 @@ html body #topBar #bGear:not(#a#b),html body #topBar #bMic:not(#a#b){height:32px
 html body #topBar #bGear:not(#a#b){width:44px!important;padding:0!important;font-size:24px!important;line-height:1!important;background:#253d56!important;color:#fff!important}
 html body #topBar #bMic:not(#a#b){width:auto!important;padding:0 12px!important;font-size:11px!important}
 /* every button: square corners and the same dark outline */
-html body button:not(#zz#yy),html body #c2Beats>i:not(#zz#yy){border-radius:3px!important}
-html body button:not(#fcMode button):not(#zz#yy),html body #c2Beats>i:not(#zz#yy){border:0!important;box-shadow:inset 0 0 0 2px #253d56!important}
+html body button:not(#moBuild button):not(#zz#yy),html body #c2Beats>i:not(#zz#yy){border-radius:3px!important}
+html body button:not(#moBuild button):not(#fcMode button):not(#zz#yy),html body #c2Beats>i:not(#zz#yy){border:0!important;box-shadow:inset 0 0 0 2px #253d56!important}
 html body .fbar .fgo2.tap:not(#zz#yy#xx){box-shadow:inset 0 0 0 2px #253d56,0 0 0 3px #9be3e4!important}
 /* the dial dot: smaller, set into the dial between the tick ends and the center */
 html body #wheel #knob:not(#zz){width:13%!important;height:auto!important;aspect-ratio:1;background:radial-gradient(circle at 50% 62%,#fff 0%,#f1f4f8 55%,#d9e1ea 100%)!important;box-shadow:inset 0 5px 9px rgba(0,0,0,.45),inset 0 -3px 4px rgba(255,255,255,.95),0 1px 1px rgba(255,255,255,.35)!important}
@@ -5741,7 +5741,7 @@ const _fGoUI59=fGoUI; fGoUI=function(){ _fGoUI59(); const b=$('fGo2'); if(!b||te
   r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ TAPSET=b.dataset.v; try{ localStorage.setItem('rm_tapset',TAPSET); }catch(e){} if(TAPSET==='play') CUE=-1; ui(); cueMark(); try{ fGoUI(); }catch(e){} }); ui(); })();
 try{ setGridUI(); }catch(e){}
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=60;
+const APP_V=61;
 try{ $('spVer').textContent='VERSION '+APP_V; }catch(e){}
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
@@ -5778,6 +5778,62 @@ if(METONLY){ (function(){
    body.metonly #metDrPan .dsec.rn{display:none!important}
    body.metonly #metDrPan.split .dsec.ch{width:100%!important;max-width:none!important;flex:1 1 auto!important;border-right:0!important}`;
   document.head.appendChild(st);
+  // one look for RUN and BUILD (STYLE-RULES): same top bar, 1px outlines, rounded corners, green PLAY
+  const lk=document.createElement('style'); lk.id='moLook'; lk.textContent=`
+/* Met Only: one look for RUN and BUILD (STYLE-RULES: 1px outlines, 8px buttons, 12px boxes, 44px top bar at 12px) */
+html body.metonly{background:#f4f5f2!important}
+html body.metonly main:not(#q1#q2#q3#q4#q5#q6),html body.metonly main>section:not(#q1#q2#q3#q4#q5#q6){padding:0!important;margin:0!important;gap:0!important}
+html body.metonly #fieldWrap:not(#q1#q2#q3#q4#q5#q6){background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:12px!important;gap:8px!important;margin:0!important}
+html body.metonly #fieldWrap>*:not(#q1#q2#q3#q4#q5#q6){margin-top:0!important;margin-bottom:0!important}
+html body.metonly #topBar:not(#q1#q2#q3#q4#q5#q6){display:flex!important;align-items:center!important;gap:8px!important;height:44px!important;padding:0!important;margin:0!important}
+/* RUN / BUILD switch: same as the BUILD screen's */
+html body.metonly #fcMode.fcmode:not(#q1#q2#q3#q4#q5#q6){display:flex!important;width:auto!important;height:44px!important;padding:0!important;column-gap:0!important;gap:0!important;background:#fff!important;border:1px solid #253d56!important;border-radius:6px!important;overflow:hidden!important;box-shadow:none!important}
+html body.metonly #fcMode.fcmode::before{display:none!important}
+html body.metonly #fcMode>button:not(#q1#q2#q3#q4#q5#q6){height:42px!important;padding:0 9px!important;gap:6px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:#253d56!important;font:700 12px/1 Inter,-apple-system,system-ui,sans-serif!important;letter-spacing:.6px!important}
+html body.metonly #fcMode>button.sel:not(#q1#q2#q3#q4#q5#q6){background:#253d56!important;color:#fff!important}
+html body.metonly #fcMode>button svg{width:18px!important;height:18px!important}
+html body.metonly #topBar #bGear:not(#q1#q2#q3#q4#q5#q6){width:44px!important;height:44px!important;border:1px solid #253d56!important;border-radius:8px!important;box-shadow:none!important;background:#253d56!important;color:#fff!important;font-size:20px!important}
+html body.metonly #topBar #moHome:not(#q1#q2#q3#q4#q5#q6){flex:1 1 auto!important;min-width:0!important;height:44px!important;margin-left:0!important;border:1px solid #253d56!important;border-radius:8px!important;box-shadow:none!important;padding:0 8px 0 5px!important;font:800 13px/1 Inter,-apple-system,system-ui,sans-serif!important}
+html body.metonly #moHome img{width:28px!important;height:28px!important;border-radius:6px!important}
+/* dial panel */
+html body.metonly #free:not(#q1#q2#q3#q4#q5#q6){background:#eaf1fa!important;border:1px solid #cfdcec!important;border-radius:12px!important;box-sizing:border-box!important}
+html body.metonly #fieldWrap button:not(#q1#q2#q3#q4#q5#q6){border:1px solid #253d56!important;border-radius:8px!important;box-shadow:none!important}
+html body.metonly .fbpmrow>button:not(#q1#q2#q3#q4#q5#q6){height:44px!important;background:#253d56!important;color:#fff!important}
+html body.metonly .tswrap button:not(#q1#q2#q3#q4#q5#q6){height:44px!important;background:#fff!important;color:#253d56!important}
+html body.metonly .tswrap #fTs>button.sel:not(#q1#q2#q3#q4#q5#q6){background:#253d56!important;color:#fff!important}
+html body.metonly .tswrap{height:44px!important}
+/* CHAINS bar, beat lights, PLAY */
+html body.metonly #metDrBtn:not(#q1#q2#q3#q4#q5#q6){height:32px!important;background:#253d56!important;color:#fff!important;border-radius:8px!important}
+html body.metonly #c2Beats:not(#q1#q2#q3#q4#q5#q6){gap:8px!important;height:52px!important}
+html body.metonly #c2Beats>i:not(#q1#q2#q3#q4#q5#q6){height:52px!important;background:#fff!important;border:1px solid #cfdcec!important;border-radius:12px!important;box-shadow:none!important;color:#9fb0c3!important}
+html body.metonly #c2Beats>i.on:not(#q1#q2#q3#q4#q5#q6){background:#253d56!important;border-color:#253d56!important;color:#fff!important}
+html body.metonly .fbar:not(#q1#q2#q3#q4#q5#q6){height:56px!important;padding:0!important}
+html body.metonly #fGo2:not(#q1#q2#q3#q4#q5#q6){height:56px!important;background:#2e8b57!important;border:1px solid #2e8b57!important;border-radius:8px!important;box-shadow:none!important;color:#fff!important;font-size:17px!important;letter-spacing:3px!important}
+/* CHAINS drawer: chain cards like the BUILD screen */
+html body.metonly #metDrPan:not(#q1#q2#q3#q4#q5#q6){background:#eaf1fa!important;border:1px solid #cfdcec!important;border-radius:12px!important;box-shadow:none!important}
+html body.metonly #metDrPan .pr:not(#q1#q2#q3#q4#q5#q6){background:#fff!important;border:1px solid #cfdcec!important;border-radius:12px!important;box-shadow:none!important}
+html body.metonly #metDrPan .cs i{border-radius:3px!important}
+/* BUILD layer: keep the main app's thick outlines and square corners out of it */
+html body #moBuild [data-tab="sounds"]{display:none!important}
+html body.metonly #topBar>:not(button):not(#fcMode){display:none!important}
+html body.metonly #fieldWrap>.hud:not(#q1#q2#q3#q4#q5#q6){display:none!important}
+html body.metonly #fcMode.fcmode:not(#q1#q2#q3#q4#q5#q6){width:152px!important;flex:none!important}
+html body.metonly #fcMode>button:not(#q1#q2#q3#q4#q5#q6){flex:1 1 0!important;justify-content:center!important;padding:0 4px!important}
+html body #moBuild .fx-sw{width:152px!important}
+html body #moBuild .fx-sw button{flex:1 1 0!important;justify-content:center!important;padding:0 4px!important}
+html body #moBuild .fx-sw button svg{width:18px!important;height:18px!important}
+html body.metonly #hud:not(#q1#q2#q3#q4#q5#q6){display:none!important}
+html body #moBuild .fx-fc{flex:1 1 auto!important}
+html body.metonly #fcMode>button:not(#q1#q2#q3#q4#q5#q6#q7){border:0!important;border-radius:0!important}
+html body.metonly .tswrap:not(#q1#q2#q3#q4#q5#q6),html body.metonly #fTs:not(#q1#q2#q3#q4#q5#q6){height:44px!important;min-height:44px!important;align-items:center!important}
+html body.metonly .fbar #fGo2:not(#q1#q2#q3#q4#q5#q6#q7){border:1px solid #2e8b57!important;box-shadow:none!important;border-radius:8px!important}
+html body.metonly .fbar #fGo2.on:not(.tap):not(#q1#q2#q3#q4#q5#q6#q7){background:#b3261e!important;border-color:#b3261e!important}
+html body.metonly .fbar #fGo2.tap:not(#q1#q2#q3#q4#q5#q6#q7){background:#0f8a8a!important;border-color:#0f8a8a!important}
+html body.metonly #metDrawer:not(#q1#q2#q3#q4#q5#q6){background:transparent!important}
+html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){background:transparent!important}
+`; document.head.appendChild(lk);
+  // chain color strips in the drawer match the BUILD screen
+  try{ Object.assign(KC,{st:'#9fb0c3',acc:'#3b6fb6',dec:'#d47a3c',fol:'#9fb0c3',loop:'#0f8a8a',stp:'#b3261e',hold:'#5d6773'}); }catch(e){}
   // always the metronome, in RUN
   try{ if(FC.mode!=='field'){ FC.mode='field'; } if(!freeOn) setFree(true); if(view!=='met') setView('met'); fcGo('met'); }catch(e){ console.warn(e); }
   // paid parts off
