@@ -60,10 +60,11 @@ h2.t{font-size:20px;font-weight:800;color:var(--navy);margin:2px 0 10px}
 .mfc img{width:24px;height:24px;border-radius:5px}
 .mpanel{flex:1;background:#eaf1fa;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 10px 14px}
 .mdial{position:relative;width:296px;height:296px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#80aedc,#5b8cc0 55%,#3d6a9c);box-shadow:0 10px 26px rgba(37,61,86,.35);touch-action:none;cursor:grab;margin:auto 0}
-.mdial svg.ticks{position:absolute;inset:0}
-.mknob{position:absolute;left:50%;top:50%;width:0;height:0}
-.mknob i{position:absolute;left:-19px;top:-132px;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fff,#e4e9ef);box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}
-.mcen{position:absolute;left:50%;top:50%;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;background:#2c3d4e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background .08s}
+.mtk{position:absolute;inset:0;pointer-events:none}
+.mtk i{position:absolute;left:50%;top:50%;width:3px;height:4.5%;margin-left:-1.5px;background:#ffffff99;border-radius:2px;transform-origin:50% 0}
+.mtk i.tm{height:6%;width:4px;margin-left:-2px;background:#fff}
+.mknob{position:absolute;width:13%;aspect-ratio:1;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 50% 62%,#fff 0%,#f1f4f8 55%,#d9e1ea 100%);box-shadow:inset 0 5px 9px rgba(0,0,0,.45),inset 0 -3px 4px rgba(255,255,255,.95),0 1px 1px rgba(255,255,255,.35)}
+.mcen{position:absolute;inset:29%;pointer-events:none;border-radius:50%;background:#2c3d4e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background .08s}
 .mcen b{font-size:50px;line-height:1;font-weight:800}
 .mcen span{font-size:12px;color:#c9d6e3;margin-top:4px}
 .mcen.beat{background:#3f5d7c}.mcen.one{background:#e8a317}.mcen.one span{color:#fff}
@@ -211,11 +212,11 @@ V.p_welcome=()=>phone(`<div class="wel" style="display:flex;flex-direction:colum
  <div class="muted" style="margin-top:16px">Already set up on another device?</div><button class="link" style="margin-top:4px" data-go="p_signin">Sign in</button>
  <div style="flex:1"></div>
  <div class="dirbox"><div class="dirlab">FOR DIRECTORS</div><div class="dirline">Set up your band and your show</div><button class="btn" style="margin:10px 0 8px" data-go="p_signin">SIGN UP</button></div></div>`,{hdr:false,foot:false});
-V.p_metro=()=>{const ticks=Array.from({length:36},(_,i)=>{const a=i*10*Math.PI/180,big=i%9===0,r1=big?100:104,r2=118;return `<line x1="${125+r1*Math.sin(a)}" y1="${125-r1*Math.cos(a)}" x2="${125+r2*Math.sin(a)}" y2="${125-r2*Math.cos(a)}" stroke="${big?'#fff':'rgba(255,255,255,.55)'}" stroke-width="${big?3.5:2.5}" stroke-linecap="round"/>`}).join('');
+V.p_metro=()=>{const ticks=Array.from({length:30},(_,k)=>`<i class="${k%5===0?'tm':''}"></i>`).join('');
  return `<div class="phone"><div class="pbody" style="padding:12px 12px 0"><div class="met" id="met">
  <div class="mtop"><div class="mseg"><button class="on">▶ RUN</button><button data-soon>✎ BUILD</button></div><button class="mgear" data-soon>⚙</button>
  <button class="mfc" data-go="p_welcome" title="Back to the opening screen"><img src="${FC_LOGO}">Field Commander</button></div>
- <div class="mpanel"><div class="mdial" id="mDial"><svg class="ticks" viewBox="0 0 250 250">${ticks}</svg><div class="mknob" id="mKnob"><i></i></div><div class="mcen" id="mCen"><b id="mBpm">120</b><span>BPM</span></div></div>
+ <div class="mpanel"><div class="mdial" id="mDial"><div class="mtk" id="mTk">${ticks}</div><div class="mknob" id="mKnob"></div><div class="mcen" id="mCen"><b id="mBpm">120</b><span>BPM</span></div></div>
  <div style="width:100%;display:flex;flex-direction:column;gap:8px"><div class="mrow"><button data-d="-10">−10</button><button data-d="-1">−1</button><button id="mTap">TAP</button><button data-d="1">+1</button><button data-d="10">+10</button></div>
  <div class="mts"><button class="arr" data-sc="-1">‹</button><div class="mtsl" id="mTs">${MET_TS.map(t=>`<button data-ts="${t}">${t}</button>`).join('')}</div><button class="arr" data-sc="1">›</button></div></div></div>
  <button class="mchb" data-soon>︿ &nbsp;CHAINS&nbsp; ︿</button><div class="mch">${[1,2,3,4].map(n=>`<button data-soon>${n}</button>`).join('')}</div>
@@ -327,11 +328,14 @@ function fit(){const d=document.querySelector('.desk');if(d&&TEST){d.style.zoom=
 addEventListener('resize',fit);
 /* ---------- metronome (Metronome Only screen) ---------- */
 const MET_TS=['2/4','3/4','4/4','5/4','6/8','7/8','9/8','12/8'];
-const M={bpm:120,ts:'4/4',on:false,ctx:null,next:0,beat:0,timer:null,taps:[]};
+const M={bpm:120,ts:'4/4',on:false,ctx:null,next:0,beat:0,timer:null,taps:[],ang:0};
 function metBeats(){return +M.ts.split('/')[0]}
-function metShow(){const b=$('#mBpm');if(!b)return;b.textContent=M.bpm;$('#mKnob').style.transform=`rotate(${(M.bpm-120)*3}deg)`;
+function metDial(){const d=$('#mDial');if(!d)return;const w=d.clientWidth,k=$('#mKnob'),kw=k.offsetWidth,R=w*0.385,a=(M.ang-90)*Math.PI/180;
+ k.style.left=(w/2+R*Math.cos(a)-kw/2)+'px';k.style.top=(w/2+R*Math.sin(a)-kw/2)+'px';
+ d.querySelectorAll('#mTk i').forEach((e,i)=>e.style.transform=`rotate(${i*12+180+M.ang}deg) translateY(${w*0.44}px)`)}
+function metShow(drag){const b=$('#mBpm');if(!b)return;b.textContent=M.bpm;if(!drag)M.ang=((M.bpm-120)*10)%360;metDial();
  document.querySelectorAll('#mTs button').forEach(x=>x.classList.toggle('on',x.dataset.ts===M.ts))}
-function metSet(v){M.bpm=Math.max(30,Math.min(300,Math.round(v)));metShow()}
+function metSet(v,drag){M.bpm=Math.max(30,Math.min(300,Math.round(v)));metShow(drag)}
 function metClick(t,accent){const o=M.ctx.createOscillator(),g=M.ctx.createGain();o.frequency.value=accent?1600:1000;
  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(accent?0.9:0.55,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
  o.connect(g).connect(M.ctx.destination);o.start(t);o.stop(t+0.06)}
@@ -344,13 +348,13 @@ function metBind(){metShow();metPlayBtn();
  document.querySelectorAll('#met [data-d]').forEach(b=>b.onclick=()=>metSet(M.bpm+ +b.dataset.d));
  document.querySelectorAll('#met [data-ts]').forEach(b=>b.onclick=()=>{M.ts=b.dataset.ts;M.beat=0;metShow()});
  document.querySelectorAll('#met [data-sc]').forEach(b=>b.onclick=()=>{$('#mTs').scrollLeft+= +b.dataset.sc*136});
- document.querySelectorAll('#met [data-soon]').forEach(b=>b.onclick=()=>toast('Not working yet in the test site'));
+ document.querySelectorAll('#met [data-soon]').forEach(b=>b.onclick=null);
  $('#mPlay').onclick=()=>M.on?metStop():metStart();
  $('#mTap').onclick=()=>{const n=performance.now();M.taps=M.taps.filter(t=>n-t<2000);M.taps.push(n);if(M.taps.length>5)M.taps.shift();
   if(M.taps.length>1){const d=(M.taps[M.taps.length-1]-M.taps[0])/(M.taps.length-1);metSet(60000/d)}};
  const d=$('#mDial');let last=null,acc=0;const ang=e=>{const r=d.getBoundingClientRect();return Math.atan2(e.clientX-r.left-r.width/2,-(e.clientY-r.top-r.height/2))*180/Math.PI};
  d.onpointerdown=e=>{d.setPointerCapture(e.pointerId);last=ang(e);acc=M.bpm};
- d.onpointermove=e=>{if(last==null)return;let a=ang(e),da=a-last;if(da>180)da-=360;if(da<-180)da+=360;last=a;acc+=da/3;metSet(acc)};
+ d.onpointermove=e=>{if(last==null)return;let a=ang(e),da=a-last;if(da>180)da-=360;if(da<-180)da+=360;last=a;acc+=da/10;M.ang+=da;metSet(acc,true)};
  d.onpointerup=d.onpointercancel=()=>{last=null};
  const ts=$('#mTs'),sel=$('#mTs .on');ts.style.scrollBehavior='auto';if(sel){const x=sel.offsetLeft-ts.offsetLeft;if(x+sel.offsetWidth>ts.clientWidth)ts.scrollLeft=x-68}ts.style.scrollBehavior=''}
 function render(){jump.value=S.screen;$('#stage').innerHTML=(V[S.screen]||V.p_welcome)();bind();fit();
