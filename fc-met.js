@@ -404,7 +404,7 @@ function bindRun(){if(UI.drawer){playBtn();beats(-1);
   const u=$('#fxUnl');if(u)u.onclick=()=>{unloadChain();UI.drawer=false;render()};return}
  dialSize();showBpm();playBtn();status();
  $$('#fxMet [data-d]').forEach(b=>hold(b,()=>bump(+b.dataset.d)));
- $$('#fxMet [data-ts]').forEach(b=>b.onclick=()=>{if(DB.loaded)return;DB.ts=b.dataset.ts;P.beat=0;save();showBpm()});
+ $$('#fxMet [data-ts]').forEach(b=>b.onclick=()=>{if(DB.loaded)return;DB.ts=b.dataset.ts;save();showBpm();if(P.on&&!C){const f=cancelAfter(P.ctx.currentTime+0.03);if(f)P.next=f.at;P.beat=0;tick()}});
  $$('#fxMet [data-sc]').forEach(b=>b.onclick=()=>{$('#fxTs').scrollLeft+= +b.dataset.sc*140});
  $('#fxPlay').onclick=()=>{if(P.on)stop();else if(DB.loaded)playChain();else startFree()};
  $('#fxTap').onclick=()=>{if(P.on&&C){C.tap=true;tick();return}const n=performance.now();P.taps=P.taps.filter(t=>n-t<2000);P.taps.push(n);if(P.taps.length>5)P.taps.shift();
@@ -419,7 +419,7 @@ function chainsPick(){const card=openPop(`<div class="fx-cards" style="overflow-
  card.querySelectorAll('[data-pc]').forEach(el=>el.onclick=()=>{const id=el.dataset.pc;if(DB.loaded===id)unloadChain();else loadChain(id);save();render()});}
 function curBpm(){return C?Math.round(C.show||DB.bpm):DB.bpm}
 function bump(d){setBpm(curBpm()+d)}
-function setBpm(v,drag){v=Math.max(30,Math.min(300,Math.round(v)));if(C){const old=curBpm();C.nudge+=v-old;C.show=v}else{DB.bpm=v;save()}showBpm(drag)}
+function setBpm(v,drag){v=Math.max(30,Math.min(300,Math.round(v)));if(C){const old=curBpm();C.nudge+=v-old;C.show=v}else{DB.bpm=v;save();relay()}showBpm(drag)}
 function beats(on,one){const el=$('#fxBeats');if(!el)return;const n=+(C?(C.ts||[4,4])[0]:DB.ts.split('/')[0]);
  if(el.children.length!==n){el.innerHTML=Array.from({length:n},(_,k)=>`<i>${k+1}</i>`).join('');el.classList.toggle('many',n>6)}
  [...el.children].forEach((x,k)=>{x.classList.toggle('on',k===on);x.classList.toggle('one',k===on&&k===0)})}
@@ -436,16 +436,33 @@ function status(txt){const s=$('#fxSt');if(!s)return;if(txt!=null){s.textContent
  if(!C){s.textContent='';return}const c=chn(DB.loaded);if(!c){s.textContent='';return}const f=info(c);s.textContent=`${c.name} · ${f.n} block${f.n===1?'':'s'} · ${f.wait?'~':''}${fmt(f.t)}`}
 
 /* ---------------- sound engine ---------------- */
-function ac(){if(!P.ctx)P.ctx=new (window.AudioContext||window.webkitAudioContext)();P.ctx.resume();return P.ctx}
-function click(t,kind){const x=P.ctx,o=x.createOscillator(),g=x.createGain();o.frequency.value=kind==='one'?1600:kind==='ci'?1250:1000;const v=kind==='one'?0.9:0.55;
- g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);o.connect(g).connect(x.destination);o.start(t);o.stop(t+0.06)}
-function vis(ev){P.q.push(ev);if(P.q.length>200)P.q.shift()}
-function startFree(){ac();stopTimers();P.on=true;P.beat=0;P.q=[];P.next=P.ctx.currentTime+0.06;P.timer=setInterval(tick,25);tick();loop();playBtn();showBpm()}
+/* Timing is copied from the main app (Rehearsal.html), which was tuned for accuracy:
+   - clicks are scheduled on the audio clock (sample-accurate buffer sources), up to HORIZON ahead
+   - the scheduler is woken by a Web Worker every TICK_MS, so it keeps going when the screen is busy or throttled
+   - lights follow the sound you hear: audio clock minus the device's output delay, minus the Light sync
+     nudge the main app saves (rm_vsync, same site, same setting) */
+const HORIZON=0.6,TICK_MS=20;let BUF=null,worker=null,timer=0,wake=null;const queued=[];
+function ac(){if(!P.ctx)P.ctx=new (window.AudioContext||window.webkitAudioContext)();P.ctx.resume();if(!BUF)buildClicks();return P.ctx}
+function buildClicks(){const x=P.ctx,sr=x.sampleRate,amps={set:.55,bar:.5,beat:.38},F={set:1760,bar:1320,beat:1000};
+ const mk=(f,amp)=>{const n=Math.round(sr*0.06),b=x.createBuffer(1,n,sr),d=b.getChannelData(0);for(let i=0;i<n;i++){const t=i/sr;d[i]=amp*Math.min(1,t/0.0015)*Math.exp(-t/0.012)*(Math.sin(2*Math.PI*f*t)+0.35*Math.sin(4*Math.PI*f*t))}return b};
+ BUF={one:mk(F.bar,amps.bar),beat:mk(F.beat,amps.beat),ci:mk(F.set*1.5,.6)}}
+function click(t,kind,beat){const x=P.ctx,src=x.createBufferSource();src.buffer=BUF[kind]||BUF.beat;src.connect(x.destination);src.start(Math.max(t,x.currentTime));queued.push({src,at:t,beat});if(queued.length>400)queued.splice(0,queued.length-400)}
+function cancelAfter(t){let first=null;for(let k=queued.length-1;k>=0;k--){const q=queued[k];if(q.at>t){try{q.src.stop()}catch(e){}if(!first||q.at<first.at)first=q;queued.splice(k,1)}}P.q=P.q.filter(e=>e.t<=t);return first}
+function outLat(){const x=P.ctx;if(!x)return 0;let l=(x.outputLatency||0)+(x.baseLatency||0);if(!x.outputLatency&&/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document)l=Math.max(l,0.04);return l}
+function vsync(){try{const v=localStorage.getItem('rm_vsync');return v===null?0:(+v||0)}catch(e){return 0}}
+function vNow(){return P.ctx.currentTime-outLat()-vsync()/1000}
+function startTimer(){if(!worker){try{worker=new Worker(URL.createObjectURL(new Blob(['let id=0;onmessage=e=>{clearInterval(id);if(e.data>0)id=setInterval(()=>postMessage(0),e.data);}'],{type:'text/javascript'})));worker.onmessage=()=>tick()}catch(e){worker=null}}
+ if(worker)worker.postMessage(TICK_MS);else timer=setInterval(tick,TICK_MS)}
+async function keepAwake(on){try{if(on&&'wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}else if(!on&&wake){await wake.release();wake=null}}catch(e){}}
+function vis(ev){P.q.push(ev);if(P.q.length>400)P.q.shift()}
+function startFree(){ac();stopTimers();P.on=true;P.beat=0;P.q=[];P.next=P.ctx.currentTime+0.06;startTimer();tick();loop();keepAwake(true);playBtn();showBpm()}
 function tick(){if(!P.on)return;if(C)return chainTick();const beats=+DB.ts.split('/')[0];
- while(P.next<P.ctx.currentTime+0.12){const one=P.beat%beats===0;click(P.next,one?'one':'beat');vis({t:P.next,one,bt:P.beat%beats});P.next+=60/DB.bpm;P.beat++}}
-function stopTimers(){clearInterval(P.timer);P.timer=null;cancelAnimationFrame(P.raf);P.raf=0}
+ while(P.next<P.ctx.currentTime+HORIZON){const one=P.beat%beats===0;click(P.next,one?'one':'beat',P.beat);vis({t:P.next,one,bt:P.beat%beats});P.next+=60/DB.bpm;P.beat++}}
+/* tempo or meter changed while the free metronome plays: take back the clicks queued ahead and re-lay them from the next one */
+function relay(){if(!P.on||C||!P.ctx)return;const f=cancelAfter(P.ctx.currentTime+0.03);if(f){P.next=f.at;P.beat=f.beat}tick()}
+function stopTimers(){if(worker)worker.postMessage(0);clearInterval(timer);timer=0;cancelAnimationFrame(P.raf);P.raf=0;if(P.ctx)cancelAfter(P.ctx.currentTime);keepAwake(false)}
 function stop(){const was=P.on;P.on=false;P.endAt=0;stopTimers();P.q=[];if(C){C.show=null;resetChain()}if(root){playBtn();showBpm();if(was)status()}}
-function loop(){cancelAnimationFrame(P.raf);const f=()=>{if(!P.on)return;const now=P.ctx.currentTime;let last=null,st=null,bp=null;while(P.q.length&&P.q[0].t<=now){last=P.q.shift();if(last.st!=null)st=last.st;if(last.bpm)bp=last}
+function loop(){cancelAnimationFrame(P.raf);const f=()=>{if(!P.on)return;const now=vNow();let last=null,st=null,bp=null;while(P.q.length&&P.q[0].t<=now){last=P.q.shift();if(last.st!=null)st=last.st;if(last.bpm)bp=last}
   if(last&&root){if(bp&&C){C.show=Math.round(bp.bpm);C.ts=bp.ts||C.ts;showBpm()}if(st!=null)status(st);
    if(last.one!=null){const c=$('#fxCen');if(c){c.classList.remove('beat','one');void c.offsetWidth;c.classList.add(last.one?'one':'beat');setTimeout(()=>c.classList.remove('beat','one'),110)}if(last.bt!=null)beats(last.bt)}}
   if(P.endAt&&now>=P.endAt){stop();status('Done · tap PLAY to start again');return}P.raf=requestAnimationFrame(f)};P.raf=requestAnimationFrame(f)}
@@ -456,11 +473,11 @@ function resetChain(){const c=DB.loaded&&chn(DB.loaded);if(!c){C=null;return}con
  const keep=C&&C.id===c.id?C.nudge:0;
  C={id:c.id,f,items,segs,i:0,bar:0,beat:0,tap:false,held:false,waitEnd:0,ci:0,nudge:keep,ts:first?first.ts:[4,4],show:first?Math.round((first.a||DB.bpm)+keep):DB.bpm}}
 function playChain(){if(!DB.loaded)return;const c=chn(DB.loaded);if(!c)return;resetChain();if(!C.segs.some(s=>s.k!=='div'&&s.k!=='skip')){toast('This chain is empty');return}
- ac();stopTimers();P.on=true;P.q=[];P.endAt=0;P.next=P.ctx.currentTime+0.08;P.timer=setInterval(tick,25);tick();loop();playBtn();showBpm()}
+ ac();stopTimers();P.on=true;P.q=[];P.endAt=0;P.next=P.ctx.currentTime+0.08;startTimer();tick();loop();keepAwake(true);playBtn();showBpm()}
 function partOf(i){for(let k=i;k>=0;k--){const it=C.items[k];if(it.t==='div')return it.name||'Marker'}return ''}
 function nameOf(i){const it=C.items[i];if(it.t==='ref'){const b=blk(it.id);return b?b.name:''}return PRE[it.t]?PRE[it.t].n:''}
 function label(i,txt){const p=partOf(i);return (p?p+' · ':'')+nameOf(i)+(txt?' · '+txt:'')}
-function chainTick(){const x=P.ctx,h=x.currentTime+0.12;let g=0;
+function chainTick(){const x=P.ctx,h=x.currentTime+HORIZON;let g=0;
  while(P.on&&!P.endAt&&P.next<h&&g++<300){const s=C.segs[C.i];
   if(!s){P.endAt=P.next;return}
   if(s.k==='div'||s.k==='skip'){C.i++;C.bar=C.beat=0;continue}
@@ -481,5 +498,5 @@ function mount(el,o){opts=o||{};if(!cssDone){const s=document.createElement('sty
  load();root=el;root.classList.add('fxm');UI.chain=null;if(DB.loaded&&chn(DB.loaded))resetChain();else{DB.loaded=null;C=null}render()}
 function resize(){if(root&&$('#fxDial')){dialSize();dial()}}
 addEventListener('resize',resize);
-window.FCMet={mount,stop:()=>{stop()},resize,_db:()=>DB,_reset:()=>{localStorage.removeItem(KEY)}};
+window.FCMet={mount,stop:()=>{stop()},resize,_db:()=>DB,_reset:()=>{localStorage.removeItem(KEY)},_queued:()=>queued.map(q=>q.at)};
 })();
