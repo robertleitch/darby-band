@@ -1,8 +1,10 @@
 # Director setup: test site
 
+The old admin page is now `admin/admin-old.html`.
+
 A clickable test page for reviewing the director setup flow. It is **not** linked from the live app.
 
-- Open `admin/setup-test/` and it runs full screen, like the real app. Add `#test` to the address (`admin/setup-test/#test`) to get the black review bar for jumping to any screen, Google settings, demo Drive, or starting over.
+- Open `admin/` and it runs full screen, like the real app. Add `#test` to the address (`admin/#test`) to get the black review bar for jumping to any screen, Google settings, demo Drive, or starting over.
 - What you type is saved in this browser only (localStorage).
 - Payment, email and sign-in are pretend. Nothing is charged or sent.
 
