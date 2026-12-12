@@ -104,6 +104,13 @@ input[type=datetime-local]{width:100%;font:inherit;padding:9px 11px;border:1px s
   <div class="help">Turn this on for each phone and computer you use, so your own testing doesn't inflate the numbers.</div>
  </section>
 
+ <section class="card hide" id="s7">
+  <h2>5 · Director setup test</h2>
+  <p>The new director setup, to try it the way it will work: sign up, setup fee (pretend), your band, colors and logo, Google Folder and show files. Not linked from the app.</p>
+  <a class="btnlink" href="setup-test/">Open the setup test</a>
+  <div class="help">Add <b>#test</b> to the end of its address to get the review bar (jump to any screen, start over).</div>
+ </section>
+
  <section class="card" id="keyhelp">
   <h2>Getting a GitHub key (one time)</h2>
   <div class="help">
@@ -181,7 +188,7 @@ $('f1').addEventListener('submit',async e=>{e.preventDefault();const b=$('b1'),m
   if(typed){try{const iv2=crypto.getRandomValues(new Uint8Array(12));const c2=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv2},ak,new TextEncoder().encode(TOK)));const a2=new Uint8Array(12+c2.length);a2.set(iv2);a2.set(c2,12);
    const ex=await ghGet('admin/key.enc');await ghPut('admin/key.enc',btoa(tob64(a2)),ex&&ex.sha,'Save admin key (scrambled)')}catch(x){console.warn(x)}}
   $('rows').innerHTML=SHOWS.map((s,i)=>`<div class="row"><span class="d">${md(s.d)}</span><span class="n">${s.n}${s.fb?'<span class="tag">football</span>':''}${s.up?'<span class="tag">upcoming</span>':''}</span><input type="url" id="v${i}" inputmode="url" placeholder="https://vimeo.com/…" aria-label="Video link for ${s.n} ${md(s.d)}" value="${(cur[s.k]||'').replace(/"/g,'&quot;')}"></div>`).join('');
-  $('s1').classList.add('hide');$('s2').classList.remove('hide');$('s3').classList.remove('hide');$('s4').classList.remove('hide');$('s5').classList.remove('hide');ibLoad().catch(x=>imsg(x.message,'err'));$('s6').classList.remove('hide');alLoad().catch(x=>amsg(x.message,'err'));loadPhotos().catch(x=>pmsg(x.message,'err'));
+  $('s1').classList.add('hide');$('s2').classList.remove('hide');$('s3').classList.remove('hide');$('s4').classList.remove('hide');$('s5').classList.remove('hide');ibLoad().catch(x=>imsg(x.message,'err'));$('s6').classList.remove('hide');$('s7').classList.remove('hide');alLoad().catch(x=>amsg(x.message,'err'));loadPhotos().catch(x=>pmsg(x.message,'err'));
  }catch(x){m.className='msg err';m.textContent=x.message||'Something went wrong.'}
  b.disabled=false});
 $('b2').addEventListener('click',async()=>{const b=$('b2'),m=$('m2');b.disabled=true;m.className='msg';m.textContent='Saving…';
