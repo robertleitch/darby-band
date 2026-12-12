@@ -2,13 +2,13 @@
 
 A clickable test page for reviewing the director setup flow. It is **not** linked from the live app.
 
-- Open `setup-test/index.html`. The black bar at the top lets you jump to any screen, open Google settings, or start over.
+- Open `setup-test/` and it runs full screen, like the real app. Add `#test` to the address (`setup-test/#test`) to get the black review bar for jumping to any screen, Google settings, demo Drive, or starting over.
 - What you type is saved in this browser only (localStorage).
 - Payment, email and sign-in are pretend. Nothing is charged or sent.
 
 ## Google Drive
 
-With no settings filled in, the page uses a **demo Drive** with sample folders and files.
+In full-screen mode, the first Google step asks once for the Client ID and API key (saved on that device). In `#test` mode, with no keys, it uses a **demo Drive** with sample folders and files.
 
 On darbybandscores.org the page **reuses the Google keys already saved in the live app** (Client ID and Picker API key from the app's Google Drive settings), so nothing new is needed there. Otherwise, to use a real Drive:
 
