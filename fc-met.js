@@ -442,7 +442,19 @@ function status(txt){const s=$('#fxSt');if(!s)return;if(txt!=null){s.textContent
    - lights follow the sound you hear: audio clock minus the device's output delay, minus the Light sync
      nudge the main app saves (rm_vsync, same site, same setting) */
 const HORIZON=0.6,TICK_MS=20;let BUF=null,worker=null,timer=0,wake=null;const queued=[];
-function ac(){if(!P.ctx)P.ctx=new (window.AudioContext||window.webkitAudioContext)();P.ctx.resume();if(!BUF)buildClicks();return P.ctx}
+function ac(){if(!P.ctx)P.ctx=new (window.AudioContext||window.webkitAudioContext)();mediaUnlock();if(!BUF)buildClicks();return P.ctx}
+/* iPhone (copied from the main app): play as media so the clicks are heard with the ringer/silent switch off,
+   and wake the audio on the first touch */
+let unlockAud=null;
+function silentWav(){const sr=8000,n=sr/2,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function mediaUnlock(){if(!root||!document.body.contains(root))return;try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
+ try{if(!unlockAud){unlockAud=new Audio(silentWav());unlockAud.loop=true;unlockAud.setAttribute('playsinline','');unlockAud.volume=0.01}if(unlockAud.paused)unlockAud.play().catch(()=>{})}catch(e){}
+ try{if(!P.ctx)P.ctx=new (window.AudioContext||window.webkitAudioContext)();if(P.ctx.state!=='running')P.ctx.resume()}catch(e){}}
+['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,mediaUnlock,{capture:true,passive:true}));
+/* start only once the audio clock is really running (iPhone starts it a moment after the tap) */
+function whenRunning(fn){const x=P.ctx;if(x.state==='running'){fn();return}let done=false;const go=()=>{if(done)return;done=true;fn()};x.resume().then(go).catch(go);setTimeout(()=>{if(x.state==='running')go()},300)}
 function buildClicks(){const x=P.ctx,sr=x.sampleRate,amps={set:.55,bar:.5,beat:.38},F={set:1760,bar:1320,beat:1000};
  const mk=(f,amp)=>{const n=Math.round(sr*0.06),b=x.createBuffer(1,n,sr),d=b.getChannelData(0);for(let i=0;i<n;i++){const t=i/sr;d[i]=amp*Math.min(1,t/0.0015)*Math.exp(-t/0.012)*(Math.sin(2*Math.PI*f*t)+0.35*Math.sin(4*Math.PI*f*t))}return b};
  BUF={one:mk(F.bar,amps.bar),beat:mk(F.beat,amps.beat),ci:mk(F.set*1.5,.6)}}
@@ -455,7 +467,8 @@ function startTimer(){if(!worker){try{worker=new Worker(URL.createObjectURL(new 
  if(worker)worker.postMessage(TICK_MS);else timer=setInterval(tick,TICK_MS)}
 async function keepAwake(on){try{if(on&&'wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}else if(!on&&wake){await wake.release();wake=null}}catch(e){}}
 function vis(ev){P.q.push(ev);if(P.q.length>400)P.q.shift()}
-function startFree(){ac();stopTimers();P.on=true;P.beat=0;P.q=[];P.next=P.ctx.currentTime+0.06;startTimer();tick();loop();keepAwake(true);playBtn();showBpm()}
+function startFree(){ac();whenRunning(startFree2)}
+function startFree2(){stopTimers();P.on=true;P.beat=0;P.q=[];P.next=P.ctx.currentTime+0.06;startTimer();tick();loop();keepAwake(true);playBtn();showBpm()}
 function tick(){if(!P.on)return;if(C)return chainTick();const beats=+DB.ts.split('/')[0];
  while(P.next<P.ctx.currentTime+HORIZON){const one=P.beat%beats===0;click(P.next,one?'one':'beat',P.beat);vis({t:P.next,one,bt:P.beat%beats});P.next+=60/DB.bpm;P.beat++}}
 /* tempo or meter changed while the free metronome plays: take back the clicks queued ahead and re-lay them from the next one */
@@ -473,7 +486,7 @@ function resetChain(){const c=DB.loaded&&chn(DB.loaded);if(!c){C=null;return}con
  const keep=C&&C.id===c.id?C.nudge:0;
  C={id:c.id,f,items,segs,i:0,bar:0,beat:0,tap:false,held:false,waitEnd:0,ci:0,nudge:keep,ts:first?first.ts:[4,4],show:first?Math.round((first.a||DB.bpm)+keep):DB.bpm}}
 function playChain(){if(!DB.loaded)return;const c=chn(DB.loaded);if(!c)return;resetChain();if(!C.segs.some(s=>s.k!=='div'&&s.k!=='skip')){toast('This chain is empty');return}
- ac();stopTimers();P.on=true;P.q=[];P.endAt=0;P.next=P.ctx.currentTime+0.08;startTimer();tick();loop();keepAwake(true);playBtn();showBpm()}
+ ac();whenRunning(()=>{stopTimers();P.on=true;P.q=[];P.endAt=0;P.next=P.ctx.currentTime+0.08;startTimer();tick();loop();keepAwake(true);playBtn();showBpm()})}
 function partOf(i){for(let k=i;k>=0;k--){const it=C.items[k];if(it.t==='div')return it.name||'Marker'}return ''}
 function nameOf(i){const it=C.items[i];if(it.t==='ref'){const b=blk(it.id);return b?b.name:''}return PRE[it.t]?PRE[it.t].n:''}
 function label(i,txt){const p=partOf(i);return (p?p+' · ':'')+nameOf(i)+(txt?' · '+txt:'')}
