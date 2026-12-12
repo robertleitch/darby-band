@@ -145,12 +145,10 @@ const CSS=`
 .fx-drawer{flex:none;width:100%;height:32px!important;background:var(--main);color:#fff;border:1px solid var(--main);font-size:12px!important;letter-spacing:2px!important;display:flex;align-items:center;justify-content:center;gap:10px;overflow:hidden}
 .fx-drawer .fx-ic{width:20px;height:20px}
 .fx-drawer em{font-style:normal;letter-spacing:.5px;text-transform:none;font-weight:700;overflow:hidden;text-overflow:ellipsis}
-.fx-slots{display:flex;gap:8px;flex:none}
-.fx-slots button{flex:1;min-width:0;height:52px!important;border:1px solid var(--line);background:#fff;border-radius:12px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px!important;color:#9fb0c3;padding:0 4px!important;letter-spacing:0!important;line-height:1.1}
-.fx-slots button.full{color:var(--main);border-color:var(--main)}
-.fx-slots button.full i{font-style:normal;font-size:10px;color:var(--muted)}
-.fx-slots button.full b{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fx-slots button.on{background:var(--main);color:#fff}.fx-slots button.on i{color:#c9d6e3}
+.fx-beats{display:flex;gap:8px;flex:none}
+.fx-beats i{flex:1;min-width:0;height:52px;border:1px solid var(--line);background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;font-weight:700;color:#9fb0c3}
+.fx-beats.many{gap:4px}.fx-beats.many i{font-size:15px;border-radius:8px}
+.fx-beats i.on{background:var(--main);border-color:var(--main);color:#fff}.fx-beats i.on.one{background:#e8a317;border-color:#e8a317}
 /* popups */
 .fx-ov{position:absolute;inset:0;z-index:50;background:rgba(28,39,51,.45);display:flex;justify-content:center;padding:14px 20px 20px;align-items:center}
 .fx-ov.top{align-items:flex-start}.fx-ov.bot{align-items:flex-end;padding-bottom:40px}
@@ -236,7 +234,7 @@ function render(){if(!root)return;closePop(true);
  root.innerHTML=`<div class="fx-top"><div class="fx-sw"><button data-mode="run" class="${run?'on':''}">${ICON.run}RUN</button><button data-mode="build" class="${run?'':'on'}">${ICON.build}BUILD</button></div>
   <button class="fx-act fx-gear" aria-label="Settings">⚙</button>
   <button class="fx-fc" id="fxHome" title="Back to the opening screen"><img src="${opts.logo||''}" alt="">Field Commander</button></div>`+(run?runHTML():buildHTML());
- $$('[data-mode]').forEach(b=>b.onclick=()=>{if(DB.mode===b.dataset.mode&&b.dataset.mode==='build'&&UI.chain){UI.chain=null}DB.mode=b.dataset.mode;save();render()});
+ $$('[data-mode]').forEach(b=>b.onclick=()=>{UI.drawer=false;if(DB.mode===b.dataset.mode&&b.dataset.mode==='build'&&UI.chain){UI.chain=null}DB.mode=b.dataset.mode;save();render()});
  $('#fxHome').onclick=()=>{stop();opts.onHome&&opts.onHome()};
  if(run)bindRun();else bindBuild();}
 
@@ -386,14 +384,25 @@ document.addEventListener('touchmove',e=>{if(drag.on)e.preventDefault()},{passiv
 document.addEventListener('contextmenu',e=>{if(drag.el&&root&&root.contains(e.target))e.preventDefault()});
 
 /* ======== RUN (metronome + chains) ======== */
-function runHTML(){const ticks=Array.from({length:30},(_,k)=>`<i class="${k%5===0?'tm':''}"></i>`).join('');const lc=DB.loaded&&chn(DB.loaded);
+function drawerHTML(){const dn=ICON.up.replace('<path','<path transform="rotate(180 5 3.5)"');
+ return `<button class="fx-drawer" id="fxDrawer">${dn}${ICON.chains}<span>CHAINS</span>${dn}</button>
+ <div class="fx-panel"><div class="fx-lab" style="display:flex;align-items:center;gap:8px;color:var(--main)">${ICON.chains.replace('fx-ic','fx-ic" style="width:20px;height:20px')}CHAINS</div>
+ <div class="fx-scroll"><div class="fx-cards">${DB.chains.map(c=>cardChain(c,DB.loaded===c.id?'pk':'',`data-pc="${c.id}"`)).join('')||'<div class="fx-empty">No chains yet. Make one in BUILD.</div>'}
+ ${DB.loaded?'<button class="fx-ch del" id="fxUnl" style="width:100%;color:var(--red);letter-spacing:1.5px">⏏&nbsp; UNLOAD · BACK TO THE DIAL</button>':''}</div></div></div>
+ <div class="fx-beats" id="fxBeats"></div><button class="fx-go" id="fxPlay"></button>`}
+function runHTML(){if(UI.drawer)return drawerHTML();const ticks=Array.from({length:30},(_,k)=>`<i class="${k%5===0?'tm':''}"></i>`).join('');const lc=DB.loaded&&chn(DB.loaded);
  return `<div class="fx-panel fx-metp" id="fxMet"><div class="fx-st" id="fxSt"></div><div class="fx-dial" id="fxDial"><div class="fx-tk" id="fxTk">${ticks}</div><div class="fx-knob" id="fxKnob"></div><div class="fx-cen" id="fxCen"><b id="fxBpm">${DB.bpm}</b><span>BPM</span></div></div>
  <div class="fx-ctl"><div class="fx-row"><button class="fx-act" data-d="-10">−10</button><button class="fx-act" data-d="-1">−1</button><button class="fx-act" id="fxTap">TAP</button><button class="fx-act" data-d="1">+1</button><button class="fx-act" data-d="10">+10</button></div>
  <div class="fx-ts"><button class="fx-ch ar" data-sc="-1">‹</button><div class="fx-tsl" id="fxTs">${TSL.map(t=>`<button class="fx-ch" data-ts="${t}">${t}</button>`).join('')}</div><button class="fx-ch ar" data-sc="1">›</button></div></div></div>
  <button class="fx-drawer" id="fxDrawer">${ICON.up}${ICON.chains}<span>CHAINS</span>${lc?`<em>· ${esc(lc.name)}</em>`:''}${ICON.up}</button>
- <div class="fx-slots">${DB.slots.map((id,k)=>{const c=id&&chn(id);return c?`<button class="full ${DB.loaded===id?'on':''}" data-slot="${k}"><i>${k+1}</i><b>${esc(c.name)}</b></button>`:`<button data-slot="${k}">${k+1}</button>`}).join('')}</div>
+ <div class="fx-beats" id="fxBeats"></div>
  <button class="fx-go" id="fxPlay"></button>`}
-function bindRun(){dialSize();showBpm();playBtn();status();
+function bindRun(){if(UI.drawer){playBtn();beats(-1);
+  $('#fxDrawer').onclick=()=>{UI.drawer=false;render()};
+  $('#fxPlay').onclick=()=>{if(P.on)stop();else if(DB.loaded)playChain();else startFree()};
+  $$('[data-pc]').forEach(el=>el.onclick=()=>{const id=el.dataset.pc;if(DB.loaded!==id)loadChain(id);UI.drawer=false;save();render()});
+  const u=$('#fxUnl');if(u)u.onclick=()=>{unloadChain();UI.drawer=false;render()};return}
+ dialSize();showBpm();playBtn();status();
  $$('#fxMet [data-d]').forEach(b=>hold(b,()=>bump(+b.dataset.d)));
  $$('#fxMet [data-ts]').forEach(b=>b.onclick=()=>{if(DB.loaded)return;DB.ts=b.dataset.ts;P.beat=0;save();showBpm()});
  $$('#fxMet [data-sc]').forEach(b=>b.onclick=()=>{$('#fxTs').scrollLeft+= +b.dataset.sc*140});
@@ -404,21 +413,19 @@ function bindRun(){dialSize();showBpm();playBtn();status();
  d.onpointerdown=e=>{d.setPointerCapture(e.pointerId);last=ang(e);acc=curBpm()};
  d.onpointermove=e=>{if(last==null)return;let a=ang(e),da=a-last;if(da>180)da-=360;if(da<-180)da+=360;last=a;acc+=da/10;P.ang+=da;setBpm(acc,true)};
  d.onpointerup=d.onpointercancel=()=>{last=null};
- $('#fxDrawer').onclick=()=>chainsPick(null);
- $$('[data-slot]').forEach(b=>{const k=+b.dataset.slot;let lp=0,long=false;
-  b.onpointerdown=()=>{long=false;lp=setTimeout(()=>{long=true;if(DB.slots[k])chainsPick(k,true)},550)};b.onpointerup=b.onpointerleave=()=>clearTimeout(lp);
-  b.onclick=()=>{if(long)return;const id=DB.slots[k];if(!id||!chn(id)){chainsPick(k);return}if(DB.loaded===id)unloadChain();else loadChain(id);render()}});
+ $('#fxDrawer').onclick=()=>{UI.drawer=true;render()};
  const ts=$('#fxTs'),sel=$('#fxTs .on');ts.style.scrollBehavior='auto';if(sel){const x=sel.offsetLeft-ts.offsetLeft;if(x+sel.offsetWidth>ts.clientWidth)ts.scrollLeft=x-70}ts.style.scrollBehavior='';}
-function chainsPick(slot,reassign){const card=openPop(`<div class="fx-cards" style="overflow-y:auto;min-height:0">${DB.chains.map(c=>cardChain(c,DB.loaded===c.id&&slot==null?'pk':'',`data-pc="${c.id}"`)).join('')||'<div class="fx-empty">No chains yet. Make one in BUILD.</div>'}</div>`+
-  (reassign?`<button class="big fx-ch del" id="pClr">Clear slot ${slot+1}</button>`:''),{style:'max-height:80%'});
- card.querySelectorAll('[data-pc]').forEach(el=>el.onclick=()=>{const id=el.dataset.pc;if(slot!=null){DB.slots[slot]=id;loadChain(id)}else{if(DB.loaded===id)unloadChain();else loadChain(id)}save();render()});
- const cl=card.querySelector('#pClr');if(cl)cl.onclick=()=>{if(DB.loaded===DB.slots[slot])unloadChain();DB.slots[slot]=null;save();render()}}
+function chainsPick(){const card=openPop(`<div class="fx-cards" style="overflow-y:auto;min-height:0">${DB.chains.map(c=>cardChain(c,DB.loaded===c.id?'pk':'',`data-pc="${c.id}"`)).join('')||'<div class="fx-empty">No chains yet. Make one in BUILD.</div>'}</div>`,{style:'max-height:80%'});
+ card.querySelectorAll('[data-pc]').forEach(el=>el.onclick=()=>{const id=el.dataset.pc;if(DB.loaded===id)unloadChain();else loadChain(id);save();render()});}
 function curBpm(){return C?Math.round(C.show||DB.bpm):DB.bpm}
 function bump(d){setBpm(curBpm()+d)}
 function setBpm(v,drag){v=Math.max(30,Math.min(300,Math.round(v)));if(C){const old=curBpm();C.nudge+=v-old;C.show=v}else{DB.bpm=v;save()}showBpm(drag)}
+function beats(on,one){const el=$('#fxBeats');if(!el)return;const n=+(C?(C.ts||[4,4])[0]:DB.ts.split('/')[0]);
+ if(el.children.length!==n){el.innerHTML=Array.from({length:n},(_,k)=>`<i>${k+1}</i>`).join('');el.classList.toggle('many',n>6)}
+ [...el.children].forEach((x,k)=>{x.classList.toggle('on',k===on);x.classList.toggle('one',k===on&&k===0)})}
 function showBpm(drag){const b=$('#fxBpm');if(!b)return;const v=curBpm();b.textContent=v;if(!drag)P.ang=((v-120)*10)%360;dial();
  const ts=C?(C.ts||[4,4]).join('/'):DB.ts;$$('#fxTs button').forEach(x=>x.classList.toggle('on',x.dataset.ts===ts));const tl=$('#fxTs');if(tl)tl.classList.toggle('dim',!!C);
- const tap=$('#fxTap');if(tap)tap.textContent=P.on&&C?'NEXT':'TAP'}
+ beats(-1);const tap=$('#fxTap');if(tap)tap.textContent=P.on&&C?'NEXT':'TAP'}
 function dialSize(){const d=$('#fxDial'),pn=d&&d.parentNode;if(!pn)return;const W=pn.clientWidth-20,H=pn.clientHeight-20-pn.querySelector('.fx-ctl').offsetHeight-pn.querySelector('.fx-st').offsetHeight-16;
  const sz=Math.max(120,Math.floor(Math.min(W*0.72,H,320)));d.style.width=d.style.height=sz+'px';d.style.setProperty('--dz',sz+'px')}
 function dial(){const d=$('#fxDial');if(!d)return;const w=d.clientWidth,k=$('#fxKnob'),kw=k.offsetWidth,R=w*0.325,a=(P.ang-90)*Math.PI/180;
@@ -435,12 +442,12 @@ function click(t,kind){const x=P.ctx,o=x.createOscillator(),g=x.createGain();o.f
 function vis(ev){P.q.push(ev);if(P.q.length>200)P.q.shift()}
 function startFree(){ac();stopTimers();P.on=true;P.beat=0;P.q=[];P.next=P.ctx.currentTime+0.06;P.timer=setInterval(tick,25);tick();loop();playBtn();showBpm()}
 function tick(){if(!P.on)return;if(C)return chainTick();const beats=+DB.ts.split('/')[0];
- while(P.next<P.ctx.currentTime+0.12){const one=P.beat%beats===0;click(P.next,one?'one':'beat');vis({t:P.next,one});P.next+=60/DB.bpm;P.beat++}}
+ while(P.next<P.ctx.currentTime+0.12){const one=P.beat%beats===0;click(P.next,one?'one':'beat');vis({t:P.next,one,bt:P.beat%beats});P.next+=60/DB.bpm;P.beat++}}
 function stopTimers(){clearInterval(P.timer);P.timer=null;cancelAnimationFrame(P.raf);P.raf=0}
 function stop(){const was=P.on;P.on=false;P.endAt=0;stopTimers();P.q=[];if(C){C.show=null;resetChain()}if(root){playBtn();showBpm();if(was)status()}}
 function loop(){cancelAnimationFrame(P.raf);const f=()=>{if(!P.on)return;const now=P.ctx.currentTime;let last=null,st=null,bp=null;while(P.q.length&&P.q[0].t<=now){last=P.q.shift();if(last.st!=null)st=last.st;if(last.bpm)bp=last}
   if(last&&root){if(bp&&C){C.show=Math.round(bp.bpm);C.ts=bp.ts||C.ts;showBpm()}if(st!=null)status(st);
-   if(last.one!=null){const c=$('#fxCen');if(c){c.classList.remove('beat','one');void c.offsetWidth;c.classList.add(last.one?'one':'beat');setTimeout(()=>c.classList.remove('beat','one'),110)}}}
+   if(last.one!=null){const c=$('#fxCen');if(c){c.classList.remove('beat','one');void c.offsetWidth;c.classList.add(last.one?'one':'beat');setTimeout(()=>c.classList.remove('beat','one'),110)}if(last.bt!=null)beats(last.bt)}}
   if(P.endAt&&now>=P.endAt){stop();status('Done · tap PLAY to start again');return}P.raf=requestAnimationFrame(f)};P.raf=requestAnimationFrame(f)}
 /* chains */
 function loadChain(id){const c=chn(id);if(!c)return;if(P.on)stop();DB.loaded=id;save();resetChain()}
@@ -462,10 +469,10 @@ function chainTick(){const x=P.ctx,h=x.currentTime+0.12;let g=0;
   const n=s.ts[0];
   if(C.beat===0){if(s.k==='play'&&C.bar>=s.bars){C.i++;C.bar=0;C.tap=false;continue}if(C.tap&&C.bar>0){C.tap=false;C.i++;C.bar=0;continue}}
   if(C.ci>0&&C.bar===0&&C.beat===0){const cb=Math.max(20,s.a+C.nudge),sp=span(cb,s.ts),N=C.ci;C.ci=0;
-   for(let k=0;k<N;k++){click(P.next,k===0?'one':'ci');vis({t:P.next,one:k===0,bpm:cb,ts:s.ts,st:`count-off ${k+1} of ${N}`});P.next+=sp}continue}
+   for(let k=0;k<N;k++){click(P.next,k===0?'one':'ci');vis({t:P.next,one:k===0,bt:k%s.ts[0],bpm:cb,ts:s.ts,st:`count-off ${k+1} of ${N}`});P.next+=sp}continue}
   const bpm=Math.max(20,Math.min(400,tempoAt(s,C.bar,C.beat)+C.nudge)),sp=span(bpm,s.ts);
   click(P.next,C.beat===0?'one':'beat');
-  vis({t:P.next,one:C.beat===0,bpm,ts:s.ts,st:C.beat===0?label(C.i,s.k==='loop'?'tap NEXT to go on':`bar ${C.bar+1} of ${s.bars}`):null});
+  vis({t:P.next,one:C.beat===0,bt:C.beat,bpm,ts:s.ts,st:C.beat===0?label(C.i,s.k==='loop'?'tap NEXT to go on':`bar ${C.bar+1} of ${s.bars}`):null});
   P.next+=sp;C.beat++;if(C.beat>=n){C.beat=0;C.bar++}}}
 
 /* ---------------- public ---------------- */
