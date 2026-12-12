@@ -65,7 +65,7 @@ h2.t{font-size:20px;font-weight:800;color:var(--navy);margin:2px 0 10px}
 .mtk i.tm{height:6%;width:4px;margin-left:-2px;background:#fff}
 .mknob{position:absolute;width:13%;aspect-ratio:1;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 50% 62%,#fff 0%,#f1f4f8 55%,#d9e1ea 100%);box-shadow:inset 0 5px 9px rgba(0,0,0,.45),inset 0 -3px 4px rgba(255,255,255,.95),0 1px 1px rgba(255,255,255,.35)}
 .mcen{position:absolute;inset:29%;pointer-events:none;border-radius:50%;background:#2c3d4e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background .08s}
-.mcen b{font-size:50px;line-height:1;font-weight:800}
+.mcen b{font-size:calc(var(--dz,296px)*.17);line-height:1;font-weight:800}
 .mcen span{font-size:12px;color:#c9d6e3;margin-top:4px}
 .mcen.beat{background:#3f5d7c}.mcen.one{background:#e8a317}.mcen.one span{color:#fff}
 .mrow{display:flex;gap:6px;width:100%;justify-content:center}
@@ -325,12 +325,15 @@ V.c_publish=()=>desk('after',`<h2 class="t">Publish</h2><div class="card"><b>Com
 
 /* ---------- render + events ---------- */
 function fit(){const d=document.querySelector('.desk');if(d&&TEST){d.style.zoom=Math.min(1,(innerWidth-24)/1360)}}
-addEventListener('resize',fit);
+addEventListener('resize',()=>{fit();if($('#mDial')){metSize();metDial()}});
 /* ---------- metronome (Metronome Only screen) ---------- */
 const MET_TS=['2/4','3/4','4/4','5/4','6/8','7/8','9/8','12/8'];
 const M={bpm:120,ts:'4/4',on:false,ctx:null,next:0,beat:0,timer:null,taps:[],ang:0};
 function metBeats(){return +M.ts.split('/')[0]}
-function metDial(){const d=$('#mDial');if(!d)return;const w=d.clientWidth,k=$('#mKnob'),kw=k.offsetWidth,R=w*0.385,a=(M.ang-90)*Math.PI/180;
+function metSize(){const d=$('#mDial'),pn=d&&d.parentNode;if(!pn)return;const cs=getComputedStyle(pn),W=pn.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),
+ H=pn.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-d.nextElementSibling.offsetHeight;
+ const sz=Math.max(120,Math.floor(Math.min(W*0.92,H-24,420)));d.style.width=d.style.height=sz+'px';d.style.setProperty('--dz',sz+'px')}
+function metDial(){const d=$('#mDial');if(!d)return;const w=d.clientWidth,k=$('#mKnob'),kw=k.offsetWidth,R=w*0.325,a=(M.ang-90)*Math.PI/180;
  k.style.left=(w/2+R*Math.cos(a)-kw/2)+'px';k.style.top=(w/2+R*Math.sin(a)-kw/2)+'px';
  d.querySelectorAll('#mTk i').forEach((e,i)=>e.style.transform=`rotate(${i*12+180+M.ang}deg) translateY(${w*0.44}px)`)}
 function metShow(drag){const b=$('#mBpm');if(!b)return;b.textContent=M.bpm;if(!drag)M.ang=((M.bpm-120)*10)%360;metDial();
@@ -344,7 +347,7 @@ function metTick(){while(M.next<M.ctx.currentTime+0.12){const one=M.beat%metBeat
 function metStart(){if(!M.ctx)M.ctx=new (window.AudioContext||window.webkitAudioContext)();M.ctx.resume();M.on=true;M.beat=0;M.next=M.ctx.currentTime+0.06;metTick();M.timer=setInterval(metTick,25);metPlayBtn()}
 function metStop(){M.on=false;clearInterval(M.timer);M.timer=null;metPlayBtn()}
 function metPlayBtn(){const p=$('#mPlay');if(p){p.classList.toggle('on',M.on);p.innerHTML=M.on?'■ STOP':'▶ PLAY'}}
-function metBind(){metShow();metPlayBtn();
+function metBind(){metSize();metShow();metPlayBtn();
  document.querySelectorAll('#met [data-d]').forEach(b=>b.onclick=()=>metSet(M.bpm+ +b.dataset.d));
  document.querySelectorAll('#met [data-ts]').forEach(b=>b.onclick=()=>{M.ts=b.dataset.ts;M.beat=0;metShow()});
  document.querySelectorAll('#met [data-sc]').forEach(b=>b.onclick=()=>{$('#mTs').scrollLeft+= +b.dataset.sc*136});
