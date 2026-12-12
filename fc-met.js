@@ -37,7 +37,11 @@ function seed(){let t=Date.now()-100000;const b=(id,name,ts,a,bb,bars)=>({id,nam
 function load(){try{DB=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){DB=null}
  if(!DB||!Array.isArray(DB.blocks)||!Array.isArray(DB.chains))DB=seed();
  if(!Array.isArray(DB.slots))DB.slots=[null,null,null,null];}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+function save(){if(opts.store){try{localStorage.setItem(KEY+'.ui',JSON.stringify({sortB:DB.sortB,sortC:DB.sortC,tab:DB.tab}))}catch(e){}try{opts.store.save()}catch(e){console.warn(e)}return}
+ try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+/* main app mode: Blocks and Chains are the main app's own lists (same objects), only the screen comes from here */
+function loadStore(){let ui={};try{ui=JSON.parse(localStorage.getItem(KEY+'.ui')||'{}')||{}}catch(e){}
+ DB={v:1,blocks:opts.store.blocks,chains:opts.store.chains,slots:[],bpm:120,ts:'4/4',mode:'build',tab:ui.tab==='blocks'?'blocks':'chains',sortB:ui.sortB||'created',sortC:ui.sortC||'created',loaded:null}}
 const blk=id=>DB.blocks.find(x=>x.id===id);
 const chn=id=>DB.chains.find(x=>x.id===id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -50,6 +54,7 @@ const CRV={lin:t=>t,late:t=>t*t,early:t=>1-(1-t)*(1-t),s:t=>(1-Math.cos(Math.PI*
 function resolve(items){let prev={bpm:DB.bpm||120,ts:[4,4]};const segs=items.map(it=>{
   if(it.t==='ref'){const b=blk(it.id);if(!b)return{k:'skip'};prev={bpm:b.b,ts:[...b.ts]};return{k:'play',ts:[...b.ts],a:b.a,b:b.b,bars:b.bars,crv:b.crv||'lin'}}
   if(it.t==='loop')return{k:'loop',ts:[...prev.ts],a:prev.bpm,b:prev.bpm,bars:1};
+  if(it.t==='follow')return{k:'play',ts:[...prev.ts],a:prev.bpm,b:prev.bpm,bars:it.bars||1,crv:'lin'};
   if(it.t==='hold')return{k:'wait',n:it.n||0,sec:it.sec||0,hold:1};
   if(it.t==='stop')return{k:'wait',n:it.n==null?4:it.n,stop:1};
   if(it.t==='div')return{k:'div'};return{k:'skip'}});
@@ -72,6 +77,7 @@ const CSS=`
  position:relative;height:100%;width:100%;overflow:hidden;background:#f4f5f2;color:var(--text);font-family:Inter,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
  display:flex;flex-direction:column;gap:8px;padding:12px 12px calc(34px + env(safe-area-inset-bottom,0px));box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .fxm *{box-sizing:border-box}
+.fxm button.on{outline:0!important}
 .fxm button{font:inherit;font-weight:700;font-size:14px;letter-spacing:1px;height:44px;border-radius:8px;white-space:nowrap;cursor:pointer;padding:0 10px;margin:0}
 .fx-act{background:var(--main);color:#fff;border:1px solid var(--main)}
 .fx-ch{background:#fff;color:var(--main);border:1px solid var(--main)}.fx-ch.on{background:var(--main);color:#fff}
@@ -219,6 +225,8 @@ function presetSub(it,prevBpm){if(it.t==='loop')return prevBpm?`${prevBpm} · un
 function tileItem(it,num,cls,prevBpm){if(it.t==='ref'){const b=blk(it.id);return b?tileBlock(b,num,cls):`<div class="fx-t ${cls||''}"><b>missing</b></div>`}
  if(it.t==='chain'){const c=chn(it.id);return c?tileChain(c,num,cls):`<div class="fx-t ${cls||''}"><b>missing</b></div>`}
  if(it.t==='div')return `<div class="fx-t ${cls||''}" style="background:#e8eef5;border-color:#253d56;color:#253d56"><b>Marker</b><span style="color:#253d56">⚑</span><small style="color:#253d56">${esc(it.name||'Marker')}</small></div>`;
+ if(it.t==='follow')return `<div class="fx-t ${cls||''}">${num!=null?`<em>${num}</em>`:''}<b>Follow</b><span>${prevBpm||'↳'}</span><small>${it.bars||1} bar${(it.bars||1)===1?'':'s'}</small></div>`;
+ if(!PRE[it.t])return `<div class="fx-t ${cls||''}">${num!=null?`<em>${num}</em>`:''}<b>${esc(it.t)}</b></div>`;
  return tilePreset(it.t,presetSub(it,prevBpm),num,cls)}
 function cardChain(c,cls,extra){const f=info(c);return `<div class="fx-cc ${cls||''}" ${extra||''}><div class="r1"><b>${esc(c.name)}</b><small>${f.n} block${f.n===1?'':'s'} · ${f.wait?'about ':''}${fmt(f.t)}</small></div>${strip(f.kinds)}</div>`}
 
@@ -234,7 +242,7 @@ function render(){if(!root)return;closePop(true);
  root.innerHTML=`<div class="fx-top"><div class="fx-sw"><button data-mode="run" class="${run?'on':''}">${ICON.run}RUN</button><button data-mode="build" class="${run?'':'on'}">${ICON.build}BUILD</button></div>
   <button class="fx-act fx-gear" aria-label="Settings">⚙</button>
   <button class="fx-fc" id="fxHome" title="Back to the opening screen"><img src="${opts.logo||''}" alt="">Field Commander</button></div>`+(run?runHTML():buildHTML());
- $$('[data-mode]').forEach(b=>b.onclick=()=>{UI.drawer=false;if(DB.mode===b.dataset.mode&&b.dataset.mode==='build'&&UI.chain){UI.chain=null}DB.mode=b.dataset.mode;save();render()});
+ $$('[data-mode]').forEach(b=>b.onclick=()=>{if(opts.store){if(b.dataset.mode==='run'&&opts.onRun)opts.onRun();else if(UI.chain){UI.chain=null;render()}return}UI.drawer=false;if(DB.mode===b.dataset.mode&&b.dataset.mode==='build'&&UI.chain){UI.chain=null}DB.mode=b.dataset.mode;save();render()});
  $('#fxHome').onclick=()=>{stop();opts.onHome&&opts.onHome()};
  if(run)bindRun();else bindBuild();}
 
@@ -256,7 +264,7 @@ function chainsHTML(){const list=sorted(DB.chains,DB.sortC,c=>{const s=resolve(f
  <div class="fx-scroll"><div class="fx-cards">${list.length?list.map(c=>cardChain(c,'',`data-c="${c.id}"`)).join(''):'<div class="fx-empty">No chains yet. Tap + NEW CHAIN.</div>'}</div></div></div>`}
 function builderHTML(){const c=chn(UI.chain),f=info(c);let num=0,prevBpm=null;const segsTop=resolve(c.items.map(x=>x));
  const cells=c.items.map((it,i)=>{if(it.t==='div')return `<div class="fx-mk" data-i="${i}">⚑ ${esc(it.name||'Marker')}</div>`;num++;
-   const s=segsTop[i];const pb=s&&s.k==='loop'?s.a:null;return tileItem(it,num,'" data-i="'+i,pb)}).join('');
+   const s=segsTop[i];const pb=s&&(s.k==='loop'||it.t==='follow')?s.a:null;return tileItem(it,num,'" data-i="'+i,pb)}).join('');
  return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl" id="fxCName" style="cursor:pointer">${ICON.chains}<span class="fx-ttl">${esc(c.name)}</span></div><span class="fx-sum">${f.n} block${f.n===1?'':'s'} · ${f.wait?'~':''}${fmt(f.t)}</span></div>
  <div class="fx-scroll" id="fxBScroll"><div class="fx-grid" id="fxBGrid">${cells}<div class="fx-t plus" id="fxAddEnd"><span>+</span><small>ADD</small></div></div></div></div>
  <button class="fx-go" id="fxBPlay">${ICON.run.replace('16','22').replace('16','22')}PLAY</button>`}
@@ -265,7 +273,7 @@ function bindBuild(){
  $$('[data-sort]').forEach(b=>b.onclick=()=>sortPop(b.dataset.sort));
  if($('#fxNewB'))$('#fxNewB').onclick=()=>blockEditor(null);
  $$('[data-b]').forEach(el=>el.onclick=()=>blockPop(el.dataset.b));
- if($('#fxNewC'))$('#fxNewC').onclick=()=>{const c={id:uid('c'),name:'New chain',created:Date.now(),items:[]};DB.chains.push(c);save();UI.chain=c.id;render();chainName(c.id,true)};
+ if($('#fxNewC'))$('#fxNewC').onclick=()=>{const c={id:uid('c'),name:'New chain',created:Date.now(),items:[],v2:1};DB.chains.push(c);save();UI.chain=c.id;render();chainName(c.id,true)};
  $$('[data-c]').forEach(el=>el.onclick=()=>chainPop(el.dataset.c));
  if($('#fxBGrid'))bindBuilder();}
 
@@ -286,7 +294,7 @@ function chainPop(id){const c=chn(id);if(!c)return;const card=openPop(cardChain(
  card.querySelector('#pD').onclick=()=>{const n=JSON.parse(JSON.stringify(c));n.id=uid('c');n.created=Date.now();n.name=copyName(c.name,DB.chains.map(x=>x.name));DB.chains.push(n);save();render();toast(`Made “${n.name}”`)}}
 
 /* --- block editor --- */
-function blockEditor(id,after){const src=id?blk(id):null;const e=src?JSON.parse(JSON.stringify(src)):{id:null,name:'New block',ts:[4,4],a:120,b:120,bars:4,crv:'lin'};let two=e.a!==e.b;
+function blockEditor(id,after){const src=id?blk(id):null;const e=src?JSON.parse(JSON.stringify(src)):{id:null,name:'New block',ts:[4,4],a:120,b:120,bars:4,chg:'smooth',crv:'lin'};let two=e.a!==e.b;
  const card=openPop('',{cls:'wide fx-ed',onClose:after});
  const draw=()=>{const tsI=TSL.indexOf(e.ts.join('/'));
   card.innerHTML=`<div class="in"><div class="fx-name"><span class="fx-lab">NAME</span><input id="eN" maxlength="24" value="${esc(e.name)}"></div>
@@ -318,7 +326,7 @@ function hold(btn,fn){let t1=0,t2=0;const end=()=>{clearTimeout(t1);clearInterva
 function bindBuilder(){const c=chn(UI.chain),grid=$('#fxBGrid');
  $('#fxCName').onclick=()=>chainName(c.id,false);
  $('#fxAddEnd').onclick=()=>addPop(c,null);
- $('#fxBPlay').onclick=()=>{if(!flat(c.items).some(x=>x.it.t!=='div')){toast('Add a block first');return}loadChain(c.id);DB.mode='run';save();render();playChain()};
+ $('#fxBPlay').onclick=()=>{if(!flat(c.items).some(x=>x.it.t!=='div')){toast('Add a block first');return}if(opts.store){opts.onPlay&&opts.onPlay(c.id);return}loadChain(c.id);DB.mode='run';save();render();playChain()};
  grid.querySelectorAll('[data-i]').forEach(el=>{el.onclick=()=>{if(drag.moved)return;itemPop(c,+el.dataset.i,el)};dragHook(el,c)})}
 function itemPop(c,i,el){const it=c.items[i];if(!it)return;const r=el.getBoundingClientRect(),rr=root.getBoundingClientRect();const lower=(r.top+r.height/2-rr.top)>rr.height*0.5;
  const canEdit=it.t==='ref'||it.t==='div'||it.t==='chain';
@@ -508,7 +516,7 @@ function chainTick(){const x=P.ctx,h=x.currentTime+HORIZON;let g=0;
 /* ---------------- public ---------------- */
 let cssDone=false;
 function mount(el,o){opts=o||{};if(!cssDone){const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s);cssDone=true}
- load();root=el;root.classList.add('fxm');UI.chain=null;if(DB.loaded&&chn(DB.loaded))resetChain();else{DB.loaded=null;C=null}render()}
+ if(opts.store)loadStore();else load();root=el;root.classList.add('fxm');UI.chain=null;if(!opts.store&&DB.loaded&&chn(DB.loaded))resetChain();else{DB.loaded=null;C=null}render()}
 function resize(){if(root&&$('#fxDial')){dialSize();dial()}}
 addEventListener('resize',resize);
 window.FCMet={mount,stop:()=>{stop()},resize,_db:()=>DB,_reset:()=>{localStorage.removeItem(KEY)},_queued:()=>queued.map(q=>q.at)};
