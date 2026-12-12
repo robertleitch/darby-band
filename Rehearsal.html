@@ -5741,7 +5741,7 @@ const _fGoUI59=fGoUI; fGoUI=function(){ _fGoUI59(); const b=$('fGo2'); if(!b||te
   r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ TAPSET=b.dataset.v; try{ localStorage.setItem('rm_tapset',TAPSET); }catch(e){} if(TAPSET==='play') CUE=-1; ui(); cueMark(); try{ fGoUI(); }catch(e){} }); ui(); })();
 try{ setGridUI(); }catch(e){}
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=61;
+const APP_V=62;
 try{ $('spVer').textContent='VERSION '+APP_V; }catch(e){}
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
@@ -5850,6 +5850,72 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     const lim=home.getBoundingClientRect().bottom+8, bt=b.getBoundingClientRect().top; if(bt>=lim) return; const dl=lim-bt;
     const px=v=>parseFloat(v)||0; b.style.top=(px(b.style.top)+dl)+'px'; const g=d.querySelector('.ovbg'); if(g) g.style.top=(px(g.style.top)+dl)+'px';
     pn.style.top=(px(pn.style.top)+dl)+'px'; pn.style.height=Math.max(60,px(pn.style.height)-dl)+'px'; };
+  // CHAINS drawer slides up from the bottom: drag the CHAINS bar or the handle up / down; a tap still opens and closes it
+  (function(){
+    const css=document.createElement('style'); css.textContent=`
+     #moSheet{position:fixed;inset:0;z-index:8500;pointer-events:none;visibility:hidden}
+     #moSheet.vis{visibility:visible}
+     #moSheet .dim{position:absolute;inset:0;background:rgba(20,30,45,.35);opacity:0;pointer-events:none}
+     #moSheet.open .dim{pointer-events:auto}
+     #moSheet .sh{position:absolute;left:0;right:0;bottom:0;background:#eaf1fa;border:1px solid #cfdcec;border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.18);padding:0 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;pointer-events:auto;box-sizing:border-box;font-family:Inter,-apple-system,system-ui,sans-serif;will-change:transform}
+     #moSheet .grab{flex:none;height:21px;display:flex;align-items:flex-end;justify-content:center;touch-action:none;cursor:grab}
+     #moSheet .grab::before{content:"";width:44px;height:5px;border-radius:3px;background:#9fb0c3}
+     html body #moSheet #moShBar:not(#q1#q2#q3#q4#q5#q6){flex:none;width:100%;height:32px!important;min-height:0!important;margin:0!important;padding:0!important;display:flex;align-items:center;justify-content:center;gap:10px;background:#253d56!important;color:#fff!important;border:1px solid #253d56!important;border-radius:8px!important;box-shadow:none!important;font:600 12px/1 system-ui!important;letter-spacing:2px!important;touch-action:none;cursor:grab}
+     #moShBar>i{display:flex;align-items:center}#moShBar>i svg{display:block}
+     #moSheet .list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px}
+     #moSheet .cc{flex:none;background:#fff;border:1px solid #cfdcec;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
+     #moSheet .cc.sel{border:2px solid #253d56;padding:9px 11px}
+     #moSheet .cc .r{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+     #moSheet .cc b{font:700 17px Inter,-apple-system,system-ui,sans-serif;color:#1c2733;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+     #moSheet .cc span{font:600 13px Inter,-apple-system,system-ui,sans-serif;color:#5d6773;white-space:nowrap}
+     #moSheet .cs{display:flex;gap:3px}#moSheet .cs i{flex:1;height:10px;border-radius:3px;background:#9fb0c3}
+     html body #moSheet #moUnl:not(#q1#q2#q3#q4#q5#q6){flex:none;height:44px!important;width:100%;background:#fff!important;color:#b3261e!important;border:1px solid #b3261e!important;border-radius:8px!important;box-shadow:none!important;font:700 14px system-ui!important}
+     #moSheet .hint{flex:none;text-align:center;color:#5d6773;font:600 12px system-ui;padding-top:4px}
+     html body.metonly #metDrBtn{touch-action:none}
+     html body.metonly #metDrPan{display:none!important}`;
+    document.head.appendChild(css);
+    const sh=document.createElement('div'); sh.id='moSheet';
+    sh.innerHTML='<div class="dim"></div><div class="sh"><div class="grab"></div><button id="moShBar"></button><div class="list" id="moShList"></div><div class="hint">Swipe down or tap the bar to close</div></div>';
+    document.body.appendChild(sh);
+    const dim=sh.querySelector('.dim'), pan=sh.querySelector('.sh'), sbar=$('moShBar'), list=$('moShList');
+    let isOpen=false, y=0;
+    const topY=()=>Math.round(home.getBoundingClientRect().bottom+8);
+    const full=()=>innerHeight-topY();
+    function put(v,anim){ y=Math.max(0,Math.min(full(),v)); const t=anim?'.25s ease':'0s';
+      pan.style.transition='transform '+t; dim.style.transition='opacity '+t; pan.style.top=topY()+'px';
+      pan.style.transform='translateY('+y+'px)'; dim.style.opacity=String(1-y/full()); if(y<full()) sh.classList.add('vis'); }
+    pan.addEventListener('transitionend',()=>{ if(!isOpen) sh.classList.remove('vis'); });
+    function render(){ sbar.innerHTML='<i>'+DDN+'</i> CHAINS <i>'+DDN+'</i>';
+      list.innerHTML=CHS.list.map((ch,i)=>{ const inf=c2Info(ch); let k=0;
+        const strip=inf.f.map((x,j)=>x.it.t==='div'||k++>=12?'':'<i style="background:'+(KC[c2Kind(x.it,inf.segs[j])]||KC.st)+'"></i>').join('');
+        const about=inf.f.some(x=>['loop','hold','stop'].includes(x.it.t))?'about ':'';
+        return '<div class="cc'+(FC.metChain&&i===CHS.sel?' sel':'')+'" data-i="'+i+'"><div class="r"><b>'+c2Esc(ch.name)+'</b><span>'+inf.n+' blocks · '+about+c2Tm(inf.t)+'</span></div><div class="cs">'+(strip||'<i></i>')+'</div></div>'; }).join('')
+        +(FC.metChain?'<button id="moUnl">⏏ Unload · back to the dial</button>':'');
+      list.querySelectorAll('.cc').forEach(r=>r.onclick=()=>{ metLoadChain(+r.dataset.i); close(); });
+      if($('moUnl')) $('moUnl').onclick=()=>{ metUnload(); close(); }; }
+    function open(){ render(); isOpen=true; sh.classList.add('open'); put(0,true); }
+    function close(){ isOpen=false; sh.classList.remove('open'); put(full(),true); }
+    window.moSheetOpen=open; window.moSheetClose=close;
+    dim.onclick=close;
+    // drag: from the CHAINS bar on the dial (closed) or the sheet's bar / handle (open)
+    let drag=null, dragged=false;
+    function down(e,fromBar){ if(e.button) return; const startY=fromBar?(e.currentTarget.getBoundingClientRect().top-topY()):y;
+      drag={id:e.pointerId,y0:e.clientY,s:startY,t:performance.now(),last:e.clientY,lt:performance.now(),v:0,moved:false,el:e.currentTarget}; dragged=false; }
+    function move(e){ if(!drag||e.pointerId!==drag.id) return; const dy=e.clientY-drag.y0;
+      if(!drag.moved){ if(Math.abs(dy)<6) return; drag.moved=true; try{ drag.el.setPointerCapture(drag.id); }catch(_){} if(!isOpen) render(); }
+      const now=performance.now(); drag.v=(e.clientY-drag.last)/Math.max(1,now-drag.lt); drag.last=e.clientY; drag.lt=now;
+      put(drag.s+dy,false); e.preventDefault(); }
+    function up(e){ if(!drag||e.pointerId!==drag.id) return; const d=drag; drag=null; if(!d.moved) return; dragged=true;
+      const goOpen=d.v<-0.4?true:d.v>0.4?false:y<full()*0.5; if(goOpen) open(); else close(); }
+    [$('metDrBtn'),sbar,sh.querySelector('.grab')].forEach((el,n)=>{ if(!el) return;
+      el.addEventListener('pointerdown',e=>down(e,n===0)); el.addEventListener('pointermove',move,{passive:false});
+      el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up); });
+    $('metDrBtn').onclick=()=>{ if(dragged){ dragged=false; return; } FC.drawer=false; open(); };
+    sbar.onclick=()=>{ if(dragged){ dragged=false; return; } close(); };
+    sh.querySelector('.grab').onclick=()=>{ if(dragged){ dragged=false; return; } close(); };
+    addEventListener('resize',()=>{ put(isOpen?0:full(),false); });
+    put(full(),false); sh.classList.remove('vis');
+  })();
   // keep it on the Met (no Drill) even if something switches the view
   const _fcGo=fcGo; fcGo=function(k){ if(k==='drill') k='met'; return _fcGo(k); };
   // BUILD: the new Blocks / Chains screens
