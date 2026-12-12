@@ -82,11 +82,12 @@ const CSS=`
 .fx-act{background:var(--main);color:#fff;border:1px solid var(--main)}
 .fx-ch{background:#fff;color:var(--main);border:1px solid var(--main)}.fx-ch.on{background:var(--main);color:#fff}
 .fx-top{display:flex;gap:8px;align-items:center;flex:none}
-.fx-sw{display:flex;border:1px solid var(--main);border-radius:6px;overflow:hidden;flex:none}
+.fx-sw{display:flex;width:152px;border:1px solid var(--main);border-radius:6px;overflow:hidden;flex:none}
+.fx-sw button{flex:1 1 0;justify-content:center;padding:0 4px!important}.fx-sw button svg{width:18px;height:18px}
 .fx-sw button{border:0;border-radius:0;padding:0 9px;height:42px;font-size:12px;letter-spacing:.6px;display:flex;align-items:center;gap:6px;background:#fff;color:var(--main)}
 .fx-sw button.on{background:var(--main);color:#fff}
-.fx-gear{width:46px;font-size:20px!important;padding:0!important;letter-spacing:0!important}
-.fx-fc{margin-left:auto;display:flex;align-items:center;gap:6px;background:#fff;color:var(--main);border:1px solid var(--main);padding:0 8px 0 5px!important;font-size:13px!important;letter-spacing:0!important;font-weight:800!important;min-width:0;overflow:hidden}
+.fx-gear{width:44px;flex:none;font-size:20px!important;padding:0!important;letter-spacing:0!important}
+.fx-fc{flex:1 1 auto;margin-left:auto;display:flex;align-items:center;gap:6px;background:#fff;color:var(--main);border:1px solid var(--main);padding:0 8px 0 5px!important;font-size:13px!important;letter-spacing:0!important;font-weight:800!important;min-width:0;overflow:hidden}
 .fx-fc img{width:28px;height:28px;border-radius:6px;flex:none}
 .fx-ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .fx-tabs{display:flex;gap:8px;flex:none}.fx-tabs button{flex:1;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 4px}
@@ -248,7 +249,7 @@ function render(){if(!root)return;closePop(true);
 
 /* ======== BUILD ======== */
 function buildHTML(){const tab=DB.tab||'blocks';
- const tabs=`<div class="fx-tabs">${[['blocks','BLOCKS'],['chains','CHAINS'],['sounds','SOUNDS']].map(([k,l])=>`<button data-tab="${k}" class="fx-ch ${tab===k?'on':''}">${ICON[k]}${l}</button>`).join('')}</div>`;
+ const tabs=`<div class="fx-tabs">${[['blocks','BLOCKS'],['chains','CHAINS']].map(([k,l])=>`<button data-tab="${k}" class="fx-ch ${tab===k?'on':''}">${ICON[k]}${l}</button>`).join('')}</div>`;
  if(tab==='chains'&&UI.chain&&chn(UI.chain))return tabs+builderHTML();
  if(tab==='chains')return tabs+chainsHTML();
  if(tab==='sounds')return tabs+`<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${ICON.sounds}<span class="fx-ttl">Sounds</span></div></div><div class="fx-empty">Sounds are coming later.</div></div>`;
