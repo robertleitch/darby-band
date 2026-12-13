@@ -5236,9 +5236,13 @@ const _c2Start48=c2Start; c2Start=function(f){ C2.fdbDone=false; C2.startP=null;
 const _runFromBeat48=runFromBeat; runFromBeat=function(j){ C2.fdbDone=false; C2.startP=j>0&&BT[j]?Math.max(SETS[RUN.a].s,BT[j-1].p):null; return _runFromBeat48(j); };
 const _chainAt48=chainAt; chainAt=function(p){ C2.fdbDone=false; return _chainAt48(p); };
 // cheater (v54): the downbeat of each block's last measure plays 1-e (the 1 plus the next 16th), so you know you're in the last measure. Every beat stays on time.
-function c2Cheat(s,t,span){ if(!prefs.cheat||s.k!=='play'||C2.beat!==0||C2.bar!==s.bars-1) return;
-  if(patFor(`${s.ts[0]}/${s.ts[1]}`).s[0]) return;   // the 16ths already play the e
-  click(t+span/4,'wood','s'); }   // v55: the Cheater's e is a woodblock at half the 16ths' volume
+// v62: you pick which 16ths play (Settings › Cheater): 16 boxes, 4 per beat (1 e & a 2 e & a ...). Default is 1-e, the old cheater.
+// Each click (beat) of the last measure uses its own group of 4; beats past the 4th add nothing. Every beat stays on time.
+let CHEAT16=(()=>{ try{ const m=JSON.parse(localStorage.getItem('fc_cheat16')||'null'); if(Array.isArray(m)&&m.length===16) return m; }catch(e){} const d=Array(16).fill(0); d[1]=1; return d; })();
+function c2Cheat(s,t,span){ if(!prefs.cheat||s.k!=='play'||C2.bar!==s.bars-1||C2.beat>3) return;
+  const P=patFor(`${s.ts[0]}/${s.ts[1]}`), col=C2.beat%12;
+  for(let k=1;k<4;k++){ if(!CHEAT16[C2.beat*4+k]) continue; if(P.s[col]||(k===2&&P.e[col])) continue;   // the pattern already plays that 16th
+    click(t+k*span/4,'wood','s'); } }   // v55: the Cheater's notes are a woodblock at half the 16ths' volume
 function c2NextPlay(i){ for(let k=i+1;k<C2.segs.length;k++){ const x=C2.segs[k]; if(x.k==='play'||x.k==='loop') return x; } return null; }
 // a block that loops until you tap: the "and" comes right before the next block's 1
 function c2CheatTap(s){ if(!prefs.cheat) return; const span=c2Span(Math.max(20,s.b+C2.nudge),s.ts), tt=tNext-span/2; if(tt>ac.currentTime+0.01) click(tt,'bar','acc'); }
@@ -5741,7 +5745,7 @@ const _fGoUI59=fGoUI; fGoUI=function(){ _fGoUI59(); const b=$('fGo2'); if(!b||te
   r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ TAPSET=b.dataset.v; try{ localStorage.setItem('rm_tapset',TAPSET); }catch(e){} if(TAPSET==='play') CUE=-1; ui(); cueMark(); try{ fGoUI(); }catch(e){} }); ui(); })();
 try{ setGridUI(); }catch(e){}
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=62;
+const APP_V=63;
 try{ $('spVer').textContent='VERSION '+APP_V; }catch(e){}
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
@@ -5772,7 +5776,7 @@ if(METONLY){ (function(){
   document.body.classList.add('metonly');
   const hide=el=>{ if(el) el.style.setProperty('display','none','important'); };
   const st=document.createElement('style'); st.textContent=`
-   #moHome{display:inline-flex;align-items:center;gap:6px;height:32px;margin-left:auto;padding:0 8px 0 5px;background:#fff;color:#253d56;border:1px solid #253d56;border-radius:8px;font:800 13px/1 Inter,-apple-system,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+   #moHome{display:inline-flex;align-items:center;gap:6px;height:32px;margin-left:auto;padding:0 8px 0 5px;background:#fff;color:var(--mo-main);border:1px solid var(--mo-main);border-radius:8px;font:800 13px/1 Inter,-apple-system,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
    #moHome img{width:24px;height:24px;border-radius:5px}
    #moBuild{position:fixed;inset:0;z-index:9000;background:#f4f5f2}
    body.metonly #metDrPan .dsec.rn{display:none!important}
@@ -5787,31 +5791,31 @@ html body.metonly #fieldWrap:not(#q1#q2#q3#q4#q5#q6){background:transparent!impo
 html body.metonly #fieldWrap>*:not(#q1#q2#q3#q4#q5#q6){margin-top:0!important;margin-bottom:0!important}
 html body.metonly #topBar:not(#q1#q2#q3#q4#q5#q6){display:flex!important;align-items:center!important;gap:8px!important;height:44px!important;padding:0!important;margin:0!important}
 /* RUN / BUILD switch: same as the BUILD screen's */
-html body.metonly #fcMode.fcmode:not(#q1#q2#q3#q4#q5#q6){display:flex!important;width:auto!important;height:44px!important;padding:0!important;column-gap:0!important;gap:0!important;background:#fff!important;border:1px solid #253d56!important;border-radius:6px!important;overflow:hidden!important;box-shadow:none!important}
+html body.metonly #fcMode.fcmode:not(#q1#q2#q3#q4#q5#q6){display:flex!important;width:auto!important;height:44px!important;padding:0!important;column-gap:0!important;gap:0!important;background:#fff!important;border:1px solid var(--mo-main)!important;border-radius:6px!important;overflow:hidden!important;box-shadow:none!important}
 html body.metonly #fcMode.fcmode::before{display:none!important}
-html body.metonly #fcMode>button:not(#q1#q2#q3#q4#q5#q6){height:42px!important;padding:0 9px!important;gap:6px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:#253d56!important;font:700 12px/1 Inter,-apple-system,system-ui,sans-serif!important;letter-spacing:.6px!important}
-html body.metonly #fcMode>button.sel:not(#q1#q2#q3#q4#q5#q6){background:#253d56!important;color:#fff!important}
+html body.metonly #fcMode>button:not(#q1#q2#q3#q4#q5#q6){height:42px!important;padding:0 9px!important;gap:6px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:var(--mo-main)!important;font:700 12px/1 Inter,-apple-system,system-ui,sans-serif!important;letter-spacing:.6px!important}
+html body.metonly #fcMode>button.sel:not(#q1#q2#q3#q4#q5#q6){background:var(--mo-main)!important;color:#fff!important}
 html body.metonly #fcMode>button svg{width:18px!important;height:18px!important}
-html body.metonly #topBar #bGear:not(#q1#q2#q3#q4#q5#q6){width:44px!important;height:44px!important;border:1px solid #253d56!important;border-radius:8px!important;box-shadow:none!important;background:#253d56!important;color:#fff!important;font-size:20px!important}
-html body.metonly #topBar #moHome:not(#q1#q2#q3#q4#q5#q6){flex:1 1 auto!important;min-width:0!important;height:44px!important;margin-left:0!important;border:1px solid #253d56!important;border-radius:8px!important;box-shadow:none!important;padding:0 8px 0 5px!important;font:800 13px/1 Inter,-apple-system,system-ui,sans-serif!important}
+html body.metonly #topBar #bGear:not(#q1#q2#q3#q4#q5#q6){width:44px!important;height:44px!important;border:1px solid var(--mo-main)!important;border-radius:8px!important;box-shadow:none!important;background:var(--mo-main)!important;color:#fff!important;font-size:20px!important}
+html body.metonly #topBar #moHome:not(#q1#q2#q3#q4#q5#q6){flex:1 1 auto!important;min-width:0!important;height:44px!important;margin-left:0!important;border:1px solid var(--mo-main)!important;border-radius:8px!important;box-shadow:none!important;padding:0 8px 0 5px!important;font:800 13px/1 Inter,-apple-system,system-ui,sans-serif!important}
 html body.metonly #moHome img{width:28px!important;height:28px!important;border-radius:6px!important}
 /* dial panel */
-html body.metonly #free:not(#q1#q2#q3#q4#q5#q6){background:#eaf1fa!important;border:1px solid #cfdcec!important;border-radius:12px!important;box-sizing:border-box!important}
-html body.metonly #fieldWrap button:not(#q1#q2#q3#q4#q5#q6){border:1px solid #253d56!important;border-radius:8px!important;box-shadow:none!important}
-html body.metonly .fbpmrow>button:not(#q1#q2#q3#q4#q5#q6){height:44px!important;background:#253d56!important;color:#fff!important}
-html body.metonly .tswrap button:not(#q1#q2#q3#q4#q5#q6){height:44px!important;background:#fff!important;color:#253d56!important}
-html body.metonly .tswrap #fTs>button.sel:not(#q1#q2#q3#q4#q5#q6){background:#253d56!important;color:#fff!important}
+html body.metonly #free:not(#q1#q2#q3#q4#q5#q6){background:var(--mo-t1)!important;border:1px solid var(--mo-t2)!important;border-radius:12px!important;box-sizing:border-box!important}
+html body.metonly #fieldWrap button:not(#q1#q2#q3#q4#q5#q6){border:1px solid var(--mo-main)!important;border-radius:8px!important;box-shadow:none!important}
+html body.metonly .fbpmrow>button:not(#q1#q2#q3#q4#q5#q6){height:44px!important;background:var(--mo-main)!important;color:#fff!important}
+html body.metonly .tswrap button:not(#q1#q2#q3#q4#q5#q6){height:44px!important;background:#fff!important;color:var(--mo-main)!important}
+html body.metonly .tswrap #fTs>button.sel:not(#q1#q2#q3#q4#q5#q6){background:var(--mo-sec)!important;border-color:var(--mo-sec)!important;color:#fff!important}
 html body.metonly .tswrap{height:44px!important}
 /* CHAINS bar, beat lights, PLAY */
-html body.metonly #metDrBtn:not(#q1#q2#q3#q4#q5#q6){height:32px!important;background:#253d56!important;color:#fff!important;border-radius:8px!important}
+html body.metonly #metDrBtn:not(#q1#q2#q3#q4#q5#q6){height:32px!important;background:var(--mo-main)!important;color:#fff!important;border-radius:8px!important}
 html body.metonly #c2Beats:not(#q1#q2#q3#q4#q5#q6){gap:8px!important;height:52px!important}
-html body.metonly #c2Beats>i:not(#q1#q2#q3#q4#q5#q6){height:52px!important;background:#fff!important;border:1px solid #cfdcec!important;border-radius:12px!important;box-shadow:none!important;color:#9fb0c3!important}
-html body.metonly #c2Beats>i.on:not(#q1#q2#q3#q4#q5#q6){background:#253d56!important;border-color:#253d56!important;color:#fff!important}
+html body.metonly #c2Beats>i:not(#q1#q2#q3#q4#q5#q6){height:52px!important;background:#fff!important;border:1px solid var(--mo-t2)!important;border-radius:12px!important;box-shadow:none!important;color:#9fb0c3!important}
+html body.metonly #c2Beats>i.on:not(#q1#q2#q3#q4#q5#q6){background:var(--mo-sec)!important;border-color:var(--mo-sec)!important;color:#fff!important}
 html body.metonly .fbar:not(#q1#q2#q3#q4#q5#q6){height:56px!important;padding:0!important}
 html body.metonly #fGo2:not(#q1#q2#q3#q4#q5#q6){height:56px!important;background:#2e8b57!important;border:1px solid #2e8b57!important;border-radius:8px!important;box-shadow:none!important;color:#fff!important;font-size:17px!important;letter-spacing:3px!important}
 /* CHAINS drawer: chain cards like the BUILD screen */
-html body.metonly #metDrPan:not(#q1#q2#q3#q4#q5#q6){background:#eaf1fa!important;border:1px solid #cfdcec!important;border-radius:12px!important;box-shadow:none!important}
-html body.metonly #metDrPan .pr:not(#q1#q2#q3#q4#q5#q6){background:#fff!important;border:1px solid #cfdcec!important;border-radius:12px!important;box-shadow:none!important}
+html body.metonly #metDrPan:not(#q1#q2#q3#q4#q5#q6){background:var(--mo-t1)!important;border:1px solid var(--mo-t2)!important;border-radius:12px!important;box-shadow:none!important}
+html body.metonly #metDrPan .pr:not(#q1#q2#q3#q4#q5#q6){background:#fff!important;border:1px solid var(--mo-t2)!important;border-radius:12px!important;box-shadow:none!important}
 html body.metonly #metDrPan .cs i{border-radius:3px!important}
 /* BUILD layer: keep the main app's thick outlines and square corners out of it */
 html body #moBuild [data-tab="sounds"]{display:none!important}
@@ -5857,14 +5861,14 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
      #moSheet.vis{visibility:visible}
      #moSheet .dim{position:absolute;inset:0;background:rgba(20,30,45,.35);opacity:0;pointer-events:none}
      #moSheet.open .dim{pointer-events:auto}
-     #moSheet .sh{position:absolute;left:0;right:0;bottom:0;background:#eaf1fa;border:1px solid #cfdcec;border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.18);padding:0 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;pointer-events:auto;box-sizing:border-box;font-family:Inter,-apple-system,system-ui,sans-serif;will-change:transform}
+     #moSheet .sh{position:absolute;left:0;right:0;bottom:0;background:var(--mo-t1);border:1px solid var(--mo-t2);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.18);padding:0 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;pointer-events:auto;box-sizing:border-box;font-family:Inter,-apple-system,system-ui,sans-serif;will-change:transform}
      #moSheet .grab{flex:none;height:21px;display:flex;align-items:flex-end;justify-content:center;touch-action:none;cursor:grab}
      #moSheet .grab::before{content:"";width:44px;height:5px;border-radius:3px;background:#9fb0c3}
-     html body #moSheet #moShBar:not(#q1#q2#q3#q4#q5#q6){flex:none;width:100%;height:32px!important;min-height:0!important;margin:0!important;padding:0!important;display:flex;align-items:center;justify-content:center;gap:10px;background:#253d56!important;color:#fff!important;border:1px solid #253d56!important;border-radius:8px!important;box-shadow:none!important;font:600 12px/1 system-ui!important;letter-spacing:2px!important;touch-action:none;cursor:grab}
+     html body #moSheet #moShBar:not(#q1#q2#q3#q4#q5#q6){flex:none;width:100%;height:32px!important;min-height:0!important;margin:0!important;padding:0!important;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--mo-main)!important;color:#fff!important;border:1px solid var(--mo-main)!important;border-radius:8px!important;box-shadow:none!important;font:600 12px/1 system-ui!important;letter-spacing:2px!important;touch-action:none;cursor:grab}
      #moShBar>i{display:flex;align-items:center}#moShBar>i svg{display:block}
      #moSheet .list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px}
-     #moSheet .cc{flex:none;background:#fff;border:1px solid #cfdcec;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
-     #moSheet .cc.sel{border:2px solid #253d56;padding:9px 11px}
+     #moSheet .cc{flex:none;background:#fff;border:1px solid var(--mo-t2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
+     #moSheet .cc.sel{border:2px solid var(--mo-main);padding:9px 11px}
      #moSheet .cc .r{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
      #moSheet .cc b{font:700 17px Inter,-apple-system,system-ui,sans-serif;color:#1c2733;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
      #moSheet .cc span{font:600 13px Inter,-apple-system,system-ui,sans-serif;color:#5d6773;white-space:nowrap}
@@ -5916,17 +5920,103 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     addEventListener('resize',()=>{ put(isOpen?0:full(),false); });
     put(full(),false); sh.classList.remove('vis');
   })();
+  // ---- color themes: a main color and a second color from the same family (Settings › Color theme) ----
+  const MO_THEMES=[['blue','Blue','#1f3a5f','#4f8fd6'],['red','Red','#8b1e1e','#e0645a'],['orange','Orange','#9a4a10','#f08a2c'],['gold','Gold','#6e5410','#e3b22b'],
+    ['green','Green','#1e4d2b','#3f9a57'],['purple','Purple','#3f2066','#8a5cd6'],['black','Black','#1c1c1e','#5d6773']];
+  const moLS=(k,d)=>{ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } };
+  const moSV=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+  function moTheme(id){ const t=MO_THEMES.find(x=>x[0]===id)||MO_THEMES[0]; const S=shades(t[3]), r=document.body.style;
+    r.setProperty('--mo-main',t[2]); r.setProperty('--mo-sec',t[3]); r.setProperty('--mo-t1',S.t1); r.setProperty('--mo-t2',S.t2);
+    const tc=document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content',t[2]); }
+  moTheme(moLS('fc_mo_theme','blue'));
+  const thc=document.createElement('style'); thc.textContent=`
+   html body.metonly #wheel.wheel:not(#q1#q2#q3#q4#q5#q6#q7){background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--mo-sec) 55%,#fff),var(--mo-sec) 72%)!important}
+   html body.metonly #wheel .wc:not(#q1#q2#q3#q4#q5#q6#q7){background:var(--mo-main)!important}
+   html body #moBuild.fxm,html body #moBuild .fxm{--main:var(--mo-main)!important;--panel:var(--mo-t1)!important;--line:var(--mo-t2)!important}
+   html body.metonly #bGear.moon:not(#q1#q2#q3#q4#q5#q6#q7){box-shadow:0 0 0 3px #f4f5f2,0 0 0 4px var(--mo-main)!important}
+   #moSet{position:fixed;left:0;right:0;bottom:0;z-index:9100;padding:0 12px calc(12px + env(safe-area-inset-bottom,0px));box-sizing:border-box;background:#f4f5f2;font-family:Inter,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1c2733}
+   #moSet *{box-sizing:border-box}
+   #moSet .pn{height:100%;background:var(--mo-t1);border:1px solid var(--mo-t2);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+   #moSet .hd{display:flex;align-items:center;justify-content:space-between;min-height:44px;flex:none}
+   #moSet .hl{display:flex;align-items:center;gap:10px}#moSet .ttl{font-size:22px;font-weight:800;color:var(--mo-main)}
+   html body #moSet button:not(#q1#q2#q3#q4#q5#q6#q7){font:700 14px/1 Inter,-apple-system,system-ui,sans-serif!important;letter-spacing:1px!important;height:44px!important;min-height:0!important;border-radius:8px!important;padding:0 10px!important;margin:0!important;white-space:nowrap;box-shadow:none!important;background:#fff!important;color:var(--mo-main)!important;border:1px solid var(--mo-main)!important;cursor:pointer}
+   html body #moSet button.pk:not(#q1#q2#q3#q4#q5#q6#q7),html body #moSet button.act:not(#q1#q2#q3#q4#q5#q6#q7){background:var(--mo-main)!important;color:#fff!important}
+   #moSet .box{background:#fff;border:1px solid var(--mo-t2);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;flex:none}
+   #moSet .lb{font-size:12px;font-weight:800;letter-spacing:1.5px;color:var(--mo-main)}
+   #moSet .sub{font-size:12px;color:#5d6773;line-height:1.35}
+   #moSet .row{display:flex;gap:8px}#moSet .row button{flex:1}
+   #moSet .row.g2{flex-wrap:wrap}#moSet .row.g2 button{flex:1 1 calc(50% - 4px)}
+   #moSet .two{display:flex;justify-content:space-between;align-items:center;gap:8px}#moSet .two .row{width:150px;flex:none}
+   html body #moSet .cmp button:not(#q1#q2#q3#q4#q5#q6#q7#q8){height:32px!important;font-size:12px!important}
+   #moSet .cg{display:flex;gap:3px;align-items:center}#moSet .cg i{width:3px;flex:none}
+   html body #moSet .cg button:not(#q1#q2#q3#q4#q5#q6#q7#q8){flex:1;min-width:0;padding:0!important;font-size:13px!important;letter-spacing:0!important;border-radius:6px!important}
+   html body #moSet .cg button.dn:not(#q1#q2#q3#q4#q5#q6#q7#q8){background:#000!important;color:#6b7785!important;border-color:#000!important;cursor:default}
+   #moSet .cg.off{opacity:.45}
+   #moSet .stp{display:flex;gap:8px;align-items:center}
+   html body #moSet .stp button:not(#q1#q2#q3#q4#q5#q6#q7#q8){width:56px;height:56px!important;padding:0!important;border-radius:6px!important;font-size:28px!important;background:var(--mo-main)!important;color:#fff!important;flex:none}
+   #moSet .stp .v{flex:1;text-align:center;font-size:24px;font-weight:800}#moSet .stp .v small{font-size:13px;color:#5d6773;font-weight:600}
+   #moSet .sws{display:flex;gap:2px}#moSet .sw{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}#moSet .sw small{font-size:10px;color:#5d6773;font-weight:600}
+   html body #moSet .sw button:not(#q1#q2#q3#q4#q5#q6#q7#q8){width:40px;height:40px!important;flex:none;border-radius:50%!important;border:1px solid var(--mo-t2)!important;padding:0!important;color:#fff!important;font-size:18px!important;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+   html body #moSet .sw button.sel:not(#q1#q2#q3#q4#q5#q6#q7#q8){box-shadow:0 0 0 2px #fff,0 0 0 3px var(--mo-main)!important}
+   html body #moSet .wide:not(#q1#q2#q3#q4#q5#q6#q7#q8){width:100%;flex:none}`;
+  document.head.appendChild(thc);
+  // ---- Settings (the gear): the main app's own settings, laid out in the style rules ----
+  const GEARI='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--mo-main)"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/><circle cx="12" cy="12" r="6.6"/></svg>';
+  const SUBL=['1','e','&amp;','a','2','e','&amp;','a','3','e','&amp;','a','4','e','&amp;','a'];
+  let setEl=null;
+  const seg=(opts,cur,cls)=>`<div class="row ${cls||''}">`+opts.map(([v,l])=>`<button data-v="${v}" class="${String(cur)===String(v)?'pk':''}">${l}${cls==='g2'&&String(cur)===String(v)?' ✓':''}</button>`).join('')+'</div>';
+  function setHTML(){ const ci=prefs.ciMode==='off'?'off':prefs.ciMode==='std'?String(prefs.ciStd||4):'';
+    const th=moLS('fc_mo_theme','blue');
+    return `<div class="pn"><div class="hd"><div class="hl">${GEARI}<span class="ttl">Settings</span></div><button class="act" id="msDone">Done</button></div>
+    <div class="box"><div class="lb">CLICK SOUND</div><div class="sub">Tap a sound to hear it</div><div id="msSnd">${seg(Object.entries(SOUNDS).map(([k,v])=>[k,v.name]),prefs.snd||'pip','g2')}</div></div>
+    <div class="box"><div class="lb">COUNT-IN</div><div class="sub">Clicks before the first beat</div><div id="msCi">${seg([[4,'4'],[8,'8'],[12,'12'],['off','Off']],ci)}</div>
+      <div class="two"><div class="sub">Count in again on each loop</div><div id="msLci" class="cmpw">${seg([[0,'No'],[1,'Yes']],prefs.loopCi?1:0,'cmp')}</div></div></div>
+    <div class="box"><div class="two"><div><div class="lb">FINAL DOWNBEAT</div><div class="sub" style="margin-top:4px">One extra “1” when a chain ends</div></div><div id="msFdb">${seg([[1,'On'],[0,'Off']],prefs.fdb?1:0)}</div></div></div>
+    <div class="box"><div class="two"><div><div class="lb">CHEATER</div><div class="sub" style="margin-top:4px">Extra clicks in the last measure of every block</div></div><div id="msCh">${seg([[1,'On'],[0,'Off']],prefs.cheat?1:0)}</div></div>
+      <div class="sub">Pick the 16ths to add. The black boxes are the beats, which always click.</div>
+      <div class="cg${prefs.cheat?'':' off'}" id="msCg">${SUBL.map((l,k)=>(k&&k%4===0?'<i></i>':'')+`<button data-k="${k}" class="${k%4===0?'dn':CHEAT16[k]?'pk':''}">${l}</button>`).join('')}</div></div>
+    <div class="box"><div class="lb">LIGHT SYNC</div><div class="sub">Moves the beat lights to match the sound you hear</div>
+      <div class="stp"><button id="msVm">−</button><div class="v"><span id="msVv"></span> <small>ms</small></div><button id="msVp">+</button></div>
+      <button class="wide" id="msTap">TAP TO SYNC</button></div>
+    <div class="box"><div class="two"><div><div class="lb">WHEEL CLICKS</div><div class="sub" style="margin-top:4px">A light tap for each bpm as you turn the dial</div></div><div id="msHap">${seg([[1,'On'],[0,'Off']],HAP?1:0)}</div></div><button class="wide" id="msHapT">TEST</button></div>
+    <div class="box"><div class="lb">COLOR THEME</div><div class="sws">${MO_THEMES.map(t=>`<div class="sw"><button data-t="${t[0]}" class="${t[0]===th?'sel':''}" style="background:linear-gradient(90deg,${t[2]} 50%,${t[3]} 50%)!important">${t[0]===th?'✓':''}</button><small>${t[1]}</small></div>`).join('')}</div></div>
+    <button class="wide" id="msReset">RESET TO DEFAULTS</button></div>`; }
+  function setWire(){ const q=s=>setEl.querySelector(s), qa=s=>[...setEl.querySelectorAll(s)];
+    const re=()=>{ const st=q('.pn').scrollTop; setEl.innerHTML=setHTML(); setWire(); q('.pn').scrollTop=st; };
+    q('#msDone').onclick=closeSet;
+    qa('#msSnd button').forEach(b=>b.onclick=()=>{ prefs.snd=b.dataset.v; BUF=null; previewSound(); try{ refreshSettings(); }catch(e){} save(); re(); });
+    qa('#msCi button').forEach(b=>b.onclick=()=>{ const v=b.dataset.v; if(v==='off') prefs.ciMode='off'; else { prefs.ciMode='std'; prefs.ciStd=+v; } save(); try{ refreshSettings(); }catch(e){} re(); });
+    qa('#msLci button').forEach(b=>b.onclick=()=>{ prefs.loopCi=b.dataset.v==='1'; save(); re(); });
+    qa('#msFdb button').forEach(b=>b.onclick=()=>{ prefs.fdb=b.dataset.v==='1'; save(); re(); });
+    qa('#msCh button').forEach(b=>b.onclick=()=>{ prefs.cheat=b.dataset.v==='1'; save(); re(); });
+    qa('#msCg button').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; if(k%4===0) return; CHEAT16[k]=CHEAT16[k]?0:1; moSV('fc_cheat16',CHEAT16); re(); });
+    const vs=()=>{ q('#msVv').textContent=`${VSYNC>0?'+':''}${VSYNC||0}`; };
+    const vset=d=>{ VSYNC=Math.max(-200,Math.min(400,(VSYNC||0)+d)); try{ localStorage.setItem('rm_vsync',VSYNC); }catch(e){} vs(); };
+    q('#msVm').onclick=()=>vset(-10); q('#msVp').onclick=()=>vset(10); vs();
+    q('#msTap').onclick=()=>{ closeSet(); const t=$('vsTap'); if(t) t.click(); };
+    qa('#msHap button').forEach(b=>b.onclick=()=>{ HAP=b.dataset.v==='1'; try{ localStorage.setItem('rm_hap',HAP?'1':'0'); }catch(e){} if(HAP) hapTick(); re(); });
+    q('#msHapT').onclick=()=>{ for(let k=0;k<6;k++) setTimeout(()=>{ const h=HAP; HAP=true; hapTick(); HAP=h; },k*110); };
+    qa('.sw button').forEach(b=>b.onclick=()=>{ moSV('fc_mo_theme',b.dataset.t); moTheme(b.dataset.t); re(); });
+    q('#msReset').onclick=()=>{ prefs.snd='pip'; BUF=null; prefs.ciMode='std'; prefs.ciStd=4; prefs.loopCi=true; prefs.fdb=true; prefs.cheat=false;
+      CHEAT16=Array(16).fill(0); CHEAT16[1]=1; moSV('fc_cheat16',CHEAT16); VSYNC=0; try{ localStorage.setItem('rm_vsync',0); localStorage.setItem('rm_hap','1'); }catch(e){} HAP=true;
+      moSV('fc_mo_theme','blue'); moTheme('blue'); save(); try{ refreshSettings(); }catch(e){} re(); }; }
+  function openSet(){ if(setEl){ closeSet(); return; } setEl=document.createElement('div'); setEl.id='moSet';
+    setEl.style.top=Math.round(home.getBoundingClientRect().bottom+8)+'px'; setEl.innerHTML=setHTML(); document.body.appendChild(setEl); setWire(); $('bGear').classList.add('moon'); }
+  function closeSet(){ if(setEl){ setEl.remove(); setEl=null; } $('bGear').classList.remove('moon'); }
+  window.moOpenSettings=openSet; window.moCloseSettings=closeSet;
+  $('bGear').onclick=openSet;
+  addEventListener('resize',()=>{ if(setEl) setEl.style.top=Math.round(home.getBoundingClientRect().bottom+8)+'px'; });
   // keep it on the Met (no Drill) even if something switches the view
   const _fcGo=fcGo; fcGo=function(k){ if(k==='drill') k='met'; return _fcGo(k); };
   // BUILD: the new Blocks / Chains screens
   let layer=null;
   function openBuild(){ if(layer) return; layer=document.createElement('div'); layer.id='moBuild'; document.body.appendChild(layer);
     const mount=()=>FCMet.mount(layer,{logo:MO_LOGO,store:{blocks:LIB.blocks,chains:CHS.list,save(){ libSave(); c2Save(); }},
-      onRun:closeBuild,onHome:()=>home.onclick(),
+      onRun:()=>{ closeSet(); closeBuild(); },onHome:()=>home.onclick(),onGear:openSet,
       onPlay(id){ const i=CHS.list.findIndex(c=>c.id===id); closeBuild(); if(i<0) return; metLoadChain(i); setTimeout(()=>{ try{ c2Start(0); }catch(e){ console.warn(e); } },0); }});
     if(window.FCMet) mount(); else { const s=document.createElement('script'); s.src='/fc-met.js?v='+APP_V; s.onload=mount; document.head.appendChild(s); } }
   function closeBuild(){ if(!layer) return; layer.remove(); layer=null; try{ c2Render(); c2RenderTray(); }catch(e){} try{ metDrawer(); fGoUI(); }catch(e){} }
-  const _fcMode=fcMode; fcMode=function(m){ if(m==='prog'){ openBuild(); return; } return _fcMode(m); };
+  const _fcMode=fcMode; fcMode=function(m){ closeSet(); if(m==='prog'){ openBuild(); return; } return _fcMode(m); };
   document.querySelectorAll('#fcMode [data-m]').forEach(b=>b.onclick=()=>fcMode(b.dataset.m));
   setTimeout(()=>{ try{ metDrawer(); fcUI(); }catch(e){} },50);
 })(); }

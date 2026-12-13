@@ -245,6 +245,7 @@ function render(){if(!root)return;closePop(true);
   <button class="fx-fc" id="fxHome" title="Back to the opening screen"><img src="${opts.logo||''}" alt="">Field Commander</button></div>`+(run?runHTML():buildHTML());
  $$('[data-mode]').forEach(b=>b.onclick=()=>{if(opts.store){if(b.dataset.mode==='run'&&opts.onRun)opts.onRun();else if(UI.chain){UI.chain=null;render()}return}UI.drawer=false;if(DB.mode===b.dataset.mode&&b.dataset.mode==='build'&&UI.chain){UI.chain=null}DB.mode=b.dataset.mode;save();render()});
  $('#fxHome').onclick=()=>{stop();opts.onHome&&opts.onHome()};
+ {const g=$('.fx-gear');if(g)g.onclick=()=>{opts.onGear&&opts.onGear()}}
  if(run)bindRun();else bindBuild();}
 
 /* ======== BUILD ======== */
