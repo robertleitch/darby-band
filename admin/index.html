@@ -481,4 +481,6 @@ $('#gset').onclick=()=>{modal(`<div style="padding:22px"><b style="font-size:18p
  $('#gs').onclick=()=>{LS.setItem('fcSetupGoogle',JSON.stringify({clientId:$('#g1').value.trim(),apiKey:$('#g2').value.trim(),appId:$('#g3').value.trim()}));(location.reload())}};
 render();
 if(gReady())loadGoogle().catch(()=>{});
+// works with no signal: the service worker saves this screen, Met Only and the main app on the phone
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('/sw.js').catch(()=>{}); }
 </script></body></html>
