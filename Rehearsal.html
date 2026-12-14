@@ -1137,7 +1137,7 @@ body.met.freem #free .fgo{display:none!important}
 .c2pick[hidden],.c2pg[hidden]{display:none!important}
 .c2grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media (min-width:700px){ .c2grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px} }
-.c2sq.cfl{box-shadow:inset 0 0 0 3px #e8a317}.c2sq .cfb{position:absolute;top:2px;right:3px;z-index:2;background:#e8a317;color:#fff;border-radius:99px;font:800 9px/1.4 system-ui;padding:0 4px;cursor:pointer}.c2sq{position:relative;aspect-ratio:1;border-radius:12px;background:#fff;border:2px solid #cce0f5;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform .12s}
+.c2sq.cfl{box-shadow:inset 0 0 0 3px #e8a317}html body .c2sq.cued:not(#a#b#c){box-shadow:inset 0 0 0 3px #e8a317!important}html body .c2sq.cued::after{content:'CUE';position:absolute;top:2px;right:3px;background:#e8a317;color:#fff;border-radius:4px;font:800 9px/1.4 system-ui;padding:0 4px}.c2sq .cfb{position:absolute;top:2px;right:3px;z-index:2;background:#e8a317;color:#fff;border-radius:99px;font:800 9px/1.4 system-ui;padding:0 4px;cursor:pointer}.c2sq{position:relative;aspect-ratio:1;border-radius:12px;background:#fff;border:2px solid #cce0f5;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform .12s}
 .c2sq .n{position:absolute;top:4px;left:7px;font:600 10px system-ui;color:#9aa3ad;z-index:1}
 .c2sq .t2{flex:1;display:flex;align-items:center;justify-content:center;padding:0 4px}
 .c2sq .t2 b{font:700 clamp(20px,6.4vw,32px) system-ui;letter-spacing:-.02em;white-space:nowrap}
@@ -4246,13 +4246,18 @@ function c2Dur(s){ if(s.k==='wait') return (s.sec||0)+(s.n?s.n*c2Span(s.a,s.ts):
 /* ---- the engine ---- */
 const C2={on:false,i:0,bar:0,beat:0,end:0,tap:false,nudge:0,segs:[],resume:null,chain:-1,durs:[],cur:-1,lastTs:''};
 function c2Schedule(){ const segs=C2.segs, horizon=ac.currentTime+HORIZON; let guard=0;
-  while(!C2.end&&tNext<horizon&&guard++<400){ const s=segs[C2.i];
+  while(!C2.end&&tNext<horizon&&guard++<400){
+    if(C2.cueI!=null&&C2.i!==C2.cueFrom&&segs[C2.cueI]){ C2.i=C2.cueI; C2.cueI=null; C2.bar=C2.beat=0; C2.held=false; C2.tap=false; document.querySelectorAll('.c2sq.cued').forEach(x=>x.classList.remove('cued')); }
+    const s=segs[C2.i];
     if(!s){ if(typeof c2EndHook==='function'&&c2EndHook()) continue; C2.end=tNext; C2.resume=null; break; }
     if(s.k==='div'||s.k==='skip'){ C2.i++; C2.bar=C2.beat=0; continue; }
     if(s.k==='wait'){ // Stop / Hold: silence until you tap, then count in (Stop: 4, Hold: its number) and go on
+      // Met Only: with Final Downbeat on, every Stop and Hold gets the "1" first (same click as the end of a chain)
+      if(!C2.held&&prefs.fdb&&document.body.classList.contains('metonly')){ let ls=null; for(let k=C2.i-1;k>=0;k--){ const x=segs[k]; if(x.k==='div'||x.k==='skip') continue; if(x.k==='play'||x.k==='loop') ls=x; break; }
+        if(ls){ click(tNext,'start','acc'); tLog.push({t:tNext,col:0,it:C2.i-1,prog:1,lab:'END',bpm:ls.b,ts:ls.ts,fdb:1}); if(tLog.length>64) tLog.shift(); tNext+=c2Span(Math.max(20,ls.b),ls.ts); } }
       if(!C2.held){ C2.held=true; C2.waitEnd=s.sec?tNext+s.sec:0; tLog.push({t:tNext,col:-1,it:C2.i,hold:1,dur:s.sec||0}); if(tLog.length>64) tLog.shift(); }
       const timeUp=C2.waitEnd&&C2.waitEnd<=horizon;
-      if(C2.tap||timeUp){ tNext=C2.tap?Math.max(tNext,ac.currentTime+0.12):Math.max(tNext,C2.waitEnd); C2.tap=false; C2.held=false; C2.waitEnd=0; C2.i++; C2.bar=C2.beat=0; C2.ci=s.n; continue; }
+      if(C2.tap||timeUp){ tNext=C2.tap?Math.max(tNext,ac.currentTime+0.12):Math.max(tNext,C2.waitEnd); C2.tap=false; C2.held=false; C2.waitEnd=0; C2.i++; C2.bar=C2.beat=0; C2.ci=document.body.classList.contains('metonly')?ciN(s.ts):s.n; continue; }
       break; }
     if(s.k==='ci'){ const bpm=Math.max(20,s.a+C2.nudge), sp=c2Span(bpm,s.ts), per=s.ts[0]>=6&&s.ts[1]===8?s.ts[0]/3*1:4;
       for(let k=0;k<s.n;k++){ click(tNext,k===0?'start':(k%s.ts[0]===0?'bar':'off'),'ci'); tLog.push({t:tNext,col:k%s.ts[0],it:C2.i,prog:(k+1)/s.n,lab:`${k+1} OF ${s.n}`,bpm,ts:s.ts}); if(tLog.length>64) tLog.shift(); tNext+=sp; }
@@ -4271,7 +4276,7 @@ function c2Schedule(){ const segs=C2.segs, horizon=ac.currentTime+HORIZON; let g
     tLog.push({t,col:C2.beat,it:C2.i,prog:s.k==='loop'?(C2.beat+1)/n:(C2.bar*n+C2.beat+1)/(s.bars*n),lab:s.k==='loop'?'LOOP':`${C2.bar+1} OF ${s.bars}`,bpm,ts:s.ts,loop:s.k==='loop'});
     if(tLog.length>64) tLog.shift(); tNext+=span; tIdx++; C2.beat++; if(C2.beat>=n){ C2.beat=0; C2.bar++; } } }
 const _testSchedule1=testSchedule; testSchedule=function(){ if(C2.on) return c2Schedule(); return _testSchedule1(); };
-function c2Start(from){ const c=c2Cur(); if(!c||!c.items.length) return; C2UI.unl=false; if(testing) testStop(); if(CH.on) CH.on=false;
+function c2Start(from){ const c=c2Cur(); if(!c||!c.items.length) return; C2.cueI=null; document.querySelectorAll('.c2sq.cued').forEach(x=>x.classList.remove('cued')); C2UI.unl=false; if(testing) testStop(); if(CH.on) CH.on=false;
   const flat=c2Flat(c.items); if(!flat.length) return; from=Math.max(0,Math.min(flat.length-1,from||0)); const items=flat.map(x=>x.it); const segs=c2Resolve(items); Object.assign(C2,{flat,items,waitEnd:0,on:true,held:false,ci:(segs[from||0]&&segs[from||0].k==='wait')?0:ciN((segs[from||0]||{}).ts),i:from||0,bar:0,beat:0,end:0,tap:false,nudge:0,segs,resume:null,chain:CHS.sel,cur:-1,lastTs:''});
   C2.durs=segs.map(c2Dur);
   if(C2UI.sub!=='quick'&&!(typeof FC!=='undefined'&&FC.mode==='prog')){ C2UI.sub='run'; c2Save(); c2Pages(); }
@@ -4344,8 +4349,16 @@ function c2RenderGrid(){ const c=c2Cur(); const g=$('c2Grid'); if(!g||!c) return
   if(s){ s.innerHTML=''; const live=C2.on&&C2.chain===CHS.sel&&C2.flat; const f=live?C2.flat:c2Flat(c.items), L=f.map(x=>x.it), fs=live?C2.segs:c2Resolve(L);
     f.forEach((x,i)=>{ const el=c2Square(x.it,fs[i],i,false,L); if(x.tag&&x.it.t!=='div'){ const t=document.createElement('span'); t.className='c2tag'; t.innerHTML=CHAINI+' '+c2Esc(x.tag.join(' › ')); el.appendChild(t); el.classList.add('tagged'); }
       if(c.items[x.top]&&c.items[x.top].t==='chain'&&x.it.t!=='div') el.classList.add('inch');
-      el.onclick=()=>{ if(C2.on&&i===C2.cur){ c2Next(); return; } c2Jump(i); }; s.appendChild(el); }); }
+      if(i===C2.cueI) el.classList.add('cued');
+      el.onclick=()=>{ if(window.fcRemote&&fcRemote.isRemote()){ fcRemote.send('tile',i); return; } c2TapTile(i); }; s.appendChild(el); }); }
   c2Progress(true); }
+// tap a block in the chain strip: Play starts it now; Cue (Met Only setting) lines it up for the next go
+function c2TapTile(i){ let cue=false; try{ cue=document.body.classList.contains('metonly')&&JSON.parse(localStorage.getItem('fc_tapblk')||'"play"')==='cue'; }catch(e){}
+  if(!cue){ C2.cueI=null; if(C2.on&&i===C2.cur){ c2Next(); return; } c2Jump(i); return; }
+  document.querySelectorAll('.c2sq.cued').forEach(x=>x.classList.remove('cued'));
+  if(C2.cueI===i){ C2.cueI=null; if(!C2.on) C2.resume=null; return; }   // tap it again to take the cue off
+  C2.cueI=i; C2.cueFrom=C2.i; if(!C2.on){ C2.resume=i; C2.chain=CHS.sel; }
+  const el=document.querySelector('#c2Strip .c2sq[data-i="'+i+'"]'); if(el) el.classList.add('cued'); }
 function c2RenderPicker(){ const p=$('c2Pick'); p.innerHTML='<span class="lab">CHAIN</span>';
   CHS.list.forEach((x,i)=>{ const b=document.createElement('button'); b.textContent=x.name; b.classList.toggle('sel',i===CHS.sel);
     if(C2UI.unl) b.classList.remove('sel');
@@ -5748,7 +5761,7 @@ const _fGoUI59=fGoUI; fGoUI=function(){ _fGoUI59(); const b=$('fGo2'); if(!b||te
   r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ TAPSET=b.dataset.v; try{ localStorage.setItem('rm_tapset',TAPSET); }catch(e){} if(TAPSET==='play') CUE=-1; ui(); cueMark(); try{ fGoUI(); }catch(e){} }); ui(); })();
 try{ setGridUI(); }catch(e){}
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=65;
+const APP_V=66;
 try{ $('spVer').textContent='VERSION '+APP_V; }catch(e){}
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
@@ -5966,23 +5979,25 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   // ---- Settings (the gear): the main app's own settings, laid out in the style rules ----
   const GEARI='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--mo-main)"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/><circle cx="12" cy="12" r="6.6"/></svg>';
   const SUBL=['1','e','&amp;','a','2','e','&amp;','a','3','e','&amp;','a','4','e','&amp;','a'];
+  const RMICO='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
   let setEl=null;
   const seg=(opts,cur,cls)=>`<div class="row ${cls||''}">`+opts.map(([v,l])=>`<button data-v="${v}" class="${String(cur)===String(v)?'pk':''}">${l}${cls==='g2'&&String(cur)===String(v)?' ✓':''}</button>`).join('')+'</div>';
   function setHTML(){ const ci=prefs.ciMode==='off'?'off':prefs.ciMode==='std'?String(prefs.ciStd||4):'';
     const th=moLS('fc_mo_theme','blue');
     return `<div class="pn"><div class="hd"><div class="hl">${GEARI}<span class="ttl">Settings</span></div><button class="act" id="msDone">Done</button></div>
-    <div class="box"><div class="lb">CLICK SOUND</div><div class="sub">Tap a sound to hear it</div><div id="msSnd">${seg(Object.entries(SOUNDS).map(([k,v])=>[k,v.name]),prefs.snd||'pip','g2')}</div></div>
     <div class="box"><div class="lb">COUNT-IN</div><div class="sub">Clicks before the first beat</div><div id="msCi">${seg([[4,'4'],[8,'8'],[12,'12'],['off','Off']],ci)}</div>
       <div class="two"><div class="sub">Count in again on each loop</div><div id="msLci" class="cmpw">${seg([[0,'No'],[1,'Yes']],prefs.loopCi?1:0,'cmp')}</div></div></div>
-    <div class="box"><div class="two"><div><div class="lb">FINAL DOWNBEAT</div><div class="sub" style="margin-top:4px">One extra “1” when a chain ends</div></div><div id="msFdb">${seg([[1,'On'],[0,'Off']],prefs.fdb?1:0)}</div></div></div>
     <div class="box"><div class="two"><div><div class="lb">CHEATER</div><div class="sub" style="margin-top:4px">Extra clicks in the last measure of every block</div></div><div id="msCh">${seg([[1,'On'],[0,'Off']],prefs.cheat?1:0)}</div></div>
-      <div class="sub">Pick the 16ths to add. The black boxes are the beats, which always click.</div>
       <div class="cg${prefs.cheat?'':' off'}" id="msCg">${SUBL.map((l,k)=>(k&&k%4===0?'<i></i>':'')+`<button data-k="${k}" class="${k%4===0?'dn':CHEAT16[k]?'pk':''}">${l}</button>`).join('')}</div></div>
+    <div class="box"><div class="lb" style="display:flex;align-items:center;gap:6px">${RMICO}REMOTE</div><div class="row" id="msRm"><button data-a="text">Text a code</button><button data-a="enter">Enter code</button></div></div>
+    <div class="box"><div class="two"><div><div class="lb">TAP A BLOCK</div><div class="sub" style="margin-top:4px">What tapping a block in a chain does</div></div><div id="msTb">${seg([['play','Play'],['cue','Cue']],moLS('fc_tapblk','play')==='cue'?'cue':'play')}</div></div></div>
+    <div class="box"><div class="two"><div><div class="lb">FINAL DOWNBEAT</div><div class="sub" style="margin-top:4px">One extra “1” when a chain ends</div></div><div id="msFdb">${seg([[1,'On'],[0,'Off']],prefs.fdb?1:0)}</div></div></div>
+    <div class="box"><div class="lb">CLICK SOUND</div><div class="sub">Tap a sound to hear it</div><div id="msSnd">${seg(Object.entries(SOUNDS).map(([k,v])=>[k,v.name]),prefs.snd||'pip','g2')}</div></div>
+    <div class="box"><div class="lb">COLOR THEME</div><div class="sws">${MO_THEMES.map(t=>`<div class="sw"><button data-t="${t[0]}" class="${t[0]===th?'sel':''}" style="background:linear-gradient(90deg,${t[2]} 50%,${t[3]} 50%)!important">${t[0]===th?'✓':''}</button><small>${t[1]}</small></div>`).join('')}</div></div>
+
     <div class="box"><div class="lb">LIGHT SYNC</div><div class="sub">Moves the beat lights to match the sound you hear</div>
       <div class="stp"><button id="msVm">−</button><div class="v"><span id="msVv"></span> <small>ms</small></div><button id="msVp">+</button></div>
       <button class="wide" id="msTap">TAP TO SYNC</button></div>
-    <div class="box"><div class="two"><div><div class="lb">WHEEL CLICKS</div><div class="sub" style="margin-top:4px">A light tap for each bpm as you turn the dial</div></div><div id="msHap">${seg([[1,'On'],[0,'Off']],HAP?1:0)}</div></div><button class="wide" id="msHapT">TEST</button></div>
-    <div class="box"><div class="lb">COLOR THEME</div><div class="sws">${MO_THEMES.map(t=>`<div class="sw"><button data-t="${t[0]}" class="${t[0]===th?'sel':''}" style="background:linear-gradient(90deg,${t[2]} 50%,${t[3]} 50%)!important">${t[0]===th?'✓':''}</button><small>${t[1]}</small></div>`).join('')}</div></div>
     <button class="wide" id="msReset">RESET TO DEFAULTS</button></div>`; }
   function setWire(){ const q=s=>setEl.querySelector(s), qa=s=>[...setEl.querySelectorAll(s)];
     const re=()=>{ const st=q('.pn').scrollTop; setEl.innerHTML=setHTML(); setWire(); q('.pn').scrollTop=st; };
@@ -5997,12 +6012,12 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     const vset=d=>{ VSYNC=Math.max(-200,Math.min(400,(VSYNC||0)+d)); try{ localStorage.setItem('rm_vsync',VSYNC); }catch(e){} vs(); };
     q('#msVm').onclick=()=>vset(-10); q('#msVp').onclick=()=>vset(10); vs();
     q('#msTap').onclick=()=>{ closeSet(); const t=$('vsTap'); if(t) t.click(); };
-    qa('#msHap button').forEach(b=>b.onclick=()=>{ HAP=b.dataset.v==='1'; try{ localStorage.setItem('rm_hap',HAP?'1':'0'); }catch(e){} if(HAP) hapTick(); re(); });
-    q('#msHapT').onclick=()=>{ for(let k=0;k<6;k++) setTimeout(()=>{ const h=HAP; HAP=true; hapTick(); HAP=h; },k*110); };
+    qa('#msTb button').forEach(b=>b.onclick=()=>{ moSV('fc_tapblk',b.dataset.v); re(); });
+    qa('#msRm button').forEach(b=>b.onclick=()=>{ closeSet(); if(window.fcRemote) fcRemote.open(b.dataset.a); });
     qa('.sw button').forEach(b=>b.onclick=()=>{ moSV('fc_mo_theme',b.dataset.t); moTheme(b.dataset.t); re(); });
     q('#msReset').onclick=()=>{ prefs.snd='pip'; BUF=null; prefs.ciMode='std'; prefs.ciStd=4; prefs.loopCi=true; prefs.fdb=true; prefs.cheat=false;
       CHEAT16=Array(16).fill(0); CHEAT16[1]=1; moSV('fc_cheat16',CHEAT16); VSYNC=0; try{ localStorage.setItem('rm_vsync',0); localStorage.setItem('rm_hap','1'); }catch(e){} HAP=true;
-      moSV('fc_mo_theme','blue'); moTheme('blue'); save(); try{ refreshSettings(); }catch(e){} re(); }; }
+      moSV('fc_mo_theme','blue'); moSV('fc_tapblk','play'); moTheme('blue'); save(); try{ refreshSettings(); }catch(e){} re(); }; }
   function openSet(){ if(setEl){ closeSet(); return; } setEl=document.createElement('div'); setEl.id='moSet';
     setEl.style.top=Math.round(home.getBoundingClientRect().bottom+8)+'px'; setEl.innerHTML=setHTML(); document.body.appendChild(setEl); setWire(); $('bGear').classList.add('moon'); }
   function closeSet(){ if(setEl){ setEl.remove(); setEl=null; } $('bGear').classList.remove('moon'); }
@@ -6023,6 +6038,159 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   document.querySelectorAll('#fcMode [data-m]').forEach(b=>b.onclick=()=>fcMode(b.dataset.m));
   setTimeout(()=>{ try{ metDrawer(); fcUI(); }catch(e){} },50);
 })(); }
+</script>
+<script>
+/* ================= Met Only remote (v66) =================
+   One phone is MAIN (plays the clicks), the other is the REMOTE (play / stop, tempo, meter, pick chains and blocks; no editing).
+   Pairing: Settings > Remote > Text a code (or Enter code). The code lives at Firebase /remote/<code> while the phones are linked.
+   Timing is untouched: the MAIN phone presses its own buttons, so every click is scheduled by the same engine as always. */
+(function(){ if(!document.body.classList.contains('metonly')) return;
+const DB='https://darbyseating-default-rtdb.firebaseio.com', ROOT='remote';
+const ICO='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const RM={role:null,code:null,es:null,seen:{},last:'',lib:'',borrowed:false,poll:0};
+const url=c=>`${DB}/${ROOT}/${c}`;
+const api=(c,path,method,body)=>fetch(`${url(c)}${path}.json`,{method,body:body===undefined?undefined:JSON.stringify(body)}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); });
+const css=document.createElement('style'); css.textContent=`
+ #rmPop{position:fixed;inset:0;z-index:2000;background:rgba(15,25,40,.45);display:flex;align-items:flex-start;justify-content:center;padding-top:110px;font-family:system-ui,-apple-system,sans-serif}
+ #rmPop .cd{width:300px;max-width:calc(100% - 40px);background:#fff;border-radius:12px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.25);text-align:center;color:var(--mo-main,#253d56);box-sizing:border-box}
+ #rmPop .hd{display:flex;justify-content:center;align-items:center;gap:6px;font:700 12px system-ui;letter-spacing:.1em}
+ #rmPop .lb{font:700 12px system-ui;letter-spacing:.08em;text-align:left;margin-top:12px}
+ #rmPop .sw{display:flex;border:1px solid var(--mo-main,#253d56);border-radius:6px;overflow:hidden;margin:8px 0 4px}
+ html body #rmPop .sw button:not(#a#b#c){flex:1;height:44px;border:0!important;box-shadow:none!important;border-radius:0!important;background:#fff!important;color:var(--mo-main,#253d56)!important;font:700 15px system-ui;padding:0}
+ html body #rmPop .sw button.pk:not(#a#b#c){background:var(--mo-main,#253d56)!important;color:#fff!important}
+ #rmPop input{width:100%;box-sizing:border-box;height:56px;margin-top:6px;border:1px solid var(--mo-main,#253d56);border-radius:8px;padding:0 14px;font:700 20px system-ui;color:#1c2733;outline:none}
+ #rmPop input.code{text-align:center;font-size:30px;letter-spacing:.3em}
+ html body #rmPop .bt:not(#a#b#c){width:100%;height:56px;margin-top:10px;border:1px solid var(--mo-main,#253d56)!important;box-shadow:none!important;border-radius:8px!important;background:var(--mo-main,#253d56)!important;color:#fff!important;font:700 17px system-ui}
+ html body #rmPop .bt.ol:not(#a#b#c){background:#fff!important;color:var(--mo-main,#253d56)!important}
+ html body #rmPop .bt:disabled:not(#a#b#c){opacity:.45}
+ #rmPop .wt{display:flex;justify-content:center;align-items:center;gap:8px;margin:16px 0 6px;font:600 15px system-ui;color:#5d6773}
+ #rmPop .wt i{width:8px;height:8px;border-radius:50%;background:#cfdcec;border:1px solid #5d6773}
+ #rmPop .er{font:600 13px system-ui;color:#b3261e;margin-top:8px;min-height:16px}
+ #rmPop .big{font:700 20px system-ui;color:#1c2733;padding:10px 0}
+ #rmStrip{display:flex;align-items:center;gap:8px;height:32px;box-sizing:border-box;flex:none;padding:0 4px 0 10px;background:#e8eef5;border:1px solid var(--mo-main,#253d56);border-radius:8px;color:var(--mo-main,#253d56);font:700 12px/1 system-ui;letter-spacing:.06em}
+ #rmStrip span{flex:1}#rmStrip i{width:8px;height:8px;border-radius:50%;background:#2e8b57}#rmStrip i.off{background:#cfdcec;border:1px solid #5d6773}
+ html body #rmStrip button:not(#a#b#c){height:24px;padding:0 10px;border:1px solid var(--mo-main,#253d56)!important;box-shadow:none!important;border-radius:6px!important;background:#fff!important;color:var(--mo-main,#253d56)!important;font:700 12px system-ui}
+ html body .c2sq.rmcur:not(#a#b#c){box-shadow:inset 0 0 0 3px #2e8b57!important}`;
+document.head.appendChild(css);
+// ---------- popups (the standard choice popup: dimmed screen, white card, tap outside closes) ----------
+function pop(html,onClose){ close(); const o=document.createElement('div'); o.id='rmPop'; o.innerHTML=`<div class="cd">${html}</div>`;
+  o.addEventListener('click',e=>{ if(e.target===o){ close(); if(onClose) onClose(); } }); document.body.appendChild(o); return o; }
+function close(){ const o=document.getElementById('rmPop'); if(o) o.remove(); }
+function textPop(){ let other='remote'; const code=String(Math.floor(1000+Math.random()*9000));
+  const o=pop(`<div class="hd">${ICO}CODE ${code}</div><div class="lb">OTHER PHONE IS</div><div class="sw"><button data-r="remote" class="pk">Remote</button><button data-r="main">Main</button></div>
+    <div class="lb">PHONE NUMBER</div><input type="tel" inputmode="tel" autocomplete="tel" id="rmNum"><button class="bt" id="rmSend">Send text</button><div class="er" id="rmEr"></div>`);
+  o.querySelectorAll('.sw button').forEach(b=>b.onclick=()=>{ other=b.dataset.r; o.querySelectorAll('.sw button').forEach(x=>x.classList.toggle('pk',x===b)); });
+  o.querySelector('#rmSend').onclick=async()=>{ const num=o.querySelector('#rmNum').value.replace(/[^0-9+]/g,'');
+    try{ await api(code,'','PUT',{info:{joiner:other,t:{'.sv':'timestamp'}}}); }catch(e){ o.querySelector('#rmEr').textContent='No signal, or the remote is not set up yet'; return; }
+    const link=`${location.origin}${location.pathname}?metonly=1&rc=${code}`;
+    const body=`Field Commander remote code: ${code} ${link}`;
+    location.href=`sms:${num}${isIOS?'&':'?'}body=${encodeURIComponent(body)}`;
+    listen(code, other==='remote'?'main':'remote', false); sentPop(code); }; }
+function sentPop(code){ const o=pop(`<div class="hd">${ICO}CODE ${code} SENT</div><div class="wt"><i></i>Waiting…</div><button class="bt ol" id="rmStop">Stop</button>`,()=>{});
+  o.querySelector('#rmStop').onclick=()=>end(true); }
+function enterPop(pre){ const o=pop(`<div class="hd">${ICO}ENTER CODE</div><input class="code" id="rmCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="4"><button class="bt" id="rmGo" disabled>Connect</button><div class="er" id="rmEr"></div>`);
+  const inp=o.querySelector('#rmCode'), go=o.querySelector('#rmGo');
+  const chk=()=>{ inp.value=inp.value.replace(/\D/g,'').slice(0,4); go.disabled=inp.value.length!==4; if(inp.value.length===4&&!go.busy) go.onclick(); };
+  inp.addEventListener('input',chk); setTimeout(()=>inp.focus(),50);
+  go.onclick=async()=>{ if(go.busy) return; go.busy=true; const r=await join(inp.value); go.busy=false; if(r) o.querySelector('#rmEr').textContent=r; };
+  if(pre){ inp.value=pre; chk(); } }
+function cantEdit(){ pop(`<div class="big">Can't edit on remote</div>`); }
+// ---------- linking ----------
+async function join(code){ let info=null; try{ info=await api(code,'/info','GET'); }catch(e){ return 'No signal, or the remote is not set up yet'; }
+  if(!info||!info.joiner) return 'Code not found';
+  try{ await api(code,'/joined','PUT',{t:{'.sv':'timestamp'}}); }catch(e){ return 'Could not connect'; }
+  close(); listen(code,info.joiner,true); return ''; }
+function listen(code,role,linked){ stopES(); RM.code=code; RM.role=role; RM.linked=linked; RM.seen={}; RM.first=true;
+  try{ sessionStorage.setItem('fc_rm',JSON.stringify({code,role})); }catch(e){}
+  const es=new EventSource(url(code)+'.json'); RM.es=es;
+  const on=ev=>{ let m; try{ m=JSON.parse(ev.data); }catch(e){ return; } got(m.path,m.data,ev.type); };
+  es.addEventListener('put',on); es.addEventListener('patch',on);
+  es.onerror=()=>{ strip(); };
+  strip(); if(linked) start(); }
+function got(path,data,type){
+  if(path==='/'){ if(data===null&&RM.linked){ end(false); return; }
+    if(RM.first){ RM.first=false; if(data&&data.cmd) Object.keys(data.cmd).forEach(k=>RM.seen[k]=1); }
+    if(data){ if(data.joined&&!RM.linked){ RM.linked=true; close(); start(); }
+      if(data.state&&RM.role==='remote') applyState(data.state); if(data.lib&&RM.role==='remote') applyLib(data.lib); if(data.cmd&&RM.role==='main') runCmds(data.cmd); }
+    return; }
+  if(path==='/joined'&&data&&!RM.linked){ RM.linked=true; close(); start(); return; }
+  if(path==='/end'&&data){ end(false); return; }
+  if(RM.role==='remote'&&path==='/state'&&data){ applyState(data); return; }
+  if(RM.role==='remote'&&path==='/lib'&&data){ applyLib(data); return; }
+  if(RM.role==='main'&&path.startsWith('/cmd')){ if(path==='/cmd'){ if(data) runCmds(data); } else { const k=path.slice(5); if(data&&!RM.seen[k]){ RM.seen[k]=1; runCmd(data); } } } }
+function runCmds(all){ Object.keys(all).forEach(k=>{ if(RM.seen[k]) return; RM.seen[k]=1; runCmd(all[k]); }); }
+function start(){ strip(); if(typeof moCloseSettings==='function') moCloseSettings();
+  if(RM.role==='main'){ clearInterval(RM.poll); RM.last=''; RM.lib=''; RM.poll=setInterval(pubState,250); pubState(); }
+  else { // the remote shows the main phone's chains and blocks while linked; nothing it shows is saved on this phone
+    if(!RM.borrowed){ RM.borrowed=true; window.c2Save=c2Save=function(){}; window.libSave=libSave=function(){}; } } }
+async function end(tell){ const c=RM.code; stopES(); clearInterval(RM.poll); const was=RM.borrowed; RM.role=null; RM.code=null; RM.linked=false; close(); strip();
+  try{ sessionStorage.removeItem('fc_rm'); }catch(e){}
+  if(tell&&c){ try{ await api(c,'','DELETE'); }catch(e){} }
+  if(was) location.replace(location.pathname+'?metonly=1'); }   // the remote phone goes back to its own chains and blocks
+function stopES(){ if(RM.es){ RM.es.close(); RM.es=null; } }
+// ---------- the strip on both phones ----------
+function strip(){ let s=document.getElementById('rmStrip');
+  if(!RM.code){ if(s) s.remove(); document.body.classList.remove('rmOn'); return; }
+  if(!s){ s=document.createElement('div'); s.id='rmStrip'; const tb=document.getElementById('topBar'); tb.parentNode.insertBefore(s,tb.nextSibling); }
+  document.body.classList.add('rmOn');
+  s.innerHTML=`${ICO}<span>${RM.role==='remote'?'REMOTE':'MAIN'}</span><i class="${RM.linked&&RM.es&&RM.es.readyState!==2?'':'off'}"></i><button>End</button>`;
+  s.querySelector('button').onclick=()=>end(true); }
+// ---------- MAIN: publish what the remote needs to show, and press its own buttons for the remote ----------
+function pubState(){ if(RM.role!=='main'||!RM.linked) return;
+  const g=document.getElementById('fGo2'), st={bpm:(document.getElementById('dVal')||{}).textContent||'',go:g?g.textContent.trim():'',gc:g?g.className:'',ts:freeTs(),mc:!!FC.metChain,sel:CHS.sel,on:!!C2.on,cur:C2.on?C2.cur:-1,cue:C2.cueI==null?-1:C2.cueI,ttl:(document.getElementById('metTitle')||{}).textContent||''};
+  const j=JSON.stringify(st); if(j!==RM.last){ RM.last=j; api(RM.code,'/state','PUT',st).catch(()=>{}); }
+  const lj=JSON.stringify({blocks:LIB.blocks,chains:CHS.list}); if(lj!==RM.lib){ RM.lib=lj; api(RM.code,'/lib','PUT',{j:lj}).catch(()=>{}); } }
+const q=s=>document.querySelector(s);
+function press(el){ if(el) el.click(); }
+function runCmd(c){ if(!c||!c.k) return; const v=c.v;
+  if(c.k==='go') press(q('#fGo2'));
+  else if(c.k==='n') press(q(`#nudgeBar [data-n="${v}"]`));
+  else if(c.k==='ntap') press(q('#nudgeBar .tap'));
+  else if(c.k==='d') press(q(`.fbpmrow>button[data-d="${v}"]`));
+  else if(c.k==='tap') press(q('#fTs .tap'));
+  else if(c.k==='ts'){ const [a,b]=String(v).split('/').map(Number); if(a&&b) setFreeTs(a,b); }
+  else if(c.k==='bpm'){ setTestBpm(+v); freeUI(); setDial(prefs.testBpm,false); }
+  else if(c.k==='chain'){ if(CHS.list[+v]) metLoadChain(+v); }
+  else if(c.k==='unload'){ if(FC.metChain) metUnload(); }
+  else if(c.k==='tile') c2TapTile(+v);
+  pubState(); }
+// ---------- REMOTE: show the main phone, send presses instead of playing ----------
+function applyLib(l){ let d; try{ d=JSON.parse(l.j); }catch(e){ return; } if(!d||!Array.isArray(d.chains)) return;
+  LIB.blocks.splice(0,LIB.blocks.length,...d.blocks); CHS.list.splice(0,CHS.list.length,...d.chains); try{ c2RenderGrid(); }catch(e){} }
+function applyState(st){ RM.st=st;
+  if(st.mc&&(!FC.metChain||CHS.sel!==st.sel)&&CHS.list[st.sel]) metLoadChain(st.sel);
+  else if(!st.mc&&FC.metChain) metUnload();
+  const f=freeTs(); if(st.ts&&(st.ts[0]!==f[0]||st.ts[1]!==f[1])) setFreeTs(st.ts[0],st.ts[1]);
+  paint(); }
+function paint(){ const st=RM.st; if(!st||RM.role!=='remote') return;
+  const d=document.getElementById('dVal'); if(d&&st.bpm&&d.textContent!==st.bpm){ d.textContent=st.bpm; const b=+st.bpm; if(b&&!FC.metChain){ prefs.testBpm=b; setDial(b,false); } }
+  const g=document.getElementById('fGo2'); if(g&&st.go){ if(g.textContent.trim()!==st.go) g.textContent=st.go; if(g.className!==st.gc) g.className=st.gc; }
+  const t=document.getElementById('metTitle'); if(t&&st.ttl&&t.textContent!==st.ttl) t.textContent=st.ttl;
+  document.querySelectorAll('#c2Strip .c2sq').forEach(el=>{ const i=+el.dataset.i; el.classList.toggle('rmcur',i===st.cur); el.classList.toggle('cued',i===st.cue); }); }
+(function loop(){ requestAnimationFrame(loop); if(RM.role==='remote') paint(); })();
+function send(k,v){ if(!RM.code) return; api(RM.code,'/cmd','POST',{k,v:v===undefined?null:v,t:{'.sv':'timestamp'}}).catch(()=>{ strip(); }); }
+const isRemote=()=>RM.role==='remote'&&!!RM.code;
+// presses on the remote phone go to the main phone (capture: before the button's own action runs)
+document.addEventListener('click',e=>{ if(!isRemote()) return; const t=e.target.closest('button'); if(!t||t.closest('#rmPop,#rmStrip,#moSet')) return;
+  let k=null,v,local=false;
+  if(t.id==='fGo2') k='go';
+  else if(t.closest('#nudgeBar')){ if(t.dataset.n){ k='n'; v=t.dataset.n; } else if(t.classList.contains('tap')) k='ntap'; }
+  else if(t.closest('.fbpmrow')&&t.dataset.d){ k='d'; v=t.dataset.d; }
+  else if(t.closest('#fTs')){ if(t.classList.contains('tap')) k='tap'; else if(/^\d+\/\d+$/.test(t.textContent.trim())){ k='ts'; v=t.textContent.trim(); local=true; } }
+  else if(t.id==='moUnl'||t.id==='metUnl'){ k='unload'; local=true; }
+  else if(t.closest('#fcMode')&&!t.classList.contains('sel')){ e.stopImmediatePropagation(); e.preventDefault(); cantEdit(); return; }
+  if(!k) return; send(k,v); if(!local){ e.stopImmediatePropagation(); e.preventDefault(); } },true);
+// chain cards (in the CHAINS sheet) load on both phones
+document.addEventListener('click',e=>{ if(!isRemote()) return; const c=e.target.closest('#moShList .cc,#metDrPan .pr'); if(c) send('chain',+c.dataset.i); },true);
+// turning the dial on the remote sends the new tempo when you let go
+const wh=document.getElementById('wheel'); if(wh) wh.addEventListener('pointerup',()=>{ if(isRemote()) send('bpm',prefs.testBpm); });
+window.fcRemote={open:a=>a==='enter'?enterPop():textPop(),isRemote,send};
+// opened from the link in the text, or still linked after a reload
+const rc=(location.search.match(/[?&]rc=(\d{4})/)||[])[1];
+if(rc){ history.replaceState(null,'',location.pathname+'?metonly=1'); join(rc).then(r=>{ if(r) enterPop(rc); }); }
+else { try{ const k=JSON.parse(sessionStorage.getItem('fc_rm')||'null'); if(k&&k.code) listen(k.code,k.role,true); }catch(e){} }
+})();
 </script>
 </body>
 </html>
