@@ -3716,7 +3716,10 @@ function freeLayout(){ if(!freeOn||view!=='met') return; const fr=$('free'), wh=
   wh.style.width=wh.style.height=sz+'px'; tickPos(); setDial(prefs.testBpm,false); }
 const _fu=freeUI; freeUI=function(){ _fu(); buildFree(); requestAnimationFrame(freeLayout); };
 /* ---- splash ---- */
-function showSplash(){ const s=$('splash'); if(!s) return; s.classList.add('show'); setTimeout(()=>s.classList.add('out'),950); setTimeout(()=>s.remove(),1450); }
+function showSplash(){ const s=$('splash'); if(!s) return;
+  // Met Only opens straight to the metronome: no school splash
+  let mo=/[?&]metonly=1/.test(location.search); try{ mo=mo||sessionStorage.getItem('fc_metonly')==='1'; }catch(e){} if(mo){ s.remove(); return; }
+  s.classList.add('show'); setTimeout(()=>s.classList.add('out'),950); setTimeout(()=>s.remove(),1450); }
 
 
 /* ================= v21 ================= */
@@ -5745,7 +5748,7 @@ const _fGoUI59=fGoUI; fGoUI=function(){ _fGoUI59(); const b=$('fGo2'); if(!b||te
   r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ TAPSET=b.dataset.v; try{ localStorage.setItem('rm_tapset',TAPSET); }catch(e){} if(TAPSET==='play') CUE=-1; ui(); cueMark(); try{ fGoUI(); }catch(e){} }); ui(); })();
 try{ setGridUI(); }catch(e){}
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=63;
+const APP_V=64;
 try{ $('spVer').textContent='VERSION '+APP_V; }catch(e){}
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
