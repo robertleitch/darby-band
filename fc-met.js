@@ -77,6 +77,24 @@ const CSS=`
  position:relative;height:100%;width:100%;overflow:hidden;background:#f4f5f2;color:var(--text);font-family:Inter,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
  display:flex;flex-direction:column;gap:8px;padding:12px 12px calc(34px + env(safe-area-inset-bottom,0px));box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .fxm *{box-sizing:border-box}
+.fxm input{user-select:text;-webkit-user-select:text}
+.fxm input::placeholder{color:#8a9bb0}
+.fx-edb .btns .fx-cv{display:flex;justify-content:center;gap:6px}
+.fx-edb .btns .fx-cv button{flex:none;width:28px!important;height:28px!important;padding:0!important;border-radius:6px!important;border:1px solid var(--main)!important;background:#fff!important;color:var(--main)!important;display:flex;align-items:center;justify-content:center}
+.fx-edb .btns .fx-cv button.on{background:var(--main)!important;color:#fff!important}
+.fx-ed b[data-v]{cursor:pointer}
+.fx-kp-ov{position:absolute;inset:0;z-index:80;background:rgba(28,39,51,.45);display:flex;align-items:center;justify-content:center;padding:20px}
+.fx-kp{width:100%;max-width:300px;background:#fff;border:1px solid var(--main);border-radius:8px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.fx-kp .lab{text-align:center;font-size:12px;font-weight:800;letter-spacing:2px;color:#3d658f}
+.fx-kp .val{height:64px;margin:8px 0 4px;border:1px solid var(--main);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:var(--text)}
+.fx-kp .val i{display:inline-block;width:3px;height:40px;background:#4f8fd6;margin-left:4px}
+.fx-kp .rng{text-align:center;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:10px}
+.fx-kp .g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fx-kp .g button{height:52px!important;border-radius:8px!important;border:1px solid var(--main)!important;background:#fff!important;color:var(--main)!important;font-size:24px!important;font-weight:700!important;padding:0!important}
+.fx-kp .g button.dk{background:var(--main)!important;color:#fff!important;font-size:20px!important}
+.fx-kp .r{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.fx-kp .r button{height:48px!important;border-radius:8px!important;font-size:17px!important;font-weight:700!important;border:1px solid var(--main)!important;padding:0!important}
+.fx-kp .r .cn{background:#fff!important;color:var(--main)!important}.fx-kp .r .ok{background:var(--main)!important;color:#fff!important}
 .fxm button.on{outline:0!important}
 .fxm button{font:inherit;font-weight:700;font-size:14px;letter-spacing:1px;height:44px;border-radius:8px;white-space:nowrap;cursor:pointer;padding:0 10px;margin:0}
 .fx-act{background:var(--main);color:#fff;border:1px solid var(--main)}
@@ -296,26 +314,41 @@ function chainPop(id){const c=chn(id);if(!c)return;const card=openPop(cardChain(
  card.querySelector('#pD').onclick=()=>{const n=JSON.parse(JSON.stringify(c));n.id=uid('c');n.created=Date.now();n.name=copyName(c.name,DB.chains.map(x=>x.name));DB.chains.push(n);save();render();toast(`Made “${n.name}”`)}}
 
 /* --- block editor --- */
-function blockEditor(id,after){const src=id?blk(id):null;const e=src?JSON.parse(JSON.stringify(src)):{id:null,name:'New block',ts:[4,4],a:120,b:120,bars:4,chg:'smooth',crv:'lin'};let two=e.a!==e.b;
+const CRVK=['lin','early','late','s'];
+function crvIcon(k,up){const f=CRV[k]||CRV.lin,w=18,h=14,pts=[];for(let i=0;i<=20;i++){const t=i/20,y=f(t);pts.push((2+t*(w-4)).toFixed(1)+','+(up?h-2-y*(h-4):2+y*(h-4)).toFixed(1))}
+ return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><polyline points="${pts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`}
+function numPad(lab,cur,lo,hi,unit,done){let v='';const ov=document.createElement('div');ov.className='fx-kp-ov';
+ ov.innerHTML=`<div class="fx-kp"><div class="lab">${lab}</div><div class="val"><span>${cur}</span><i></i></div><div class="rng">${lo} to ${hi} ${unit}</div><div class="g">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}<button class="dk" data-c>C</button><button data-n="0">0</button><button class="dk" data-bk>⌫</button></div><div class="r"><button class="cn">Cancel</button><button class="ok">Set</button></div></div>`;
+ root.appendChild(ov);const sp=ov.querySelector('.val span'),show=()=>{sp.textContent=v};show();
+ ov.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{if(v.length<3){v=(v+b.dataset.n).replace(/^0+/,'');show()}});
+ ov.querySelector('[data-c]').onclick=()=>{v='';show()};ov.querySelector('[data-bk]').onclick=()=>{v=v.slice(0,-1);show()};
+ const close=()=>ov.remove();ov.querySelector('.cn').onclick=close;ov.addEventListener('click',e=>{if(e.target===ov)close()});
+ ov.querySelector('.ok').onclick=()=>{close();if(v!=='')done(Math.max(lo,Math.min(hi,+v)))}}
+function blockEditor(id,after){const src=id?blk(id):null;const e=src?JSON.parse(JSON.stringify(src)):{id:null,name:'',ts:[4,4],a:120,b:120,bars:4,chg:'smooth',crv:'lin'};let two=e.a!==e.b;
+ const tile=()=>tileBlock(Object.assign({},e,{name:e.name||'Name'}));
  const card=openPop('',{cls:'wide fx-ed',onClose:after});
  const draw=()=>{const tsI=TSL.indexOf(e.ts.join('/'));
-  card.innerHTML=`<div class="in"><div class="fx-name"><span class="fx-lab">NAME</span><input id="eN" maxlength="24" value="${esc(e.name)}"></div>
+  card.innerHTML=`<div class="in"><div class="fx-name"><span class="fx-lab">NAME</span><input id="eN" maxlength="24" placeholder="Name" value="${esc(e.name)}"></div>
    <span class="fx-lab">METER</span><div class="fx-mtr"><button class="fx-ch ar" data-sc="-1">‹</button><div class="fx-mtrl" id="eM">${TSL.map(t=>`<button class="fx-ch ${t===e.ts.join('/')?'on':''}" data-ts="${t}">${t}</button>`).join('')}</div><button class="fx-ch ar" data-sc="1">›</button></div>
    ${two?`<div class="fx-two"><div class="fx-box"><span class="fx-lab">START</span><b data-v="a">${e.a}</b><div class="pm"><button class="fx-act" data-k="a" data-d="-1">−</button><button class="fx-act" data-k="a" data-d="1">+</button></div></div>
      <div class="fx-box"><button class="fx-x" id="eX" aria-label="Remove end tempo">✕</button><span class="fx-lab">END</span><b data-v="b">${e.b}</b><div class="pm"><button class="fx-act" data-k="b" data-d="-1">−</button><button class="fx-act" data-k="b" data-d="1">+</button></div></div></div>`
    :`<div class="fx-box fx-tbox"><span class="fx-lab">TEMPO</span><div class="fx-stp"><button class="fx-act" data-k="ab" data-d="-1">−</button><b data-v="a">${e.a}</b><button class="fx-act" data-k="ab" data-d="1">+</button></div><button class="fx-ch fx-addon" id="eEnd">+ END TEMPO</button></div>`}
    <div class="fx-box"><span class="fx-lab">BARS</span><div class="fx-stp"><button class="fx-act" data-k="bars" data-d="-1">−</button><b data-v="bars">${e.bars}</b><button class="fx-act" data-k="bars" data-d="1">+</button></div></div>
-   <div class="fx-edb">${tileBlock(e)}<div class="btns"><button class="fx-act" id="eS">Save</button>${src?'<button class="fx-ch del" id="eD">Delete</button>':''}</div></div></div>`;
-  const nm=card.querySelector('#eN');nm.oninput=()=>{e.name=nm.value;const t=card.querySelector('.fx-edb .fx-t b');if(t)t.textContent=e.name};
+   <div class="fx-edb">${tile()}<div class="btns">${two?`<div class="fx-cv">${CRVK.map(k=>`<button data-crv="${k}" class="${(e.crv||'lin')===k?'on':''}" aria-label="${k}">${crvIcon(k,e.b>e.a)}</button>`).join('')}</div>`:''}<button class="fx-act" id="eS">Save</button>${src?'<button class="fx-ch del" id="eD">Delete</button>':''}</div></div></div>`;
+  const nm=card.querySelector('#eN');nm.oninput=()=>{e.name=nm.value;const t=card.querySelector('.fx-edb .fx-t b');if(t)t.textContent=e.name||'Name'};
   const ml=card.querySelector('#eM');ml.style.scrollBehavior='auto';const on=ml.querySelector('.on');if(on)ml.scrollLeft=Math.max(0,on.offsetLeft-ml.offsetLeft-on.offsetWidth);ml.style.scrollBehavior='';
   card.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{ml.scrollLeft+= +b.dataset.sc*ml.clientWidth*0.6});
   card.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{e.ts=b.dataset.ts.split('/').map(Number);const sl=ml.scrollLeft;draw();card.querySelector('#eM').style.scrollBehavior='auto';card.querySelector('#eM').scrollLeft=sl});
   card.querySelectorAll('[data-d]').forEach(b=>hold(b,()=>{const k=b.dataset.k,d=+b.dataset.d;
    if(k==='bars')e.bars=Math.max(1,Math.min(64,e.bars+d));else if(k==='ab'){e.a=e.b=Math.max(30,Math.min(300,e.a+d))}else e[k]=Math.max(30,Math.min(300,e[k]+d));
-   card.querySelectorAll('[data-v]').forEach(v=>v.textContent=e[v.dataset.v]);const pv=card.querySelector('.fx-edb .fx-t');if(pv)pv.outerHTML=tileBlock(e)}));
+   card.querySelectorAll('[data-v]').forEach(v=>v.textContent=e[v.dataset.v]);const pv=card.querySelector('.fx-edb .fx-t');if(pv)pv.outerHTML=tile();cvDraw()}));
+  const cvDraw=()=>card.querySelectorAll('[data-crv]').forEach(b=>b.innerHTML=crvIcon(b.dataset.crv,e.b>e.a));
+  card.querySelectorAll('[data-crv]').forEach(b=>b.onclick=()=>{e.crv=b.dataset.crv;card.querySelectorAll('[data-crv]').forEach(x=>x.classList.toggle('on',x===b))});
+  card.querySelectorAll('b[data-v]').forEach(v=>v.onclick=()=>{const k=v.dataset.v,isB=k==='bars';
+   numPad(isB?'BARS':!two?'TEMPO':k==='a'?'START':'END',e[k],isB?1:30,isB?64:300,isB?'bars':'BPM',n=>{if(isB)e.bars=n;else if(!two)e.a=e.b=n;else e[k]=n;draw()})});
   const en=card.querySelector('#eEnd');if(en)en.onclick=()=>{two=true;e.b=Math.min(300,e.a+20);draw()};
   const ex=card.querySelector('#eX');if(ex)ex.onclick=()=>{two=false;e.b=e.a;draw()};
-  card.querySelector('#eS').onclick=()=>{e.name=(e.name||'').trim()||'Block';if(src){Object.assign(src,{name:e.name,ts:e.ts,a:e.a,b:e.b,bars:e.bars})}else{e.id=uid('b');e.created=Date.now();DB.blocks.push(e)}
+  card.querySelector('#eS').onclick=()=>{e.name=(e.name||'').trim()||'Block';if(src){Object.assign(src,{name:e.name,ts:e.ts,a:e.a,b:e.b,bars:e.bars,crv:e.crv||'lin'})}else{e.id=uid('b');e.created=Date.now();DB.blocks.push(e)}
    save();const a=after;pop.onClose=null;closePop(true);render();if(a)a()};
   const dl=card.querySelector('#eD');if(dl)dl.onclick=()=>{const card2=openPop(tileBlock(src,null,'hero')+`<button class="big yes" id="pY">Yes, delete</button>`);card2.querySelector('#pY').onclick=()=>{
    DB.blocks=DB.blocks.filter(x=>x!==src);DB.chains.forEach(c=>c.items=c.items.filter(it=>!(it.t==='ref'&&it.id===src.id)));save();render()}};};
@@ -341,10 +374,10 @@ function itemPop(c,i,el){const it=c.items[i];if(!it)return;const r=el.getBoundin
 function numOf(c,i){let n=0;for(let k=0;k<=i;k++)if(c.items[k].t!=='div')n++;return c.items[i].t==='div'?null:n}
 function markerName(c,i){const it=c.items[i];const lit=$(`#fxBGrid [data-i="${i}"]`);const r=lit&&lit.getBoundingClientRect(),rr=root.getBoundingClientRect();const lower=r&&(r.top-rr.top)>rr.height*0.5;
  const card=openPop(`<div class="fx-nm"><span>⚑</span><input id="mN" maxlength="30" value="${esc(it.name||'Marker')}"></div><button class="big fx-act" id="mS">Save</button>`,{pos:lower?'top':'bot',lit});
- const inp=card.querySelector('#mN');setTimeout(()=>{inp.focus();inp.select()},50);
+ const inp=card.querySelector('#mN');inp.focus();inp.select();
  const ok=()=>{it.name=inp.value.trim()||'Marker';save();render()};card.querySelector('#mS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()}}
 function chainName(id,isNew){const c=chn(id);const card=openPop(`<div class="fx-nm">${ICON.chains}<input id="cN" maxlength="30" value="${esc(c.name)}"></div><button class="big fx-act" id="cS">Save</button><button class="big fx-ch del" id="cD">Delete chain</button>`,{pos:'top'});
- const inp=card.querySelector('#cN');setTimeout(()=>{inp.focus();inp.select()},50);
+ const inp=card.querySelector('#cN');inp.focus();inp.select();
  const ok=()=>{c.name=inp.value.trim()||'Chain';save();render()};card.querySelector('#cS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};
  card.querySelector('#cD').onclick=()=>{const c2=openPop(cardChain(c,'','style="cursor:default"')+`<button class="big yes" id="pY">Yes, delete</button>`);c2.querySelector('#pY').onclick=()=>{
   if(DB.loaded===c.id)unloadChain();DB.chains=DB.chains.filter(x=>x!==c);DB.chains.forEach(x=>x.items=x.items.filter(it=>!(it.t==='chain'&&it.id===c.id)));DB.slots=DB.slots.map(s=>s===c.id?null:s);UI.chain=null;save();render()}}}
