@@ -1,15 +1,25 @@
 // Darby Band service worker: lets the site install as an app, work offline with the last copy, and receive alerts.
+// The cache name stays darby-v3: Rehearsal.html opens this same cache to save its own copy.
 const CACHE='darby-v3';
-self.addEventListener('install',e=>{self.skipWaiting()});
+// Saved the first time the app is opened with a signal, so the opening screen, Met Only, BUILD and the main app all open with no signal.
+const CORE=['/','/admin/','/Rehearsal.html','/fc-met.js','/pwa.js','/manifest.webmanifest','/admin/fc.webmanifest',
+  '/admin/fc-icon-180.png','/admin/fc-icon-192.png','/admin/fc-icon-512.png','/icon-192.png','/icon-512.png','/apple-touch-icon.png','/kaushan.woff2'];
+// one copy per file: the ?v= / ?t= on the end of an address does not make a second copy
+const key=u=>u.origin+u.pathname;
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil((async()=>{const c=await caches.open(CACHE);
+  // one missing file must not stop the rest from being saved
+  await Promise.all(CORE.map(async p=>{try{const res=await fetch(p,{cache:'no-cache',credentials:'same-origin'});if(res.ok&&!res.redirected)await c.put(location.origin+p,res)}catch(x){}}))})())});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE)await caches.delete(k);await self.clients.claim()})())});
-// Pages: always try the network first so people get the newest scores; fall back to the last saved copy when offline.
+// Every file from this site (pages, scripts, fonts, pictures, data): try the network first so people get the newest copy; fall back to the last saved copy when offline.
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.origin!==location.origin)return;
-  if(r.mode==='navigate'||u.pathname.endsWith('.html')||/\.(png|webmanifest)$/.test(u.pathname)||u.pathname.startsWith('/photos/')){
-    const html=r.mode==='navigate'||u.pathname.endsWith('.html');
-    e.respondWith((async()=>{try{const res=await (html?fetch(r.url,{cache:'no-cache',credentials:'same-origin'}):fetch(r));if(res.redirected&&html)return Response.redirect(res.url,302);if(res&&res.ok){const c=await caches.open(CACHE);c.put(html?u.origin+u.pathname:r,res.clone())}return res}
-      catch(x){if(u.searchParams.has('fcc'))throw x;const hit=await caches.match(html?u.origin+u.pathname:r,{ignoreSearch:html});if(hit)return hit;throw x}})());
-  }
+  if(r.headers.has('range'))return;                       // audio/video seeking: leave it to the browser
+  if(u.pathname==='/sw.js')return;
+  const html=r.mode==='navigate'||u.pathname.endsWith('.html');
+  e.respondWith((async()=>{try{const res=await (html?fetch(r.url,{cache:'no-cache',credentials:'same-origin'}):fetch(r));if(res.redirected&&html)return Response.redirect(res.url,302);
+      if(res&&res.status===200&&res.type==='basic'){const c=await caches.open(CACHE);c.put(key(u),res.clone()).catch(()=>{})}return res}
+    catch(x){if(u.searchParams.has('fcc'))throw x;               // the "is there a newer version?" check must fail when offline
+      const hit=await caches.match(key(u),{ignoreSearch:true})||(u.pathname.endsWith('/')?await caches.match(u.origin+u.pathname+'index.html'):null);if(hit)return hit;throw x}})());
 });
 self.addEventListener('push',e=>{
   let d={};try{d=e.data?e.data.json():{}}catch(x){d={body:e.data&&e.data.text()}}
