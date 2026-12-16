@@ -4697,7 +4697,7 @@ const _c2Bars5=c2Bars; c2Bars=function(){ _c2Bars5(); const bt=$('c2Beats'); if(
   if(typeof metOnly==='function'&&metOnly()&&fPage==='tempo'&&FC.mode==='field') bt.hidden=false;
   if(FC.mode==='field') $('c2TopBar').hidden=true; metDrawer(); };
 (function beatTick(){ requestAnimationFrame(beatTick); if(!(typeof metOnly==='function'&&metOnly()&&fPage==='tempo')) return;
-  const n=freeTs()[0]; let col=-1; if(testing&&ac){ const now=vNow(); let cur=null; for(const x of tLog) if(x.t<=now) cur=x; if(cur&&cur.col>=0) col=cur.col%n; } c2BeatUI(n,col); })();
+  const n=metTs()[0]; let col=-1; if(testing&&ac){ const now=vNow(); let cur=null; for(const x of tLog) if(x.t<=now) cur=x; if(cur&&cur.col>=0) col=cur.col%n; } c2BeatUI(n,col); })();
 const _fcUI5=fcUI; fcUI=function(){ _fcUI5(); metDrawer(); };
 setTimeout(()=>{ fcUI(); },0);  // v33: a loaded chain stays loaded behind the wheel
 
@@ -5000,6 +5000,39 @@ setTimeout(()=>{ if(FC.mode==='field'){ FC.side='met'; if(freeOn&&fPage==='chain
   b.innerHTML=CHAINI+'<span>✕</span>'; b.onclick=()=>{ if(testing){ if(C2.on) c2Stop(); else testStop(); } if(playing) stop(); metUnload(); }; fr.appendChild(b); })();
 const _mcUI34=mcUI; mcUI=function(){ _mcUI34(); const b=$('ulX'), sw=$('mcSw'); if(b&&sw) b.hidden=sw.hidden; };
 setTimeout(()=>mcUI(),0);
+
+
+/* ================= v67: the Met side keeps a playing chain going ================= */
+// The meter the screen should show: the playing block's while a chain runs, otherwise the wheel's own.
+function metTs(){ try{ if(C2.on){ const s=C2.segs&&C2.segs[Math.max(0,C2.cur)]; if(s&&s.ts) return [s.ts[0],s.ts[1]]; } }catch(e){} return freeTs(); }
+// Flipping the switch while a chain plays only changes the view; the chain keeps running (same engine, nothing restarts).
+const _mcGo67=mcGo; mcGo=function(v){ if(!(C2.on&&testing)||RUN.id) return _mcGo67(v);
+  if(v==='met'){ FC.side='met'; FC.drawer=false; fPage='tempo'; fMix=false; freePages(); }
+  else { FC.side='chain'; fPage='chain'; fMix=false; C2UI.sub='run'; c2Save(); freePages(); c2Render(); }
+  metDrawer(); fGoUI(); mcUI(); setGridUI(); };
+// The wheel's meter buttons can't change the meter in the middle of a chain
+const _setFreeTs67=setFreeTs; setFreeTs=function(n,d){ if(C2.on) return; return _setFreeTs67(n,d); };
+(function(){ const fr=$('free'); if(!fr) return; const d=document.createElement('div'); d.id='mcLine'; d.hidden=true; fr.appendChild(d); })();
+let mcLineKey='';
+(function mcLineTick(){ requestAnimationFrame(mcLineTick); const d=$('mcLine'), sw=$('mcSw'), tr=$('fTs'); if(!d) return;
+  const on=!!(C2.on&&sw&&!sw.hidden&&fPage==='tempo'&&!RUN.id);
+  // chain line under the switch: chain name · block · bar (the run view's own words)
+  let html=''; if(on){ const c=C2.chain!=null?CHS.list[C2.chain]:c2Cur(); const parts=(($('c2RunWhat')||{}).textContent||'').split(' · ').filter(x=>x&&!/^\d+ bpm$/.test(x)&&!/^\d+\/\d+$/.test(x)); html=CHAINI+' <b>'+c2Esc(c?c.name:'')+'</b>'+(parts.length?' · '+c2Esc(parts.join(' · ')):''); }
+  if(html!==mcLineKey){ const was=!d.hidden; mcLineKey=html; d.hidden=!on; d.innerHTML=html; document.body.classList.toggle('mcline',on); if(was!==on) try{ freeLayout(); }catch(e){} }
+  // meter buttons: follow the playing block and lock while the chain runs
+  if(!tr) return; const lock=!!C2.on; tr.classList.toggle('lock',lock); if(!lock) return;
+  const [n,dd]=metTs(), want=n+'/'+dd; let selEl=null; tr.querySelectorAll('button:not(.tap)').forEach(b=>{ const on2=b.textContent.trim()===want; if(b.classList.contains('sel')!==on2) b.classList.toggle('sel',on2); if(on2) selEl=b; });
+  if(selEl&&tr.dataset.lk!==want){ tr.dataset.lk=want; try{ tr.scrollLeft=Math.max(0,selEl.offsetLeft-(tr.clientWidth-selEl.offsetWidth)/2); }catch(e){} } })();
+// when the chain stops, the wheel's own meter comes back
+const _c2Stop67=c2Stop; c2Stop=function(k){ _c2Stop67(k); const tr=$('fTs'); if(tr){ tr.classList.remove('lock'); delete tr.dataset.lk; } try{ freeUI(); }catch(e){} };
+(function(){ const st=document.createElement('style'); st.textContent=`
+#mcLine{position:absolute;left:8px;right:8px;top:40px;z-index:6;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 12px/16px system-ui;color:#253d56;letter-spacing:.02em;pointer-events:none}
+#mcLine[hidden]{display:none!important}
+html body.mcline #fpTempo:not(#zz#yy#xx#ww){padding-top:52px!important}
+#mcLine b{font-weight:800}
+#mcLine svg.chi{width:16px;height:16px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2.4}
+html body #fTs.lock>button:not(.tap):not(#zz#yy#xx#ww){pointer-events:none!important}
+html body #fTs.lock>button:not(.tap):not(.sel):not(#zz#yy#xx#ww){opacity:.45!important}`; document.head.appendChild(st); })();
 
 
 /* ================= v36: BUILD tabs Blocks | Chains | Sounds, icons on the main buttons ================= */
@@ -5761,7 +5794,7 @@ const _fGoUI59=fGoUI; fGoUI=function(){ _fGoUI59(); const b=$('fGo2'); if(!b||te
   r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ TAPSET=b.dataset.v; try{ localStorage.setItem('rm_tapset',TAPSET); }catch(e){} if(TAPSET==='play') CUE=-1; ui(); cueMark(); try{ fGoUI(); }catch(e){} }); ui(); })();
 try{ setGridUI(); }catch(e){}
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=66;
+const APP_V=67;
 try{ $('spVer').textContent='VERSION '+APP_V; }catch(e){}
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
