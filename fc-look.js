@@ -45,7 +45,7 @@ body.metonly,#moBuild{background:var(--k-bg) 0 0/100% 100% no-repeat,linear-grad
 body.metonly::after{${STRIPE('var(--k-main)','var(--k-second)')}}
 .fxm{--main:var(--k-main);--text:#1c2733;--muted:#5d6773}
 #fieldWrap,#fieldWrap *,.fxm,.fxm *,#moSet,#moSet *,#moSheet,#moSheet *,#rmPop,#rmPop *{${TEXT}}
-#fieldWrap button,#fieldWrap button span,.fxm button,.fxm button span,.fxm .fx-ttl,#fieldWrap #dVal,#fieldWrap #c2Beats>i,.fx-cc b,.fx-t span,.fx-t b,.fx-mk,.fx-gl,#fieldWrap #metTitle,#fieldWrap #moTtl,#fieldWrap .nm,#fieldWrap #ulTc,#fieldWrap .c2sq b,#fieldWrap .c2div span{${HEAD}}
+#fieldWrap button,#fieldWrap button span,.fxm button,.fxm button span,.fxm .fx-ttl,#fieldWrap #dVal,#fieldWrap #c2Beats>i,.fx-cc b,.fx-t span,.fx-t b,.fx-mk,.fx-gl,#fieldWrap #metTitle,#fieldWrap #moTtl,#fieldWrap .nm,#fieldWrap #ulTc i,#fieldWrap #ulTc b,#fieldWrap .c2sq b,#fieldWrap .c2div span{${HEAD}}
 
 /* top bar, shared by RUN and BUILD */
 #topBar button,.fx-top button,.fx-tabs button,.fx-sortb,.fbpmrow button,#nudgeBar button,.tswrap button,#lpB,#ulX{${box('ch')}color:var(--k-main)!important;padding-bottom:3px!important}
