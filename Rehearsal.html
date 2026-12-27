@@ -2100,6 +2100,7 @@ html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-siz
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
+<script src="/fc-look.js?v=68"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -5794,7 +5795,7 @@ const _fGoUI59=fGoUI; fGoUI=function(){ _fGoUI59(); const b=$('fGo2'); if(!b||te
   r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ TAPSET=b.dataset.v; try{ localStorage.setItem('rm_tapset',TAPSET); }catch(e){} if(TAPSET==='play') CUE=-1; ui(); cueMark(); try{ fGoUI(); }catch(e){} }); ui(); })();
 try{ setGridUI(); }catch(e){}
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=67;
+const APP_V=68;
 try{ $('spVer').textContent='VERSION '+APP_V; }catch(e){}
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
@@ -5976,8 +5977,9 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   const moSV=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
   function moTheme(id){ const t=MO_THEMES.find(x=>x[0]===id)||MO_THEMES[0]; const S=shades(t[3]), r=document.body.style;
     r.setProperty('--mo-main',t[2]); r.setProperty('--mo-sec',t[3]); r.setProperty('--mo-t1',S.t1); r.setProperty('--mo-t2',S.t2);
+    if(window.FCLook) FCLook.theme(t[2],t[3],S.t1);
     const tc=document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content',t[2]); }
-  moTheme(moLS('fc_mo_theme','blue'));
+  moTheme(moLS('fc_mo_theme','blue')); if(window.FCLook) FCLook.met();
   const thc=document.createElement('style'); thc.textContent=`
    html body.metonly #wheel.wheel:not(#q1#q2#q3#q4#q5#q6#q7){background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--mo-sec) 55%,#fff),var(--mo-sec) 72%)!important}
    html body.metonly #wheel .wc:not(#q1#q2#q3#q4#q5#q6#q7){background:var(--mo-main)!important}
