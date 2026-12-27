@@ -21,7 +21,7 @@ function theme(main,sec,panel){ const W='#ffffff', soft=mix(main,W,.68), line=mi
     panel:shape(panel,line,'',9),field:shape(panel,line,''),box:shape(W,line,pale,8),card:shape(W,main,soft,9),mark:shape('#e8eef5',line,'',6),off:shape(W,line,''),
     go:shape('#2e8b57','#1c5e39','#1c5e39'),stop:shape('#b3261e','#7c1f18','#7c1f18'),tap:shape('#0f8a8a','#0a5c5c','#0a5c5c'),armed:shape('#0b6b6d','#9be3e4','#0a4a4c',7,3),del:shape(W,'#b3261e','#e3b7b3'),
     loopon:shape('#2e8b57','#1c5e39','#1c5e39'),
-    actl:shape(main,main,soft,7,1.5,'','tl bl'),actr:shape(main,main,soft,7,1.5,'','tr br'),sheet:shape(panel,line,'',9,1.5,'','tl tr'),slot:shape(panel,main,'',7,1.5,'5 4')};
+    actl:shape(main,main,soft,7,1.5,'','tl bl'),actr:shape(main,main,soft,7,1.5,'','tr br'),actm:shape(main,main,soft,7,1.5,'','none'),sheet:shape(panel,line,'',9,1.5,'','tl tr'),slot:shape(panel,main,'',7,1.5,'5 4')};
   for(const k in TILE){ const [f,l]=TILE[k]; v['t-'+k]=shape(f,l||(k==='chain'||k==='mark'?main:line),soft,7,1.5,k==='fol'?'4 3':'');
     v['on-'+k]=shape(f,sec,mix(sec,'#000000',.35),7,3); v['cue-'+k]=shape(f,'#e8a317','#a8730a',7,3); v['rm-'+k]=shape(f,'#2e8b57','#1c5e39',7,3); }
   v.bg=lines(mix(sec,W,.78));
@@ -505,7 +505,7 @@ body.met.freem #hud,body.met.freem #infoRow{display:none!important}
 #metDrPan :is(button,.r).cur,#metDrPan button[class*="on"]{${box('act')}color:#fff!important}
 #metDrPan button.shc.full{${box('act')}color:#fff!important}
 /* a run on the Met: three-way switch, A-B, measure numbers, set tiles */
-#mcSw>button.sel:not(:first-child):not(:last-child){background:var(--k-main)!important;margin:-1px 0!important;padding-bottom:3px!important;height:auto!important}
+#mcSw>button.sel:not(:first-child):not(:last-child){${box('actm')}margin:-1px 0!important;padding-bottom:3px!important;height:auto!important}
 #mAB{${box('chs')}${HEAD}color:var(--k-main)!important;font-size:14px!important}
 #mAB.on,#mAB.pick{${box('acts')}color:#fff!important}
 #mAB *{${HEAD}}
