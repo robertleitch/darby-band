@@ -267,7 +267,7 @@ V.p_welcome=()=>{
  </div>
  <div class="wsign">Already set up on another device? <button data-go="p_signin">Sign in</button></div>
  </div>`,{hdr:false,foot:false})};
-V.p_metro=()=>{setTimeout(()=>location.href='../Rehearsal.html?metonly=1',0);return `<div class="phone"><div class="pbody"></div></div>`};
+V.p_metro=()=>{setTimeout(()=>location.href='../Rehearsal.html?metonly=1',0);return V.p_welcome()};   // the opening screen stays up until the loading screen takes over
 V.p_join=()=>phone(`<h2 class="t">Join your band</h2><div class="lab">JOIN CODE</div><input class="field" placeholder="ABC-123"><div class="muted" style="margin-top:8px">Students and staff get this code from their director. Codes are made when the director publishes.</div>
  <button class="btn" onclick="toast('Join codes come later, at Publish')">JOIN</button><div style="flex:1"></div><button class="btn out" data-go="p_welcome" style="margin-bottom:6px">BACK</button>`);
 V.p_signin=()=>phone(`<h2 class="t">Create your director account.</h2>
@@ -374,7 +374,7 @@ V.c_publish=()=>desk('after',`<h2 class="t">Publish</h2><div class="card"><b>Com
 function fit(){const d=document.querySelector('.desk');if(d&&TEST){d.style.zoom=Math.min(1,(innerWidth-24)/1360)}}
 addEventListener('resize',()=>{fit()});
 /* ---------- Metronome Only: the main app (Rehearsal.html?metonly=1) with paid parts off ---------- */
-function render(){jump.value=S.screen;document.querySelector('meta[name=theme-color]').content=S.screen==='p_welcome'?'#101e2e':'#f4f5f2';$('#stage').innerHTML=(V[S.screen]||V.p_welcome)();bind();fit();
+function render(){jump.value=S.screen;document.querySelector('meta[name=theme-color]').content=S.screen==='p_welcome'||S.screen==='p_metro'?'#101e2e':'#f4f5f2';$('#stage').innerHTML=(V[S.screen]||V.p_welcome)();bind();fit();
  const gs=$('#gstat');gs.textContent=gReady()?(token?'Google: connected':(G.fromApp?'Google: using the app\'s keys':'Google: ready (sign in on first use)')):'Google: demo mode';gs.className=gReady()?'on':''}
 function bind(){
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
