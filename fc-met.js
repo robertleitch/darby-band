@@ -16,6 +16,16 @@ const ICON={
  sounds:'<svg viewBox="0 0 24 24" class="fx-ic"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
  sort:'<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l7 7.5H5z M12 21l-7-7.5h14z" fill="#1c2733"/></svg>',
  up:'<svg viewBox="0 0 10 7" width="11" height="8"><path d="M1 6 L5 2 L9 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>'};
+/* icons on the popup buttons (Edit, Duplicate, Share, Delete ...): 22px, left of the label */
+const BI=(sv=>({
+ edit:sv('<path d="M3.5 20.5l1.1-4.4L16.3 4.4a2.1 2.1 0 0 1 3 0l.3.3a2.1 2.1 0 0 1 0 3L7.9 19.4z"/><path d="M14.3 6.4l3.3 3.3"/>'),
+ dup:sv('<rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5v-3a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/>'),
+ share:sv('<path d="M12 15V3M7.5 7L12 2.8 16.5 7"/><path d="M8 11H5.5v10h13V11H16"/>'),
+ del:sv('<path d="M4 6.5h16M9 6.5V3.5h6v3M6 6.5l1 14h10l1-14M10 10.5v6M14 10.5v6"/>'),
+ plus:sv('<path d="M12 5v14M5 12h14"/>'),
+ link:sv('<path d="M10 14a4 4 0 0 0 5.7 0l3.6-3.6a4 4 0 0 0-5.7-5.7L12 6.3"/><path d="M14 10a4 4 0 0 0-5.7 0l-3.6 3.6a4 4 0 0 0 5.7 5.7L12 17.7"/>'),
+ qr:sv('<path d="M3.5 3.5h6.5v6.5H3.5zM14 3.5h6.5v6.5H14zM3.5 14h6.5v6.5H3.5zM14 14h2.5v2.5H14zM20.5 14v2.5M17.5 20.5h3v-1M14 20.5v-.5"/>'),
+ paste:sv('<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5a3 3 0 0 1 6 0V7H9zM9 12h6M9 16h4"/>')}))(v=>`<svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${v}</svg>`);
 const PRE={
  loop:{n:'Loop',sym:'∞',c:'#0f8a8a',bg:'#e3f4f4',sub:'until tap'},
  stop:{n:'Stop',sym:'■',c:'#b3261e',bg:'#fbe9e7',sub:'then count-off'},
@@ -181,6 +191,9 @@ const CSS=`
 .fx-ov.top{align-items:flex-start;padding-top:calc(14px + var(--sat,0px))}.fx-ov.bot{align-items:flex-end;padding-bottom:40px}
 .fx-card{position:relative;z-index:70;background:#fff;border-radius:12px;padding:20px;width:100%;max-width:360px;box-shadow:0 12px 32px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:10px;max-height:100%}
 .fx-card.wide{max-width:none;padding:14px}
+.fx-card .big .bi{width:22px;height:22px;vertical-align:-3px;margin-right:6px}
+.fx-from{text-align:center;line-height:1.15!important;white-space:normal!important;margin:0 0 4px;overflow-wrap:anywhere}
+.fx-qr{background:#fff;padding:12px 0 4px}.fx-qr svg{display:block;width:100%;height:auto}
 .fx-card .big{height:56px!important;width:100%;font-size:18px!important;letter-spacing:.5px!important;font-weight:800!important}
 .fx-card .del{background:#fff;color:var(--red);border:1px solid var(--red)}
 .fx-card .yes{background:var(--red);color:#fff;border:1px solid var(--red)}
@@ -295,7 +308,7 @@ function bindBuild(){
  $$('[data-sort]').forEach(b=>b.onclick=()=>sortPop(b.dataset.sort));
  if($('#fxNewB'))$('#fxNewB').onclick=()=>blockEditor(null);
  $$('[data-b]').forEach(el=>el.onclick=()=>blockPop(el.dataset.b));
- if($('#fxNewC'))$('#fxNewC').onclick=()=>{const c={id:uid('c'),name:'New chain',created:Date.now(),items:[],v2:1};DB.chains.push(c);save();UI.chain=c.id;render();chainName(c.id,true)};
+ if($('#fxNewC'))$('#fxNewC').onclick=()=>opts.share?newChainPop():newChain();
  $$('[data-c]').forEach(el=>el.onclick=()=>chainPop(el.dataset.c));
  if($('#fxBGrid'))bindBuilder();}
 
@@ -310,18 +323,57 @@ function sortPop(w){const cur=w==='B'?DB.sortB:DB.sortC;const card=openPop([['na
 function askDelete(hero,yes,label){openPop(hero+`<button class="big yes" id="pY">${label||'Yes, delete'}</button>`).querySelector('#pY').onclick=yes}
 /* Take it out of the list itself: with opts.store the lists belong to the main app, and a new list would never be saved. */
 function drop(list,x){const i=list.indexOf(x);if(i>=0)list.splice(i,1)}
-function blockPop(id){const b=blk(id);if(!b)return;const card=openPop(tileBlock(b,null,'hero')+`<button class="big fx-act" id="pE">Edit</button><button class="big fx-ch" id="pD">Duplicate</button><button class="big fx-ch del" id="pX">Delete</button>`);
+function blockPop(id){const b=blk(id);if(!b)return;const card=openPop(tileBlock(b,null,'hero')+`<button class="big fx-act" id="pE">${BI.edit}Edit</button><button class="big fx-ch" id="pD">${BI.dup}Duplicate</button><button class="big fx-ch del" id="pX">${BI.del}Delete</button>`);
  card.querySelector('#pX').onclick=()=>askDelete(tileBlock(b,null,'hero'),()=>{
   drop(DB.blocks,b);DB.chains.forEach(c=>c.items=c.items.filter(it=>!(it.t==='ref'&&it.id===b.id)));save();render()});
  card.querySelector('#pE').onclick=()=>blockEditor(id);
  card.querySelector('#pD').onclick=()=>{const n=dupBlock(b);save();render();toast(`Made “${n.name}”`)}}
 function dupBlock(b){const n=JSON.parse(JSON.stringify(b));n.id=uid('b');n.created=Date.now();n.name=copyName(b.name,DB.blocks.map(x=>x.name));DB.blocks.push(n);return n}
 function copyName(n,all){let k=2,base=n.replace(/ \d+$/,'');let m=`${base} ${k}`;while(all.includes(m))m=`${base} ${++k}`;return m}
-function chainPop(id){const c=chn(id);if(!c)return;const card=openPop(cardChain(c,'','style="cursor:default"')+`<button class="big fx-act" id="pE">Edit</button><button class="big fx-ch" id="pD">Duplicate</button><button class="big fx-ch del" id="pX">Delete</button>`);
+function chainPop(id){const c=chn(id);if(!c)return;const card=openPop(cardChain(c,'','style="cursor:default"')+`<button class="big fx-act" id="pE">${BI.edit}Edit</button><button class="big fx-ch" id="pD">${BI.dup}Duplicate</button>${opts.share?`<button class="big fx-ch" id="pS">${BI.share}Share</button>`:''}<button class="big fx-ch del" id="pX">${BI.del}Delete</button>`);
+ if(opts.share)card.querySelector('#pS').onclick=()=>shareChain(c);
  card.querySelector('#pX').onclick=()=>askDelete(cardChain(c,'','style="cursor:default"'),()=>{
   if(DB.loaded===c.id)unloadChain();if(opts.store&&opts.store.dropChain)opts.store.dropChain(DB.chains.indexOf(c));drop(DB.chains,c);DB.chains.forEach(x=>x.items=x.items.filter(it=>!(it.t==='chain'&&it.id===c.id)));DB.slots=DB.slots.map(s=>s===c.id?null:s);UI.chain=null;save();render()});
  card.querySelector('#pE').onclick=()=>{UI.chain=id;render()};
  card.querySelector('#pD').onclick=()=>{const n=JSON.parse(JSON.stringify(c));n.id=uid('c');n.created=Date.now();n.name=copyName(c.name,DB.chains.map(x=>x.name));DB.chains.push(n);save();render();toast(`Made “${n.name}”`)}}
+
+function newChain(){const c={id:uid('c'),name:'New chain',created:Date.now(),items:[],v2:1};DB.chains.push(c);save();UI.chain=c.id;render();chainName(c.id,true)}
+
+/* --- sharing (free version, opts.share): the whole chain rides inside the link or the QR code, nothing is stored online.
+   The packing, checking and adding is FCPack in Rehearsal.html, the same format the phone saves in. --- */
+const NAMEK='fc_name';
+function shareChain(c){if(!flat(c.items).some(x=>x.it.t!=='div')){closePop();toast('Add a block first');return}
+ let me='';try{me=localStorage.getItem(NAMEK)||''}catch(e){}if(me){shareHow(c,me);return}
+ const card=openPop(`<div class="fx-name"><span class="fx-lab">YOUR NAME</span><input id="sN" maxlength="30" autocomplete="name"></div><button class="big fx-act" id="sS">${BI.share}Share</button>`,{pos:'top'});
+ const inp=card.querySelector('#sN');inp.focus();
+ const ok=()=>{const n=inp.value.trim();if(!n){inp.focus();return}try{localStorage.setItem(NAMEK,n)}catch(e){}shareHow(c,n)};
+ card.querySelector('#sS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()}}
+async function shareHow(c,me){let link='';try{link=FCPack.link(await FCPack.shareOut(c,DB.blocks,DB.chains,me))}catch(e){console.warn(e);closePop();toast('This chain can’t be shared');return}
+ const hero=cardChain(c,'','style="cursor:default"');
+ const card=openPop(hero+`<button class="big fx-act" id="sL">${BI.link}Send link</button><button class="big fx-ch" id="sQ">${BI.qr}QR code</button>`);
+ card.querySelector('#sL').onclick=()=>sendLink(c,link);
+ card.querySelector('#sQ').onclick=async()=>{let q='';try{q=await qrSvg(link)}catch(e){console.warn(e);toast('Too big for a QR code. Use Send link.');return}openPop(hero+`<div class="fx-qr">${q}</div>`)}}
+/* phones: a text message with the link in it. Anything else: copy the link. */
+function sendLink(c,link){const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+ if(ios||/Android/.test(ua)){closePop();location.href=`sms:${ios?'&':'?'}body=${encodeURIComponent(`${c.name} (Field Commander chain): ${link}`)}`;return}
+ const show=()=>{const i=openPop(`<div class="fx-name"><span class="fx-lab">LINK</span><input readonly value="${esc(link)}"></div>`).querySelector('input');i.focus();i.select()};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(()=>{closePop();toast('Link copied')},show);else show()}
+let qrLib=null;
+function qrSvg(text){if(!qrLib)qrLib=new Promise((ok,no)=>{const s=document.createElement('script');s.src='/fc-qr.js';s.onload=ok;s.onerror=()=>{qrLib=null;no(new Error('no qr'))};document.head.appendChild(s)});
+ return qrLib.then(()=>{const q=qrcode(0,'L');q.addData(text);q.make();const n=q.getModuleCount();let d='';
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x)){let w=1;while(x+w<n&&q.isDark(y,x+w))w++;d+=`M${x} ${y}h${w}v1h-${w}z`;x+=w}
+  return `<svg viewBox="-2 -2 ${n+4} ${n+4}" shape-rendering="crispEdges" role="img" aria-label="QR code"><path fill="#000" d="${d}"/></svg>`})}
+function newChainPop(){const card=openPop(`<button class="big fx-act" id="nC">${BI.plus}New chain</button><button class="big fx-ch" id="nP">${BI.paste}Paste a shared chain</button>`);
+ card.querySelector('#nC').onclick=newChain;
+ card.querySelector('#nP').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}const k=FCPack.code(t);if(k)incoming(k);else pasteBox()}}
+/* the phone wouldn't hand over the copied link, or it wasn't one: paste it by hand */
+function pasteBox(){const card=openPop(`<div class="fx-name"><span class="fx-lab">LINK</span><input id="nL" placeholder="Paste it here" autocomplete="off"></div>`,{pos:'top'}),inp=card.querySelector('#nL');inp.focus();
+ inp.oninput=()=>{const k=FCPack.code(inp.value);if(k)incoming(k);else if(inp.value.trim().length>12)toast('That isn’t a shared chain')}}
+async function incoming(k){let d;try{d=await FCPack.shareIn(k)}catch(e){console.warn(e);closePop();toast('That link didn’t work. Ask for a new one.');return}
+ const B=DB.blocks,L=DB.chains;let hero='';try{DB.blocks=d.blocks;DB.chains=d.chains;hero=cardChain(d.chain,'','style="cursor:default"')}finally{DB.blocks=B;DB.chains=L}
+ DB.tab='chains';UI.chain=null;render();
+ openPop(`<div class="fx-ttl fx-from">${esc(d.from||'Someone')}<br>shared a chain</div>`+hero+`<button class="big fx-act" id="gA">${BI.plus}Add to my chains</button>`).querySelector('#gA').onclick=()=>{
+  const m=FCPack.merge(d,DB.blocks,DB.chains);if(m.added)save();render();toast(m.added?`Added “${m.chain.name}”`:'You already have this chain')}}
 
 /* --- block editor --- */
 const CRVK=['lin','early','late','s'];
@@ -373,7 +425,7 @@ function bindBuilder(){const c=chn(UI.chain),grid=$('#fxBGrid');
  grid.querySelectorAll('[data-i]').forEach(el=>{el.onclick=()=>{if(drag.moved)return;itemPop(c,+el.dataset.i,el)};dragHook(el,c)})}
 function itemPop(c,i,el){const it=c.items[i];if(!it)return;const r=el.getBoundingClientRect(),rr=root.getBoundingClientRect();const lower=(r.top+r.height/2-rr.top)>rr.height*0.5;
  const canEdit=it.t==='ref'||it.t==='div'||it.t==='chain';
- const card=openPop(`<button class="big fx-ch" id="pI">Insert after</button>${canEdit?'<button class="big fx-act" id="pE">Edit</button>':''}<button class="big fx-ch" id="pD">Duplicate</button><button class="big fx-ch del" id="pR">Remove</button>`,{pos:lower?'top':'bot',lit:el,style:'padding:10px 20px 20px'});
+ const card=openPop(`<button class="big fx-ch" id="pI">${BI.plus}Insert after</button>${canEdit?`<button class="big fx-act" id="pE">${BI.edit}Edit</button>`:''}<button class="big fx-ch" id="pD">${BI.dup}Duplicate</button><button class="big fx-ch del" id="pR">${BI.del}Remove</button>`,{pos:lower?'top':'bot',lit:el,style:'padding:10px 20px 20px'});
  card.querySelector('#pI').onclick=()=>addPop(c,i);
  if(canEdit)card.querySelector('#pE').onclick=()=>{if(it.t==='ref')blockEditor(it.id);else if(it.t==='div')markerName(c,i);else{UI.chain=it.id;render()}};
  card.querySelector('#pD').onclick=()=>{c.items.splice(i+1,0,JSON.parse(JSON.stringify(it)));save();render()};
@@ -560,5 +612,5 @@ function mount(el,o){opts=o||{};if(!cssDone){const s=document.createElement('sty
  if(opts.store)loadStore();else load();root=el;root.classList.add('fxm');UI.chain=null;if(!opts.store&&DB.loaded&&chn(DB.loaded))resetChain();else{DB.loaded=null;C=null}render()}
 function resize(){if(root&&$('#fxDial')){dialSize();dial()}}
 addEventListener('resize',resize);
-window.FCMet={mount,stop:()=>{stop()},resize,_db:()=>DB,_reset:()=>{localStorage.removeItem(KEY)},_queued:()=>queued.map(q=>q.at)};
+window.FCMet={mount,incoming,stop:()=>{stop()},resize,_db:()=>DB,_reset:()=>{localStorage.removeItem(KEY)},_queued:()=>queued.map(q=>q.at)};
 })();

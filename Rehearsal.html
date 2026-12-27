@@ -4193,15 +4193,104 @@ const _fGoUI1=fGoUI; fGoUI=function(){ _fGoUI1(); const b=$('fGo2'); if(!b) retu
 
 /* ================= Blocks + Chains (Run · Build · Blocks · Quick) ================= */
 const C2TS=[[2,4],[3,4],[4,4],[5,4],[6,8],[7,8],[9,8],[12,8]];
-const LIB={blocks:[]};
-try{ const s=JSON.parse(localStorage.getItem('rm_blocks')||'null'); if(s&&Array.isArray(s.blocks)) LIB.blocks=s.blocks; }catch(e){}
+/* ================= Small saves + sharing (v73) =================
+   Blocks and chains are packed like MIDI: only the numbers and names, no JSON.
+   FCPack.lib    <-> everything on this phone (localStorage "rm_lib")
+   FCPack.share  <-> one chain with every chain and block inside it (the link and the QR code)
+   Format 1. Whole numbers are varints. block: flags, tempo, [end tempo], bars, name, [made]. chain: name, [made], count, items (value*8 + kind).
+   Anything the format can't hold exactly is saved as JSON instead, so nothing is ever lost. */
+const FCPack=(()=>{
+  const TS=['2/4','3/4','4/4','5/4','6/8','7/8','9/8','12/8'], CV=['lin','early','late','s'], CG=['smooth','bar','two'], MAGIC='P1';
+  const te=new TextEncoder(), td=new TextDecoder();
+  const b64=u=>{ let s=''; for(let i=0;i<u.length;i+=8192) s+=String.fromCharCode.apply(null,u.subarray(i,i+8192)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
+  const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  const sec=t=>Math.floor((t||0)/1000);
+  const whole=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<=hi;
+  const only=(o,keys)=>Object.keys(o).every(k=>o[k]===undefined||keys.includes(k));
+  const bad=m=>{ throw new Error('pack: '+m); };
+  // ---- writing ----
+  function pack(blocks,chains,made){ const o=[], bi=new Map(blocks.map((b,i)=>[b.id,i])), ci=new Map(chains.map((c,i)=>[c.id,i]));
+    const v=n=>{ if(!whole(n,0,Number.MAX_SAFE_INTEGER)) bad('number'); while(n>127){ o.push(n%128|128); n=Math.floor(n/128); } o.push(n); };
+    const s=t=>{ if(typeof t!=='string') bad('text'); const b=te.encode(t); v(b.length); b.forEach(x=>o.push(x)); };
+    const all=blocks.concat(chains).map(x=>sec(x.created)).filter(Boolean), t0=made&&all.length?all.reduce((a,b)=>Math.min(a,b)):0, when=x=>{ if(made) v(sec(x.created)?sec(x.created)-t0+1:0); };
+    if(made) v(t0); v(blocks.length); v(chains.length);
+    blocks.forEach(b=>{ if(!only(b,['id','name','ts','a','b','bars','chg','crv','created'])) bad('block key');
+      const m=TS.indexOf((b.ts||[]).join('/')), c=CV.indexOf(b.crv||'lin'), g=CG.indexOf(b.chg||'smooth'); if(m<0||c<0||g<0) bad('block kind');
+      const ramp=b.a!==b.b, dec=!(Number.isInteger(b.a)&&Number.isInteger(b.b)), k=dec?10:1, n=x=>{ const y=Math.round(x*k); if(y/k!==x) bad('tempo'); v(y); };
+      v(m|c<<3|(ramp?32:0)|(dec?64:0)|g<<7); n(b.a); if(ramp) n(b.b); v(b.bars); s(b.name); when(b); });
+    chains.forEach(c=>{ if(!only(c,['id','name','items','v2','created'])) bad('chain key'); s(c.name); when(c); v(c.items.length);
+      c.items.forEach(it=>{ const t=it.t, one=(keys)=>{ if(!only(it,['t'].concat(keys))) bad('item key'); };
+        if(t==='ref'){ one(['id']); if(!bi.has(it.id)) bad('lost block'); v(bi.get(it.id)*8); }
+        else if(t==='chain'){ one(['id']); if(!ci.has(it.id)) bad('lost chain'); v(ci.get(it.id)*8+1); }
+        else if(t==='loop'){ one([]); v(2); }
+        else if(t==='stop'){ one(['n']); v((it.n==null?4:it.n)*8+3); }
+        else if(t==='hold'){ one(['n','sec']); const q=Math.round((it.sec||0)*100); if(q/100!==(it.sec||0)) bad('hold'); v((it.n||0)*8+4); v(q); }
+        else if(t==='div'){ one(['name']); v(5); s(it.name||''); }
+        else if(t==='follow'){ one(['bars']); v((it.bars||1)*8+6); }
+        else bad('item '+t); }); });
+    return o; }
+  // ---- reading ---- (tag = what the new ids start with)
+  function unpack(o,p,made,tag){ const byte=()=>{ if(p>=o.length) bad('cut short'); return o[p++]; };
+    const v=()=>{ let r=0,k=1,b,n=0; do{ b=byte(); if(++n>8) bad('number'); r+=(b&127)*k; k*=128; }while(b&128); return r; };
+    const s=()=>{ const n=v(); if(p+n>o.length) bad('cut short'); p+=n; return td.decode(o.subarray(p-n,p)); };
+    const t0=made?v():0, when=x=>{ if(made){ const w=v(); if(w) x.created=(t0+w-1)*1000; } return x; };
+    const nb=v(), nc=v(); if(nb>o.length||nc>o.length) bad('count'); const blocks=[], chains=[];
+    for(let i=0;i<nb;i++){ const f=v(), k=f&64?10:1, a=v()/k, b=f&32?v()/k:a, bars=v(), name=s(); if((f>>7)>2) bad('block kind');
+      blocks.push(when({id:tag+'b'+i,name,ts:TS[f&7].split('/').map(Number),a,b,bars,chg:CG[f>>7],crv:CV[f>>3&3]})); }
+    for(let i=0;i<nc;i++){ const c=when({id:tag+'c'+i,name:s(),items:[],v2:1}), n=v(); if(n>o.length) bad('count');
+      for(let j=0;j<n;j++){ const x=v(), k=x%8, q=Math.floor(x/8);
+        if(k===0){ if(q>=nb) bad('block'); c.items.push({t:'ref',id:tag+'b'+q}); } else if(k===1){ if(q>=nc) bad('chain'); c.items.push({t:'chain',id:tag+'c'+q}); }
+        else if(k===2) c.items.push({t:'loop'}); else if(k===3) c.items.push({t:'stop',n:q}); else if(k===4) c.items.push({t:'hold',n:q,sec:v()/100});
+        else if(k===5) c.items.push({t:'div',name:s()}); else if(k===6) c.items.push({t:'follow',bars:q}); else bad('item'); }
+      chains.push(c); }
+    return {blocks,chains,p}; }
+  // ---- everything on this phone ----
+  function libOut(blocks,chains,sel){ try{ const s=MAGIC+b64(Uint8Array.from([sel>0&&sel<100?sel:0].concat(pack(blocks,chains,true)))); libIn(s); return s; }
+    catch(e){ return JSON.stringify({blocks,list:chains,sel}); } }
+  function libIn(s){ if(s[0]==='{') return JSON.parse(s); if(s.slice(0,2)!==MAGIC) bad('format'); const u=un64(s.slice(2)), d=unpack(u,1,true,'p'+Date.now().toString(36)); return {blocks:d.blocks,list:d.chains,sel:u[0]}; }
+  // ---- one chain to send: the chains inside come first, the chain itself is last ----
+  const squeeze=async(u,C)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new C('deflate-raw'))).arrayBuffer());
+  async function shareOut(chain,blocks,chains,from){ const B=new Map(), L=[], seen=new Set();
+    (function walk(c){ if(seen.has(c.id)) return; seen.add(c.id); const items=[];
+      c.items.forEach(it=>{ if(it.t==='ref'){ const b=blocks.find(x=>x.id===it.id); if(b){ B.set(b.id,b); items.push(it); } }
+        else if(it.t==='chain'){ const x=chains.find(y=>y.id===it.id); if(x){ walk(x); items.push(it); } } else items.push(it); });
+      L.push({id:c.id,name:c.name,items}); })(chain);
+    const n=te.encode(from||''), raw=Uint8Array.from([n.length,...n,...pack([...B.values()],L,false)]);
+    if(raw.length>200&&window.CompressionStream) try{ const z=await squeeze(raw,CompressionStream); if(z.length<raw.length) return '2'+b64(z); }catch(e){}
+    return '1'+b64(raw); }
+  // a link can come from anyone: check every value before it goes near this phone's lists
+  async function shareIn(s){ s=String(s).trim(); if(!/^[12][\w-]{4,20000}$/.test(s)) bad('link'); let u=un64(s.slice(1)); if(s[0]==='2') u=await squeeze(u,DecompressionStream); if(u.length>60000) bad('too big');
+    const n=u[0], clean=(t,max,or)=>t.replace(/[<>\u0000-\u001f\u007f]/g,'').trim().slice(0,max)||or, from=clean(td.decode(u.subarray(1,1+n)),30,''), d=unpack(u,1+n,false,'s');
+    if(d.p!==u.length||!d.chains.length||d.blocks.length>1000||d.chains.length>300) bad('link');
+    d.blocks.forEach(b=>{ if(!(b.a>=20&&b.a<=400&&b.b>=20&&b.b<=400)||!whole(b.bars,1,999)) bad('block'); b.name=clean(b.name,60,'Block'); });
+    d.chains.forEach((c,i)=>{ c.name=clean(c.name,60,'Chain'); c.items.forEach(it=>{ if(it.t==='chain'&&+it.id.slice(2)>=i) bad('loop'); if(it.n>64||it.sec>3600||it.t==='follow'&&!whole(it.bars,1,999)) bad('item'); if(it.t==='div') it.name=clean(it.name,60,'Marker'); }); });
+    // how long it is once every chain inside is opened up (a tiny link could otherwise ask for millions of blocks)
+    const size=[]; d.chains.forEach((c,i)=>{ size[i]=c.items.reduce((a,it)=>a+(it.t==='chain'?size[+it.id.slice(2)]:1),0); if(size[i]>5000) bad('too long'); });
+    return {from,blocks:d.blocks,chains:d.chains,chain:d.chains[d.chains.length-1]}; }
+  // ---- add a shared chain to this phone: skip exact matches, keep both when the name is the same but the inside is different ----
+  function merge(d,blocks,chains){ let k=0; const now=Date.now(), id=p=>p+now.toString(36)+(k++).toString(36)+Math.random().toString(36).slice(2,5);
+    const base=n=>n.replace(/ \(\d+\)$/,''), nameFor=(n,list)=>{ if(!list.some(x=>x.name===n)) return n; let i=2; while(list.some(x=>x.name===`${base(n)} (${i})`)) i++; return `${base(n)} (${i})`; };
+    const bk=b=>JSON.stringify([b.ts,b.a,b.b,b.bars,b.a===b.b?0:[b.crv||'lin',b.chg||'smooth']]), ik=it=>JSON.stringify([it.t,it.id||'',it.t==='stop'?(it.n==null?4:it.n):it.n||0,it.sec||0,it.name||'',it.bars||0]);
+    const map={}; let added=0;
+    const put=(x,list,key)=>{ const was=list.find(y=>base(y.name)===base(x.name)&&key(y)===key(x)); if(was) return was; x.name=nameFor(x.name,list); x.created=now+k; list.push(x); added++; return x; };
+    d.blocks.forEach(b=>{ const was=b.id; map[was]=put(Object.assign({},b,{id:id('b')}),blocks,bk).id; });
+    let last=null; d.chains.forEach(c=>{ const x={id:id('c'),name:c.name,items:c.items.map(it=>it.id?Object.assign({},it,{id:map[it.id]}):Object.assign({},it)),v2:1};
+      last=put(x,chains,y=>y.items.map(ik).join()); map[c.id]=last.id; });
+    return {chain:last,added}; }
+  const code=t=>{ const m=String(t||'').match(/[#&]c=([12][\w-]+)/)||String(t||'').match(/\/c\/#([12][\w-]+)/); return m?m[1]:''; };
+  return {libOut,libIn,shareOut,shareIn,merge,code,link:c=>`${location.origin}/c/#${c}`}; })();
+/* saved blocks and chains: "rm_lib" since v73. Before that: rm_blocks + rm_chains2, which are read once and then left alone as a backup. */
+const SAVED=(()=>{ const old=(k,f)=>{ try{ const s=JSON.parse(localStorage.getItem(k)||'null'); return s&&Array.isArray(s[f])?s:null; }catch(e){ return null; } };
+  let s=null; try{ s=localStorage.getItem('rm_lib'); if(s){ const d=FCPack.libIn(s); if(Array.isArray(d.blocks)&&Array.isArray(d.list)) return d; } }catch(e){ console.warn(e); try{ localStorage.setItem('rm_lib_bad',s); }catch(_){} }
+  const b=old('rm_blocks','blocks'), c=old('rm_chains2','list'); return {blocks:b?b.blocks:[],list:c?c.list:[],sel:c&&c.sel||0}; })();
+const LIB={blocks:SAVED.blocks};
 if(!LIB.blocks.length) LIB.blocks=[
   {id:'b1',name:'Warm-up',ts:[4,4],a:96,b:96,bars:8,chg:'smooth',crv:'lin'},
   {id:'b2',name:'Push to 140',ts:[4,4],a:120,b:140,bars:8,chg:'smooth',crv:'late'},
   {id:'b3',name:'6/8 groove',ts:[6,8],a:120,b:120,bars:8,chg:'smooth',crv:'lin'},
   {id:'b4',name:'Settle',ts:[4,4],a:144,b:110,bars:4,chg:'bar',crv:'s'}];
 const CHS={list:[],sel:0};
-try{ const s=JSON.parse(localStorage.getItem('rm_chains2')||'null'); if(s&&Array.isArray(s.list)) Object.assign(CHS,s); }catch(e){}
+CHS.list=SAVED.list; CHS.sel=SAVED.sel||0;
 if(!CHS.list.length) CHS.list=[
   {name:'Full Rehearsal',items:[{t:'div',name:'Part 1 · Warm-up'},{t:'ref',id:'b1'},{t:'loop'},{t:'stop',n:4},{t:'div',name:'Part 2'},{t:'ref',id:'b2'},{t:'follow',bars:4},{t:'div',name:'Part 3'},{t:'ref',id:'b3'},{t:'follow',bars:2},{t:'ref',id:'b4'},{t:'hold',n:2},{t:'ref',id:'b1'}]},
   {name:'Warm-up',items:[{t:'ref',id:'b1'},{t:'ref',id:'b2'},{t:'follow',bars:4}]}];
@@ -4213,8 +4302,9 @@ CHS.list.forEach(c=>{ if(c.v2) return; const out=[]; c.items.forEach(it=>{ const
 CHS.list.forEach((c,k)=>{ if(!c.id) c.id='c'+k+Date.now().toString(36); });
 const C2UI={sub:'build',sel:-1,unl:false};
 try{ const s=localStorage.getItem('rm_c2sub'); if(s) C2UI.sub=s; }catch(e){}
-function libSave(){ try{ localStorage.setItem('rm_blocks',JSON.stringify(LIB)); }catch(e){} }
-function c2Save(){ try{ localStorage.setItem('rm_chains2',JSON.stringify(CHS)); localStorage.setItem('rm_c2sub',C2UI.sub); }catch(e){} }
+function libWrite(){ try{ localStorage.setItem('rm_lib',FCPack.libOut(LIB.blocks,CHS.list,CHS.sel)); }catch(e){ console.warn(e); } }
+function libSave(){ libWrite(); }
+function c2Save(){ libWrite(); try{ localStorage.setItem('rm_c2sub',C2UI.sub); }catch(e){} }
 const c2Cur=()=>(typeof RUN!=='undefined'&&RUN.id&&RUN.chain&&FC.mode==='field'&&FC.metChain)?RUN.chain:CHS.list[Math.min(CHS.sel,CHS.list.length-1)];
 const libGet=id=>(typeof RUN!=='undefined'&&RUN.blocks&&RUN.blocks[id])||LIB.blocks.find(b=>b.id===id);
 const chGet=id=>CHS.list.find(c=>c.id===id);
@@ -4334,7 +4424,7 @@ function c2Title(item,s){ if(item.t==='ref'){ const b=libGet(item.id); return b?
   if(item.t==='hold') return (item.sec?`Hold ${item.sec}s`:'Hold until tap')+(item.n?` · count ${item.n}`:''); if(item.t==='stop') return 'Stop'; if(item.t==='chain'){ const ch=chGet(item.id); return ch?ch.name:'(missing chain)'; } return item.name||''; }
 function c2Tempo2(s){ if(!s||s.a==null) return ''; return s.a===s.b?String(Math.round(s.a)):`${Math.round(s.a)}${s.b>s.a?'↗':'↘'}${Math.round(s.b)}`; }
 function c2Square(item,s,i,mini,L){ const k=c2Kind(item,s), el=document.createElement('div');
-  if(item.t==='div'){ el.className='c2div'; el.dataset.i=i; el.innerHTML=`<span>${(item.name||'').toUpperCase()}</span>`; return el; }
+  if(item.t==='div'){ el.className='c2div'; el.dataset.i=i; el.innerHTML=`<span>${c2Esc((item.name||'').toUpperCase())}</span>`; return el; }
   el.className=`c2sq ${k}${mini?' mini':''}`; el.dataset.i=i;
   let top, ts, sub;
   if(item.t==='stop'){ top='■'; ts='STOP'; sub=s&&s.n?`count ${s.n}`:'no count'; }
@@ -4404,7 +4494,7 @@ function c2AddSheet(at){ const b=c2Open(`<div class="shd"><b>Add a block</b><spa
   <div class="lab2">QUICK ADD</div><div class="qa">
    <button class="q loop" data-q="loop">∞<small>loop until tap</small></button><button class="q dv" data-q="div">— PART —<small>divider</small></button><button class="q stp" data-q="stop">■<small>stop</small></button>
    <button class="q hold" data-q="hold">⏸<small>hold until tap</small></button><button class="q fol" data-q="f1">↳ 1<small>follow 1 bar</small></button><button class="q fol" data-q="f2">↳ 2<small>follow 2</small></button><button class="q fol" data-q="f4">↳ 4<small>follow 4</small></button></div>
-  <div class="lab2">MY BLOCKS</div><div class="mb">${LIB.blocks.map(x=>`<button class="r ${x.b>x.a?'acc':x.b<x.a?'dec':''}" data-id="${x.id}"><b>${x.name}</b><em>${c2Tempo2(x)}</em><span>${x.ts[0]}/${x.ts[1]} · ${x.bars} bars</span><i>＋</i></button>`).join('')}</div>
+  <div class="lab2">MY BLOCKS</div><div class="mb">${LIB.blocks.map(x=>`<button class="r ${x.b>x.a?'acc':x.b<x.a?'dec':''}" data-id="${x.id}"><b>${c2Esc(x.name)}</b><em>${c2Tempo2(x)}</em><span>${x.ts[0]}/${x.ts[1]} · ${x.bars} bars</span><i>＋</i></button>`).join('')}</div>
   <div class="lab2">MY CHAINS</div><div class="mb">${CHS.list.filter(ch=>!c2Has(ch.id,c2Cur().id)).map(ch=>`<button class="r chn" data-ch="${ch.id}"><b>${CHAINI} ${c2Esc(ch.name)}</b><em>${c2Info(ch).n}</em><span>blocks</span><i>＋</i></button>`).join('')}</div>
   <button class="newb" id="c2NewB">＋ CREATE A NEW BLOCK</button>`);
   b.querySelectorAll('[data-q]').forEach(x=>x.onclick=()=>{ const q=x.dataset.q;
@@ -5830,7 +5920,7 @@ html body.mottl #mcLine:not(#zz){top:71px}`; document.head.appendChild(st);
   setTimeout(()=>{ ttlUI(); tcUI(); },0); })();
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=73;
+const APP_V=74;
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6130,14 +6220,14 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     if(r.top>0&&r.top<140) st('padding-top',r.top); if(METONLY) return;
     if(r.left>0&&r.left<60){ st('padding-left',r.left); st('padding-right',r.left); } const b=innerHeight-g.bottom; if(b>0&&b<120) st('padding-bottom',b); }
   addEventListener('resize',()=>requestAnimationFrame(layFit));
-  function openBuild(tab){ if(layer) return; layer=document.createElement('div'); layer.id='moBuild'; document.body.appendChild(layer); layFit(); document.body.classList.add('mobuild');
-    const mount=()=>FCMet.mount(layer,{logo:MO_LOGO,tab,store:{blocks:LIB.blocks,chains:CHS.list,save(){ libSave(); c2Save(); },
+  function openBuild(tab,then){ if(layer){ if(then) then(); return; } layer=document.createElement('div'); layer.id='moBuild'; document.body.appendChild(layer); layFit(); document.body.classList.add('mobuild');
+    const mount=()=>{ FCMet.mount(layer,{logo:MO_LOGO,tab,share:METONLY,store:{blocks:LIB.blocks,chains:CHS.list,save(){ libSave(); c2Save(); },
         // called just before chain i leaves the list: unload it if it's on the metronome, and keep the loaded chain pointing at the same one
         dropChain(i){ if(i===CHS.sel){ if(FC.metChain&&!RUN.id) metUnload(); C2.resume=null; CHS.sel=0; } else if(i<CHS.sel){ CHS.sel--; if(C2.chain>i) C2.chain--; } }},
       onRun:()=>{ closeSet(); closeBuild(); },onHome:()=>home&&home.onclick(),onGear:METONLY?openSet:()=>{ openSettings(); setTab('prog'); },
       // the full app: hold-to-talk where the free version has its Field Commander button, and the SOUNDS tab
       ...(METONLY?{}:{voice:$('bMic').innerHTML,onSounds:openSounds,onVoice(b){ b.onpointerdown=e=>{ e.preventDefault(); micStart(); }; b.onpointerup=b.onpointercancel=b.onpointerleave=()=>micStop(); }}),
-      onPlay(id){ const i=CHS.list.findIndex(c=>c.id===id); closeBuild(); if(i<0) return; if(playing) stop(); if(view!=='met'||!freeOn) fcGo('met'); metLoadChain(i); setTimeout(()=>{ try{ c2Start(0); }catch(e){ console.warn(e); } },0); }});
+      onPlay(id){ const i=CHS.list.findIndex(c=>c.id===id); closeBuild(); if(i<0) return; if(playing) stop(); if(view!=='met'||!freeOn) fcGo('met'); metLoadChain(i); setTimeout(()=>{ try{ c2Start(0); }catch(e){ console.warn(e); } },0); }}); if(then) then(); };
     if(window.FCMet) mount(); else { const s=document.createElement('script'); s.src='/fc-met.js?v='+APP_V; s.onload=mount; document.head.appendChild(s); } }
   function closeBuild(){ if(!layer) return; layer.remove(); layer=null; document.body.classList.remove('mobuild'); try{ c2Render(); c2RenderTray(); }catch(e){} try{ metDrawer(); fGoUI(); }catch(e){} }
   const _fcMode=fcMode; fcMode=function(m){ closeSet(); if(m==='prog'){ if(FC.mode!=='prog') openBuild(); return; } closeBuild(); return _fcMode(m); };
@@ -6149,6 +6239,9 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     const _rv=runVoice; runVoice=function(raw){ const r=_rv(raw); if(r) closeBuild(); return r; }; window.runVoice=runVoice; }
   document.querySelectorAll('#fcMode [data-m]').forEach(b=>b.onclick=()=>fcMode(b.dataset.m));
   setTimeout(()=>{ try{ metDrawer(); fcUI(); }catch(e){} },50);
+  // opened from a shared chain's link or QR code: show it and offer to add it
+  if(METONLY){ const got=FCPack.code(location.hash); if(got){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+    setTimeout(()=>{ if(window.fcRemote&&fcRemote.isRemote()){ alert('End the remote first, then open the link again.'); return; } openBuild(undefined,()=>FCMet.incoming(got)); },60); } }
 })();
 </script>
 <script>
