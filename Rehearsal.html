@@ -1813,7 +1813,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=70" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=73" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2112,7 +2112,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=70"></script>
+<script src="/fc-look.js?v=73"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -3718,7 +3718,7 @@ function buildFree(){ const g=$('fGrid'); if(!g) return; const [n,d]=freeTs(), P
       s.oninput=()=>{ prefs.mix[v]=+s.value; val.textContent=prefs.mute[v]?'mute':s.value; applyMix(); save(); }; g.append(s,val); }
     else for(let c=0;c<cols;c++){ const k=document.createElement('button'); k.className='fc'+(P[v][c]?' on':'')+(v==='acc'?' a':'')+(v==='f'?' f5':''); k.setAttribute('aria-label',`${v} on beat ${c+1}`);
       k.onclick=()=>{ P[v][c]=P[v][c]?0:1; save(); buildFree(); freeUI(); }; g.appendChild(k); } });
-  $('fHint').textContent=fMix?'Drag to set each volume · tap a note to mute it':'Tap a note for the whole row · tap a circle for one beat'; }
+  $('fHint').textContent=fMix?'Drag to set each volume · tap a note to mute it':'Tap a note for the whole row · tap a box for one beat'; }
 function freePages(){ $('fpTempo').hidden=fPage!=='tempo'; $('fpPat').hidden=fPage!=='pat'; $('ftTempo').classList.toggle('sel',fPage==='tempo'); $('ftPat').classList.toggle('sel',fPage==='pat');
   $('ftMix').hidden=fPage!=='pat'; $('ftMix').classList.toggle('sel',fMix); buildFree(); requestAnimationFrame(freeLayout); }
 $('ftTempo').onclick=()=>{ fPage='tempo'; freePages(); }; $('ftPat').onclick=()=>{ fPage='pat'; freePages(); }; $('ftMix').onclick=()=>{ fMix=!fMix; freePages(); };
@@ -4259,12 +4259,12 @@ function c2Schedule(){ const segs=C2.segs, horizon=ac.currentTime+HORIZON; let g
     if(!s){ if(typeof c2EndHook==='function'&&c2EndHook()) continue; C2.end=tNext; C2.resume=null; break; }
     if(s.k==='div'||s.k==='skip'){ C2.i++; C2.bar=C2.beat=0; continue; }
     if(s.k==='wait'){ // Stop / Hold: silence until you tap, then count in (Stop: 4, Hold: its number) and go on
-      // Met Only: with Final Downbeat on, every Stop and Hold gets the "1" first (same click as the end of a chain)
-      if(!C2.held&&prefs.fdb&&document.body.classList.contains('metonly')){ let ls=null; for(let k=C2.i-1;k>=0;k--){ const x=segs[k]; if(x.k==='div'||x.k==='skip') continue; if(x.k==='play'||x.k==='loop') ls=x; break; }
+      // With Final Downbeat on, every Stop and Hold gets the "1" first (same click as the end of a chain). Not in a run from the show: its pauses are timed to the music.
+      if(!C2.held&&prefs.fdb&&!RUN.id){ let ls=null; for(let k=C2.i-1;k>=0;k--){ const x=segs[k]; if(x.k==='div'||x.k==='skip') continue; if(x.k==='play'||x.k==='loop') ls=x; break; }
         if(ls){ click(tNext,'start','acc'); tLog.push({t:tNext,col:0,it:C2.i-1,prog:1,lab:'END',bpm:ls.b,ts:ls.ts,fdb:1}); if(tLog.length>64) tLog.shift(); tNext+=c2Span(Math.max(20,ls.b),ls.ts); } }
       if(!C2.held){ C2.held=true; C2.waitEnd=s.sec?tNext+s.sec:0; tLog.push({t:tNext,col:-1,it:C2.i,hold:1,dur:s.sec||0}); if(tLog.length>64) tLog.shift(); }
       const timeUp=C2.waitEnd&&C2.waitEnd<=horizon;
-      if(C2.tap||timeUp){ tNext=C2.tap?Math.max(tNext,ac.currentTime+0.12):Math.max(tNext,C2.waitEnd); C2.tap=false; C2.held=false; C2.waitEnd=0; C2.i++; C2.bar=C2.beat=0; C2.ci=document.body.classList.contains('metonly')?ciN(s.ts):s.n; continue; }
+      if(C2.tap||timeUp){ tNext=C2.tap?Math.max(tNext,ac.currentTime+0.12):Math.max(tNext,C2.waitEnd); C2.tap=false; C2.held=false; C2.waitEnd=0; C2.i++; C2.bar=C2.beat=0; C2.ci=RUN.id?s.n:ciN(s.ts); continue; }
       break; }
     if(s.k==='ci'){ const bpm=Math.max(20,s.a+C2.nudge), sp=c2Span(bpm,s.ts), per=s.ts[0]>=6&&s.ts[1]===8?s.ts[0]/3*1:4;
       for(let k=0;k<s.n;k++){ click(tNext,k===0?'start':(k%s.ts[0]===0?'bar':'off'),'ci'); tLog.push({t:tNext,col:k%s.ts[0],it:C2.i,prog:(k+1)/s.n,lab:`${k+1} OF ${s.n}`,bpm,ts:s.ts}); if(tLog.length>64) tLog.shift(); tNext+=sp; }
@@ -4359,8 +4359,8 @@ function c2RenderGrid(){ const c=c2Cur(); const g=$('c2Grid'); if(!g||!c) return
       if(i===C2.cueI) el.classList.add('cued');
       el.onclick=()=>{ if(window.fcRemote&&fcRemote.isRemote()){ fcRemote.send('tile',i); return; } c2TapTile(i); }; s.appendChild(el); }); }
   c2Progress(true); }
-// tap a block in the chain strip: Play starts it now; Cue (Met Only setting) lines it up for the next go
-function c2TapTile(i){ let cue=false; try{ cue=document.body.classList.contains('metonly')&&JSON.parse(localStorage.getItem('fc_tapblk')||'"play"')==='cue'; }catch(e){}
+// tap a block in the chain strip: Play starts it now; Cue (Settings) lines it up for the next go
+function c2TapTile(i){ let cue=false; try{ cue=JSON.parse(localStorage.getItem('fc_tapblk')||'"play"')==='cue'; }catch(e){}
   if(!cue){ C2.cueI=null; if(C2.on&&i===C2.cur){ c2Next(); return; } c2Jump(i); return; }
   document.querySelectorAll('.c2sq.cued').forEach(x=>x.classList.remove('cued'));
   if(C2.cueI===i){ C2.cueI=null; if(!C2.on) C2.resume=null; return; }   // tap it again to take the cue off
@@ -4892,7 +4892,6 @@ const _drawerRuns31=drawerRuns; drawerRuns=function(){ _drawerRuns31(); const p=
 const _metTitle31=metTitle; metTitle=function(){ _metTitle31(); const t=$('metTitle'); if(!t||t.hidden) return; const pct=Math.round(CHF*100);
   const k=(RUN.id||'')+'|'+pct; if(t.dataset.k31===k&&t.dataset.k===t.dataset.k31b) return;
   if(RUN.id){ t.innerHTML=`${FEET} ${c2Esc(RUN.chain.name)} <small>· sets ${c2Esc(SETS[RUN.a].l)}–${c2Esc(SETS[RUN.z].l)}</small>`; }
-  if(pct!==100&&!document.body.classList.contains('metonly')){ const sp=document.createElement('span'); sp.className='rpct'; sp.textContent=` · ${pct}%`; t.appendChild(sp); }
   t.dataset.k31=k; t.dataset.k31b=t.dataset.k; };
 // hand off between Met and Drill without stopping
 function chainNextBeat(){ if(!C2.on||!ac) return null; const now=ac.currentTime+0.04;
@@ -4917,7 +4916,7 @@ const _fcGo31=fcGo; fcGo=function(k){
   if(k==='met'&&RUN.id&&playing&&prefs.run===RUN.id&&FC.mode==='field'){ const pos=drillNextBeat(); stop(); FC.metChain=true; fcSaveMC(); _fcGo31(k); if(pos) chainAt(pos); return; }
   _fcGo31(k); nudgeUI(); };
 const _fcUI31=fcUI; fcUI=function(){ _fcUI31(); nudgeUI(); };
-setTimeout(()=>{ try{ const id=localStorage.getItem('rm_run'); if(id&&FC.metChain){ const c=CHF; metLoadRun(id,true); setCHF(c||1); } }catch(e){} nudgeUI(); },0);
+setTimeout(()=>{ try{ const id=localStorage.getItem('rm_run'); if(id&&FC.metChain&&!METONLY){ const c=CHF; metLoadRun(id,true); setCHF(c||1); } }catch(e){} nudgeUI(); },0);
 
 
 /* ================= v32: MUSIC | SETS view of a run, marching-feet icon, voices, voice timing ================= */
@@ -5023,8 +5022,8 @@ const _setFreeTs67=setFreeTs; setFreeTs=function(n,d){ if(C2.on) return; return 
 let mcLineKey='';
 (function mcLineTick(){ requestAnimationFrame(mcLineTick); const d=$('mcLine'), sw=$('mcSw'), tr=$('fTs'); if(!d) return;
   const on=!!(C2.on&&sw&&!sw.hidden&&fPage==='tempo'&&!RUN.id);
-  // chain line under the switch: chain name · block · bar (the run view's own words)
-  let html=''; if(on){ const c=C2.chain!=null?CHS.list[C2.chain]:c2Cur(); const parts=(($('c2RunWhat')||{}).textContent||'').split(' · ').filter(x=>x&&!/^\d+ bpm$/.test(x)&&!/^\d+\/\d+$/.test(x)); html=document.body.classList.contains('metonly')?c2Esc(parts.join(' · ')):CHAINI+' <b>'+c2Esc(c?c.name:'')+'</b>'+(parts.length?' · '+c2Esc(parts.join(' · ')):''); }
+  // chain line under the switch: block · bar (the run view's own words)
+  let html=''; if(on){ const parts=(($('c2RunWhat')||{}).textContent||'').split(' · ').filter(x=>x&&!/^\d+ bpm$/.test(x)&&!/^\d+\/\d+$/.test(x)); html=c2Esc(parts.join(' · ')); }
   if(html!==mcLineKey){ const was=!d.hidden; mcLineKey=html; d.hidden=!on; d.innerHTML=html; document.body.classList.toggle('mcline',on); if(was!==on) try{ freeLayout(); }catch(e){} }
   // meter buttons: follow the playing block and lock while the chain runs
   if(!tr) return; const lock=!!C2.on; tr.classList.toggle('lock',lock); if(!lock) return;
@@ -5510,7 +5509,7 @@ function asBuild(force){ const g=$('asGrid'); if(!g) return; const k=NS+'|'+SETS
     const [tp,ts]=asTempo(i); let m=String(s.m||'–').replace(/\s*-\s*/g,'–').replace(/^SUBSET GUARDS$/i,'SUBSET');
     h+=`<div class="sbk" data-i="${i}"><div class="h"><span class="sn">${c2Esc(s.l)}</span><small>${i?s.c+' cts':'start'}</small></div><div class="bp">${c2Esc(m)}</div><div class="sbr"><i></i></div><div class="ft" data-t="${c2Esc((tp?tp+' · ':'')+(ts||'–'))}">${tp?tp+' · ':''}${c2Esc(ts||'–')}</div></div>`; }
   g.innerHTML=h; g.querySelectorAll('.sbk').forEach(e=>e.onclick=()=>asTap(+e.dataset.i)); AS.now=-1; asFit(); asMarks(); }
-function asFit(){ document.querySelectorAll('#asGrid .bp').forEach(e=>{ e.style.fontSize=''; e.classList.remove('wrap'); let f=20; while(e.scrollWidth>e.clientWidth+1&&f>12){ f--; e.style.fontSize=f+'px'; } if(e.scrollWidth>e.clientWidth+1) e.classList.add('wrap'); }); }
+function asFit(){ document.querySelectorAll('#asGrid .bp').forEach(e=>{ e.style.fontSize=''; e.classList.remove('wrap'); const rg=document.createRange(); rg.selectNodeContents(e); let f=22; while((e.scrollWidth>e.clientWidth+1||rg.getBoundingClientRect().width>e.clientWidth-8)&&f>12){ f--; e.style.setProperty('font-size',f+'px','important'); } if(e.scrollWidth>e.clientWidth+1) e.classList.add('wrap'); }); }
 function asMarks(){ const r=String(prefs.run).startsWith('s:')?sections[+prefs.run.slice(2)]:null, a=r?Math.min(r.a,r.b):-1, b=r?Math.max(r.a,r.b):-1;
   document.querySelectorAll('#asGrid .sbk').forEach(e=>{ const i=+e.dataset.i, ft=e.querySelector('.ft'); e.classList.toggle('inrun',i>=a&&i<=b&&a>=0);
     const tag=i===a?'A':i===b?'B':(abA===i?'A':''); ft.classList.toggle('abf',!!tag); ft.innerHTML=(tag?`<b>${tag}</b> `:'')+ft.dataset.t; }); }
@@ -5800,26 +5799,29 @@ const _fGoUI59=fGoUI; fGoUI=function(){ _fGoUI59(); const b=$('fGo2'); if(!b||te
   row.after(r); const ui=()=>r.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.v===TAPSET));
   r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ TAPSET=b.dataset.v; try{ localStorage.setItem('rm_tapset',TAPSET); }catch(e){} if(TAPSET==='play') CUE=-1; ui(); cueMark(); try{ fGoUI(); }catch(e){} }); ui(); })();
 try{ setGridUI(); }catch(e){}
-/* ================= v69 (Met Only): chain name on the Met side too, and the chain's tempo change beside the ✕ ================= */
-(function(){ const fr=$('free'), bar=$('mcBar'); if(!fr||!bar) return; const mo=()=>document.body.classList.contains('metonly');
+/* ================= v69: chain name on the Met side too, and the chain's tempo change beside the ✕ ================= */
+(function(){ const fr=$('free'), bar=$('mcBar'); if(!fr||!bar) return;
   const tt=document.createElement('div'); tt.id='moTtl'; tt.hidden=true; fr.appendChild(tt);
   const tc=document.createElement('span'); tc.id='ulTc'; tc.hidden=true; tc.innerHTML='<i></i><b></b>'; bar.appendChild(tc);
   // the same words in the same spot as the chain side's title, so nothing jumps when you flip the switch
-  function ttlUI(){ const t=$('metTitle'), on=!!(mo()&&t&&!t.hidden&&!bar.hidden&&fPage==='tempo'); if(on&&tt.innerHTML!==t.innerHTML) tt.innerHTML=t.innerHTML;
+  function ttlUI(){ const t=$('metTitle'), on=!!(t&&!t.hidden&&!bar.hidden&&fPage==='tempo'); if(on&&tt.innerHTML!==t.innerHTML) tt.innerHTML=t.innerHTML;
     if(tt.hidden===on){ tt.hidden=!on; document.body.classList.toggle('mottl',on); try{ freeLayout(); }catch(e){} } }
   // total change from the chain's own tempo, counted on its first block (what −10 −1 +1 +10 change). The sign has a fixed spot; only the digits after it change.
-  function tcUI(){ const b=mo()&&FC.metChain?chainBase():0, d=b?Math.round(b*CHF)-Math.round(b):0; tc.hidden=!d; if(d){ tc.firstChild.textContent=d>0?'+':'−'; tc.lastChild.textContent=Math.abs(d); } }
+  function tcUI(){ const b=FC.metChain?chainBase():0, d=b?Math.round(b*CHF)-Math.round(b):0; tc.hidden=!d||bar.hidden||MP.pick; if(tc.hidden) return;
+    tc.firstChild.textContent=d>0?'+':'−'; tc.lastChild.textContent=Math.abs(d);
+    const ab=$('mAB'); tc.style.left=ab&&!ab.hidden&&ab.offsetWidth?(ab.offsetLeft+ab.offsetWidth+4)+'px':''; }   // a run has A-B beside the ✕, so its change goes after that
   const _metTitle69=metTitle; metTitle=function(){ _metTitle69(); ttlUI(); tcUI(); };
   const _mcUI69=mcUI; mcUI=function(){ _mcUI69(); ttlUI(); tcUI(); };
+  const _mABUI69=mABUI; mABUI=function(){ _mABUI69(); tcUI(); };
   // While a chain plays, the Met side's tempo buttons, TAP and dial change the chain itself, the same way the chain side's buttons do
-  document.querySelectorAll('.fbpmrow>button[data-d]').forEach(b=>{ const was=b.onclick; b.onclick=e=>{ if(mo()&&C2.on&&!RUN.id) return nudge(+b.dataset.d); return was.call(b,e); }; });
-  const _setTestBpm69=setTestBpm; setTestBpm=function(v){ if(!(mo()&&C2.on&&!RUN.id)) return _setTestBpm69(v);
+  document.querySelectorAll('.fbpmrow>button[data-d]').forEach(b=>{ const was=b.onclick; b.onclick=e=>{ if(C2.on&&!RUN.id) return nudge(+b.dataset.d); return was.call(b,e); }; });
+  const _setTestBpm69=setTestBpm; setTestBpm=function(v){ if(!(C2.on&&!RUN.id)) return _setTestBpm69(v);
     const s=C2.segs[C2.i], now=s&&s.a?c2Tempo(s,Math.min(C2.bar,Math.max(0,(s.bars||1)-1)),C2.beat):chainBase()*CHF; v=Math.max(30,Math.min(300,Math.round(v))); setCHF(CHF*v/now); prefs.testBpm=v; };
   const st=document.createElement('style'); st.textContent=`
 #moTtl{position:absolute;left:12px;right:12px;top:36px;z-index:6;display:flex;align-items:baseline;justify-content:center;gap:6px;text-align:center;line-height:normal;pointer-events:none}
 #moTtl small{font-size:12.5px}
-body.metonly :is(#metTitle,#moTtl) .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 3px;margin:0 -3px}
-body.metonly :is(#metTitle,#moTtl) small{flex:none;white-space:nowrap}
+:is(#metTitle,#moTtl) .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 3px;margin:0 -3px}
+:is(#metTitle,#moTtl) small{flex:none;white-space:nowrap}
 #moTtl[hidden],#ulTc[hidden]{display:none!important}
 #ulTc{position:absolute;left:62px;top:8px;height:22px;display:flex;align-items:center;pointer-events:none}
 #ulTc i{width:12px;text-align:center}#ulTc b{font:inherit}
@@ -5828,7 +5830,7 @@ html body.mottl #mcLine:not(#zz){top:71px}`; document.head.appendChild(st);
   setTimeout(()=>{ ttlUI(); tcUI(); },0); })();
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=72;
+const APP_V=73;
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -5851,11 +5853,12 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 /* ================= Met Only (free, no account) =================
    Same screen and same engine as the main app. Opened from the test site's Metronome Only tile as Rehearsal.html?metonly=1.
    Paid parts are turned off (Voice Commands, MET/DRILL, Drill, Runs). The Field Commander button goes back to the opening screen.
-   BUILD opens the new Blocks / Chains screens (fc-met.js), working on this app's own blocks and chains; PLAY uses this engine. */
+   BUILD opens the new Blocks / Chains screens (fc-met.js), working on this app's own blocks and chains; PLAY uses this engine.
+   v73: the full app shares all of it (the look, BUILD, the CHAINS sheet). What only one version has is marked METONLY or !METONLY. */
 const METONLY=(()=>{ try{ if(/[?&]metonly=1/.test(location.search)) sessionStorage.setItem('fc_metonly','1'); return sessionStorage.getItem('fc_metonly')==='1'; }catch(e){ return /[?&]metonly=1/.test(location.search); } })();
 const MO_LOGO="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjU0IDEyNTQiPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2wiPjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxMjU0IiBoZWlnaHQ9IjEyNTQiIHJ4PSIyNzUiLz48L2NsaXBQYXRoPjxsaW5lYXJHcmFkaWVudCBpZD0ic2t5IiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMDcxODMzIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGMyNDQ3Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PGcgY2xpcC1wYXRoPSJ1cmwoI2NsKSI+PHJlY3Qgd2lkdGg9IjEyNTQiIGhlaWdodD0iMTI1NCIgZmlsbD0idXJsKCNza3kpIi8+PGVsbGlwc2UgY3g9IjYyNyIgY3k9IjU5OCIgcng9IjI4MCIgcnk9IjEwNCIgZmlsbD0iIzJhMmM0NSIvPjxlbGxpcHNlIGN4PSI2MjciIGN5PSI1OTgiIHJ4PSIxOTAiIHJ5PSI3NCIgZmlsbD0iIzVhM2QzYyIvPjxlbGxpcHNlIGN4PSI2MjciIGN5PSI1OTgiIHJ4PSIxMjAiIHJ5PSI1MCIgZmlsbD0iI2E4NjQyZSIvPjxlbGxpcHNlIGN4PSI2MjciIGN5PSI1OTgiIHJ4PSI2NiIgcnk9IjMwIiBmaWxsPSIjZTg5NjJjIi8+PHBhdGggZD0iTTQxLjEgMzQ2LjAgTDk0LjMgMzQ2LjAgTDQ4OS40IDU5Mi4wIEw0NzcuOCA1OTIuMFoiIGZpbGw9IiNmN2I3MzEiLz48cGF0aCBkPSJNMTE1OS43IDM0Ni4wIEwxMjEyLjkgMzQ2LjAgTDc3Ni4yIDU5Mi4wIEw3NjQuNiA1OTIuMFoiIGZpbGw9IiNmN2I3MzEiLz48cGF0aCBkPSJNMjI4LjUgMjI3LjAgTDI3Mi44IDIyNy4wIEw1NTguMCA1OTIuMCBMNTUyLjQgNTkyLjBaIiBmaWxsPSIjZjdiNzMxIi8+PHBhdGggZD0iTTk4MS4yIDIyNy4wIEwxMDI1LjUgMjI3LjAgTDcwMS42IDU5Mi4wIEw2OTYuMCA1OTIuMFoiIGZpbGw9IiNmN2I3MzEiLz48cGF0aCBkPSJNNDIzLjYgMjE3LjAgTDQ2OS40IDIxNy4wIEw1OTUuMCA1OTIuMCBMNTkxLjAgNTkyLjBaIiBmaWxsPSIjZjdiNzMxIi8+PHBhdGggZD0iTTc4NC42IDIxNy4wIEw4MzAuNCAyMTcuMCBMNjYzLjAgNTkyLjAgTDY1OS4wIDU5Mi4wWiIgZmlsbD0iI2Y3YjczMSIvPjxwYXRoIGQ9Ik02MDcuNSA5Ni4wIEw2NDYuNSA5Ni4wIEw2MzEuMCA1OTIuMCBMNjIzLjAgNTkyLjBaIiBmaWxsPSIjZjdiNzMxIi8+PHBhdGggZD0iTS0yMCA2MDQgUTYyNyA1OTAgMTI3NCA2MDQgTDEyNzQgMTI3MCBMLTIwIDEyNzBaIiBmaWxsPSIjMmY3YTNjIi8+PHBhdGggZD0iTTU3NS44NTcxNDI4NTcxNDI5IDYwMiBMNTg5Ljk1MjM4MDk1MjM4MSA2MDIgTC01NTk3LjAwMDAwMDAwMDAwMSAxMjcwIEwtNzk2NS4wIDEyNzBaIiBmaWxsPSIjM2M5MTQ5Ii8+PHBhdGggZD0iTTYwMC43MTQyODU3MTQyODU3IDYwMiBMNjA5LjM4MDk1MjM4MDk1MjQgNjAyIEwtMjMzMy4wIDEyNzAgTC0zNzg5LjAgMTI3MFoiIGZpbGw9IiMzYzkxNDkiLz48cGF0aCBkPSJNNjE2LjcxNDI4NTcxNDI4NTcgNjAyIEw2MjEuNTcxNDI4NTcxNDI4NiA2MDIgTC0yODUuMCAxMjcwIEwtMTEwMS4wMDAwMDAwMDAwMDAyIDEyNzBaIiBmaWxsPSIjM2M5MTQ5Ii8+PHBhdGggZD0iTTYyNi42MTkwNDc2MTkwNDc2IDYwMiBMNjMxLjk1MjM4MDk1MjM4MSA2MDIgTDE0NTkuMCAxMjcwIEw1NjMuMCAxMjcwWiIgZmlsbD0iIzNjOTE0OSIvPjxwYXRoIGQ9Ik02MzYuODA5NTIzODA5NTIzOSA2MDIgTDY0My43NjE5MDQ3NjE5MDQ4IDYwMiBMMzQ0My4wIDEyNzAgTDIyNzUuMCAxMjcwWiIgZmlsbD0iIzNjOTE0OSIvPjxwYXRoIGQ9Ik02NTEuODU3MTQyODU3MTQyOSA2MDIgTDY2Mi41MjM4MDk1MjM4MDk1IDYwMiBMNjU5NS4wIDEyNzAgTDQ4MDMuMCAxMjcwWiIgZmlsbD0iIzNjOTE0OSIvPjxyZWN0IHg9IjAiIHk9Ijg2MCIgd2lkdGg9IjEyNTQiIGhlaWdodD0iNDEwIiBmaWxsPSIjMGExZDNhIiBvcGFjaXR5PSIwLjM1Ii8+PHJlY3QgeD0iMCIgeT0iOTYwIiB3aWR0aD0iMTI1NCIgaGVpZ2h0PSIzMTAiIGZpbGw9IiMwYTFkM2EiIG9wYWNpdHk9IjAuNiIvPjxyZWN0IHg9IjAiIHk9IjEwNjAiIHdpZHRoPSIxMjU0IiBoZWlnaHQ9IjIxMCIgZmlsbD0iIzBhMWQzYSIgb3BhY2l0eT0iMC44NSIvPjxwYXRoIGQ9Ik02MDAuNDI4NTcxNDI4NTcxNCA2MDAgTDYwMi40Mjg1NzE0Mjg1NzE0IDYwMCBMLTc2MTMuMCAxMjcwIEwtODMxNy4wIDEyNzBaIiBmaWxsPSIjZmZmZmZmIi8+PHBhdGggZD0iTTYwNy40NzYxOTA0NzYxOTA1IDYwMCBMNjA5LjQ3NjE5MDQ3NjE5MDUgNjAwIEwtNTQ2MS4wMDAwMDAwMDAwMDEgMTI3MCBMLTU3MzMuMDAwMDAwMDAwMDAxIDEyNzBaIiBmaWxsPSIjZmZmZmZmIi8+PHBhdGggZD0iTTYxMi44NTcxNDI4NTcxNDI5IDYwMCBMNjE0Ljg1NzE0Mjg1NzE0MjkgNjAwIEwtMzY0NS4wIDEyNzAgTC0zOTMzLjAgMTI3MFoiIGZpbGw9IiNmZmZmZmYiLz48cGF0aCBkPSJNNjE3LjE5MDQ3NjE5MDQ3NjEgNjAwIEw2MTkuMTkwNDc2MTkwNDc2MSA2MDAgTC0yMjA1LjAgMTI3MCBMLTI0NjEuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02MjAuODU3MTQyODU3MTQyOSA2MDAgTDYyMi44NTcxNDI4NTcxNDI5IDYwMCBMLTEwNDUuMDAwMDAwMDAwMDAwMiAxMjcwIEwtMTE1Ny4wMDAwMDAwMDAwMDAyIDEyNzBaIiBmaWxsPSIjZmZmZmZmIi8+PHBhdGggZD0iTTYyMy4yODU3MTQyODU3MTQzIDYwMCBMNjI1LjI4NTcxNDI4NTcxNDMgNjAwIEwtMjI5LjAgMTI3MCBMLTM0MS4wIDEyNzBaIiBmaWxsPSIjZmZmZmZmIi8+PHBhdGggZD0iTTYyNS44MDk1MjM4MDk1MjM5IDYwMCBMNjI3LjgwOTUyMzgwOTUyMzkgNjAwIEw2MzUuMCAxMjcwIEw0OTEuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02MjguNDc2MTkwNDc2MTkwNSA2MDAgTDYzMC40NzYxOTA0NzYxOTA1IDYwMCBMMTUxNS4wIDEyNzAgTDE0MDMuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02MzAuOTA0NzYxOTA0NzYxOSA2MDAgTDYzMi45MDQ3NjE5MDQ3NjE5IDYwMCBMMjMzOS4wIDEyNzAgTDIyMTEuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02MzQuMzgwOTUyMzgwOTUyNCA2MDAgTDYzNi4zODA5NTIzODA5NTI0IDYwMCBMMzU2My4wIDEyNzAgTDMzMjMuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02MzguNDI4NTcxNDI4NTcxNCA2MDAgTDY0MC40Mjg1NzE0Mjg1NzE0IDYwMCBMNDk0Ny4wIDEyNzAgTDQ2NTkuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02NDMuNzYxOTA0NzYxOTA0OCA2MDAgTDY0NS43NjE5MDQ3NjE5MDQ4IDYwMCBMNjcyMy4wIDEyNzAgTDY0NjcuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02NDkuMjg1NzE0Mjg1NzE0MyA2MDAgTDY1MS4yODU3MTQyODU3MTQzIDYwMCBMODgwMy4wIDEyNzAgTDgwOTkuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik0tMjAgNjA0IFE2MjcgNTkwIDEyNzQgNjA0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmN2I3MzEiIHN0cm9rZS13aWR0aD0iNSIgb3BhY2l0eT0iLjkiLz48cGF0aCBkPSJNNDAyIDc5MCBMODUyIDc5MCBMODUyIDkwMiBMODkwIDEyNzAgTDM2NCAxMjcwIEw0MDIgOTAyWiIgZmlsbD0iIzBhMWQzYSIvPjxnIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSIyMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InNxdWFyZSIgZmlsbD0iIzBiMjA0MiI+PHBhdGggZD0iTTQ4MiA3MTIgTDc3MiA3MTIgTDg1MiA3OTAgTDQwMiA3OTAgWiIvPjxyZWN0IHg9IjQwMiIgeT0iNzkwIiB3aWR0aD0iNDUwIiBoZWlnaHQ9IjIwIi8+PGxpbmUgeDE9IjQzMCIgeTE9IjgxMCIgeDI9IjQzMCIgeTI9Ijg4MCIvPjxsaW5lIHgxPSI4MjQiIHkxPSI4MTAiIHgyPSI4MjQiIHkyPSI4ODAiLz48bGluZSB4MT0iNDcwIiB5MT0iODEwIiB4Mj0iNDcwIiB5Mj0iODgwIiBzdHJva2Utd2lkdGg9IjE0Ii8+PGxpbmUgeDE9Ijc4NCIgeTE9IjgxMCIgeDI9Ijc4NCIgeTI9Ijg4MCIgc3Ryb2tlLXdpZHRoPSIxNCIvPjxsaW5lIHgxPSI0MzAiIHkxPSI4NDAiIHgyPSI4MjQiIHkyPSI4NDAiIHN0cm9rZS13aWR0aD0iMTQiLz48cmVjdCB4PSI0MDIiIHk9Ijg4MCIgd2lkdGg9IjQ1MCIgaGVpZ2h0PSIyMiIvPjwvZz48ZyBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMTMiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48bGluZSB4MT0iNDUyIiB5MT0iOTA2IiB4Mj0iODQwIiB5Mj0iMTE4NiIvPjxsaW5lIHgxPSI4MDIiIHkxPSI5MDYiIHgyPSI0MTQiIHkyPSIxMTg2Ii8+PC9nPjxnIGZpbGw9IiNmZmZmZmYiPjxwYXRoIGQ9Ik00MjAgOTAyIEw0NjIgOTAyIEw0MTAgMTI3MCBMMzY0IDEyNzBaIi8+PHBhdGggZD0iTTc5MiA5MDIgTDgzNCA5MDIgTDg5MCAxMjcwIEw4NDQgMTI3MFoiLz48L2c+PC9nPjwvc3ZnPg==";
-if(METONLY){ (function(){
-  document.body.classList.add('metonly');
+(function(){
+  if(METONLY) document.body.classList.add('metonly');
   const hide=el=>{ if(el) el.style.setProperty('display','none','important'); };
   const st=document.createElement('style'); st.textContent=`
    #moHome{display:inline-flex;align-items:center;gap:6px;height:32px;margin-left:auto;padding:0 8px 0 5px;background:#fff;color:var(--mo-main);border:1px solid var(--mo-main);border-radius:8px;font:800 13px/1 Inter,-apple-system,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
@@ -5900,7 +5903,6 @@ html body.metonly #metDrPan:not(#q1#q2#q3#q4#q5#q6){background:var(--mo-t1)!impo
 html body.metonly #metDrPan .pr:not(#q1#q2#q3#q4#q5#q6){background:#fff!important;border:1px solid var(--mo-t2)!important;border-radius:12px!important;box-shadow:none!important}
 html body.metonly #metDrPan .cs i{border-radius:3px!important}
 /* BUILD layer: keep the main app's thick outlines and square corners out of it */
-html body #moBuild [data-tab="sounds"]{display:none!important}
 html body.metonly #topBar>:not(button):not(#fcMode){display:none!important}
 html body.metonly #fieldWrap>.hud:not(#q1#q2#q3#q4#q5#q6){display:none!important}
 html body.metonly #fcMode.fcmode:not(#q1#q2#q3#q4#q5#q6){width:152px!important;flex:none!important}
@@ -5920,22 +5922,21 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
 `; document.head.appendChild(lk);
   // chain color strips in the drawer match the BUILD screen
   try{ Object.assign(KC,{st:'#9fb0c3',acc:'#3b6fb6',dec:'#d47a3c',fol:'#9fb0c3',loop:'#0f8a8a',stp:'#b3261e',hold:'#5d6773'}); }catch(e){}
+  let home=null;
+  if(METONLY){
   // always the metronome, in RUN
   try{ if(FC.mode!=='field'){ FC.mode='field'; } if(!freeOn) setFree(true); if(view!=='met') setView('met'); fcGo('met'); }catch(e){ console.warn(e); }
   // paid parts off
   hide($('bMic')); hide($('fcNav')); hide($('asAB'));
   // Field Commander button where Voice Commands was: back to the opening screen
-  const mic=$('bMic'); const home=document.createElement('button'); home.id='moHome'; home.title='Back to the opening screen';
+  const mic=$('bMic'); home=document.createElement('button'); home.id='moHome'; home.title='Back to the opening screen';
   home.innerHTML=`<img src="${MO_LOGO}" alt="">Field Commander`;
   home.onclick=()=>{ try{ if(testing){ if(C2.on) c2Stop(); else testStop(); } sessionStorage.removeItem('fc_metonly'); }catch(e){} location.href='/admin/?home=1'; };
   if(mic&&mic.parentNode) mic.parentNode.insertBefore(home,mic.nextSibling);
   // Runs are not in the free version: the CHAINS drawer shows chains only
   const _md=metDrawer; metDrawer=function(){ _md(); const p=$('metDrPan'); if(p){ const rn=p.querySelector('.dsec.rn'); if(rn) rn.remove(); } };
-  // the open drawer stays below the top bar (RUN / BUILD / Field Commander)
-  const _mdp=metDrawerPlace; metDrawerPlace=function(){ _mdp(); const d=$('metDrawer'),b=$('metDrBtn'),pn=$('metDrPan'); if(!d||!b||!pn||!d.classList.contains('ov')) return;
-    const lim=home.getBoundingClientRect().bottom+8, bt=b.getBoundingClientRect().top; if(bt>=lim) return; const dl=lim-bt;
-    const px=v=>parseFloat(v)||0; b.style.top=(px(b.style.top)+dl)+'px'; const g=d.querySelector('.ovbg'); if(g) g.style.top=(px(g.style.top)+dl)+'px';
-    pn.style.top=(px(pn.style.top)+dl)+'px'; pn.style.height=Math.max(60,px(pn.style.height)-dl)+'px'; };
+  } else if(FC.mode!=='field') FC.mode='field';   // BUILD is a layer over RUN now; only its Sounds page still lives in the old one
+  const barB=()=>$('topBar').getBoundingClientRect().bottom+8;   // where a sheet or Settings may start: just under the top bar
   // CHAINS drawer slides up from the bottom: drag the CHAINS bar or the handle up / down; a tap still opens and closes it
   (function(){
     const css=document.createElement('style'); css.textContent=`
@@ -5957,27 +5958,35 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
      #moSheet .cs{display:flex;gap:3px}#moSheet .cs i{flex:1;height:10px;border-radius:3px;background:#9fb0c3}
      html body #moSheet #moUnl:not(#q1#q2#q3#q4#q5#q6){flex:none;height:44px!important;width:100%;background:#fff!important;color:#b3261e!important;border:1px solid #b3261e!important;border-radius:8px!important;box-shadow:none!important;font:700 14px system-ui!important}
      #moSheet .hint{flex:none;text-align:center;color:#5d6773;font:600 12px system-ui;padding-top:4px}
-     html body.metonly #metDrBtn{touch-action:none}
-     html body.metonly #metDrPan{display:none!important}`;
+     #moSheet .gh{flex:none;display:flex;align-items:center;gap:8px;margin-top:6px;color:var(--mo-main);font:700 13px/1 system-ui;letter-spacing:1px}
+     #moSheet .gh svg{height:18px;width:auto}
+     #moSheet .rns{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+     #moSheet .rns .cc{gap:2px;align-items:center;text-align:center;min-width:0}#moSheet .rns .cc b{max-width:100%}
+     #metDrBtn{touch-action:none}
+     html body #metDrPan:not(#zz#yy#xx){display:none!important}`;
     document.head.appendChild(css);
     const sh=document.createElement('div'); sh.id='moSheet';
     sh.innerHTML='<div class="dim"></div><div class="sh"><div class="grab"></div><button id="moShBar"></button><div class="list" id="moShList"></div><div class="hint">Swipe down or tap the bar to close</div></div>';
     document.body.appendChild(sh);
     const dim=sh.querySelector('.dim'), pan=sh.querySelector('.sh'), sbar=$('moShBar'), list=$('moShList');
     let isOpen=false, y=0;
-    const topY=()=>Math.round(home.getBoundingClientRect().bottom+8);
+    const topY=()=>Math.round(barB());
     const full=()=>innerHeight-topY();
     function put(v,anim){ y=Math.max(0,Math.min(full(),v)); const t=anim?'.25s ease':'0s';
       pan.style.transition='transform '+t; dim.style.transition='opacity '+t; pan.style.top=topY()+'px';
       pan.style.transform='translateY('+y+'px)'; dim.style.opacity=String(1-y/full()); if(y<full()) sh.classList.add('vis'); }
     pan.addEventListener('transitionend',()=>{ if(!isOpen) sh.classList.remove('vis'); });
+    // the full app's runs, the same ones the old drawer had: the whole show, each part, and any A-B run
+    const runs=()=>[['show','Full show',NS+' sets'],...PARTS.map(p=>['p:'+p,p,runStartBpm('p:'+p)+' bpm']),
+      ...sections.map((sc,i)=>['s:'+i,sc.name||'Run',`${SETS[Math.min(sc.a,sc.b)].l}–${SETS[Math.max(sc.a,sc.b)].l} · ${runStartBpm('s:'+i)}`])];
     function render(){ sbar.innerHTML='<i>'+DDN+'</i> CHAINS <i>'+DDN+'</i>';
       list.innerHTML=CHS.list.map((ch,i)=>{ const inf=c2Info(ch); let k=0;
         const strip=inf.f.map((x,j)=>x.it.t==='div'||k++>=12?'':'<i style="background:'+(KC[c2Kind(x.it,inf.segs[j])]||KC.st)+'"></i>').join('');
         const about=inf.f.some(x=>['loop','hold','stop'].includes(x.it.t))?'about ':'';
-        return '<div class="cc'+(FC.metChain&&i===CHS.sel?' sel':'')+'" data-i="'+i+'"><div class="r"><b>'+c2Esc(ch.name)+'</b><span>'+inf.n+' blocks · '+about+c2Tm(inf.t)+'</span></div><div class="cs">'+(strip||'<i></i>')+'</div></div>'; }).join('')
+        return '<div class="cc'+(FC.metChain&&!RUN.id&&i===CHS.sel?' sel':'')+'" data-i="'+i+'"><div class="r"><b>'+c2Esc(ch.name)+'</b><span>'+inf.n+' blocks · '+about+c2Tm(inf.t)+'</span></div><div class="cs">'+(strip||'<i></i>')+'</div></div>'; }).join('')
+        +(METONLY?'':'<div class="gh">'+FEET+'RUNS</div><div class="rns">'+runs().map(r=>'<div class="cc'+(FC.metChain&&RUN.id===r[0]?' sel':'')+'" data-r="'+c2Esc(r[0])+'"><b>'+c2Esc(r[1])+'</b><span>'+c2Esc(r[2])+'</span></div>').join('')+'</div>')
         +(FC.metChain?'<button id="moUnl">⏏ Unload · back to the dial</button>':'');
-      list.querySelectorAll('.cc').forEach(r=>r.onclick=()=>{ metLoadChain(+r.dataset.i); close(); });
+      list.querySelectorAll('.cc').forEach(r=>r.onclick=()=>{ if(r.dataset.r) metLoadRun(r.dataset.r); else metLoadChain(+r.dataset.i); close(); });
       if($('moUnl')) $('moUnl').onclick=()=>{ metUnload(); close(); }; }
     function open(){ render(); isOpen=true; sh.classList.add('open'); put(0,true); }
     function close(){ isOpen=false; sh.classList.remove('open'); put(full(),true); }
@@ -6011,7 +6020,12 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     r.setProperty('--mo-main',t[2]); r.setProperty('--mo-sec',t[3]); r.setProperty('--mo-t1',S.t1); r.setProperty('--mo-t2',S.t2);
     if(window.FCLook) FCLook.theme(t[2],t[3],S.t1);
     const tc=document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content',t[2]); }
-  moTheme(moLS('fc_mo_theme','blue')); if(window.FCLook) FCLook.met();
+  // the full app wears the school's color (Settings › Band) instead of a color theme
+  function brandLook(){ const S=BS||shades(BR.color), r=document.body.style, main=BR.color==='#8ab8e8'?'#253d56':S.deep;
+    r.setProperty('--mo-main',main); r.setProperty('--mo-sec',S.act); r.setProperty('--mo-t1',S.t1); r.setProperty('--mo-t2',S.t2);
+    if(window.FCLook) FCLook.theme(main,S.act,S.t1); }
+  if(METONLY){ moTheme(moLS('fc_mo_theme','blue')); if(window.FCLook) FCLook.met(); }
+  else { const _ab=applyBrand; applyBrand=function(){ _ab(); brandLook(); }; brandLook(); if(window.FCLook) FCLook.full(); }
   const thc=document.createElement('style'); thc.textContent=`
    html body.metonly #wheel.wheel:not(#q1#q2#q3#q4#q5#q6#q7){background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--mo-sec) 55%,#fff),var(--mo-sec) 72%)!important}
    html body.metonly #wheel .wc:not(#q1#q2#q3#q4#q5#q6#q7){background:var(--mo-main)!important}
@@ -6082,43 +6096,74 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     qa('#msTb button').forEach(b=>b.onclick=()=>{ moSV('fc_tapblk',b.dataset.v); re(); });
     qa('#msRm button').forEach(b=>b.onclick=()=>{ closeSet(); if(window.fcRemote) fcRemote.open(b.dataset.a); });
     qa('.sw button').forEach(b=>b.onclick=()=>{ moSV('fc_mo_theme',b.dataset.t); moTheme(b.dataset.t); re(); });
-    q('#msReset').onclick=()=>{ prefs.snd='pip'; BUF=null; prefs.ciMode='std'; prefs.ciStd=4; prefs.loopCi=true; prefs.fdb=true; prefs.cheat=false;
+    q('#msReset').onclick=()=>{ moReset(); re(); }; }
+  // the settings both versions have, back to how they came
+  function moReset(){ prefs.snd='pip'; BUF=null; prefs.ciMode='std'; prefs.ciStd=4; prefs.loopCi=true; prefs.fdb=true; prefs.cheat=false;
       CHEAT16=Array(16).fill(0); CHEAT16[1]=1; moSV('fc_cheat16',CHEAT16); VSYNC=0; try{ localStorage.setItem('rm_vsync',0); localStorage.setItem('rm_hap','1'); }catch(e){} HAP=true;
-      moSV('fc_mo_theme','blue'); moSV('fc_tapblk','play'); moTheme('blue'); save(); try{ refreshSettings(); }catch(e){} re(); }; }
+      moSV('fc_tapblk','play'); if(METONLY){ moSV('fc_mo_theme','blue'); moTheme('blue'); } save(); try{ refreshSettings(); }catch(e){} }
   function openSet(){ if(setEl){ closeSet(); return; } setEl=document.createElement('div'); setEl.id='moSet';
-    setEl.style.top=Math.round(home.getBoundingClientRect().bottom+8)+'px'; setEl.innerHTML=setHTML(); document.body.appendChild(setEl); setWire(); $('bGear').classList.add('moon'); }
-  function closeSet(){ if(setEl){ setEl.remove(); setEl=null; } $('bGear').classList.remove('moon'); }
+    setEl.style.top=Math.round(barB())+'px'; setEl.innerHTML=setHTML(); document.body.appendChild(setEl); setWire(); $('bGear').classList.add('moon'); }
+  function closeSet(){ if(!METONLY&&dlg.open) dlg.close(); if(setEl){ setEl.remove(); setEl=null; } $('bGear').classList.remove('moon'); }
   window.moOpenSettings=openSet; window.moCloseSettings=closeSet;
-  $('bGear').onclick=openSet;
-  addEventListener('resize',()=>{ if(setEl) setEl.style.top=Math.round(home.getBoundingClientRect().bottom+8)+'px'; });
+  if(METONLY) $('bGear').onclick=openSet;
+  // the full app keeps its own Settings screen; these are the rows it was missing
+  else (function(){ const cr=$('cheatRow'), tr=$('tapSetRow'), foot=$('settings').querySelector('.sfoot');
+    const css=document.createElement('style'); css.textContent=`#settings #cg16{display:flex;gap:3px;align-items:center;flex:1 1 100%;width:100%}#settings #cg16 i{width:3px;flex:none}#settings #cg16.off{opacity:.45}
+     html body #settings #cg16 button:not(#q1#q2#q3#q4#q5#q6){flex:1 1 0;min-width:0}`; document.head.appendChild(css);
+    let cg=null; const cgUI=()=>{ if(!cg) return; cg.classList.toggle('off',!prefs.cheat);
+      cg.innerHTML=SUBL.map((l,k)=>(k&&k%4===0?'<i></i>':'')+`<button data-k="${k}" class="${k%4===0?'dn':CHEAT16[k]?'pk':''}">${l}</button>`).join('');
+      cg.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; if(k%4===0) return; CHEAT16[k]=CHEAT16[k]?0:1; moSV('fc_cheat16',CHEAT16); cgUI(); }); };
+    if(cr){ cr.querySelector('small').textContent='Extra clicks in the last measure of every block. Every beat stays on time.'; cr.style.flexWrap='wrap'; cg=document.createElement('div'); cg.id='cg16'; cr.appendChild(cg); cr.addEventListener('click',()=>cg.classList.toggle('off',!prefs.cheat)); cgUI(); }
+    let tb=null; if(tr) tb=segRow('tapBlkRow','Tap a block (chains)','Cue: a tap picks the block to go to next · Play: a tap starts it right away',[['cue','Cue'],['play','Play']],()=>moLS('fc_tapblk','play')==='cue'?'cue':'play',v=>moSV('fc_tapblk',v),tr);
+    if(tr){ const r=document.createElement('div'); r.className='srow'; r.id='rmRow'; r.innerHTML='<div class="sl">Remote<small>Run this phone’s metronome from another phone</small></div><div class="seg"><button data-a="text">Text a code</button><button data-a="enter">Enter code</button></div>';
+      (tb||tr).after(r); r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ closeSet(); if(window.fcRemote) fcRemote.open(b.dataset.a); }); }
+    const rr=document.createElement('div'); rr.className='srow'; rr.id='rstRow'; rr.innerHTML='<div class="sl">Reset to defaults<small>Click sound, count-in, loop, final downbeat, cheater, tap a block, light sync and wheel clicks</small></div><button class="act">Reset</button>';
+    rr.querySelector('button').onclick=()=>{ moReset(); ['lpciRow','fdbRow','cheatRow','tapBlkRow'].forEach(id=>{ const e=$(id); if(e&&e._ui) e._ui(); }); cgUI(); if($('vsV')) $('vsV').textContent='0 ms'; document.querySelectorAll('#hapSeg button').forEach((b,k)=>b.classList.toggle('sel',!k)); };
+    const last=$('fcolRow'); if(last) last.after(rr); else foot.before(rr); setTab(SETT); })();
+  addEventListener('resize',()=>{ if(setEl) setEl.style.top=Math.round(barB())+'px'; });
   // keep it on the Met (no Drill) even if something switches the view
-  const _fcGo=fcGo; fcGo=function(k){ if(k==='drill') k='met'; return _fcGo(k); };
+  if(METONLY){ const _fcGo=fcGo; fcGo=function(k){ if(k==='drill') k='met'; return _fcGo(k); }; }
   // BUILD: the new Blocks / Chains screens
   let layer=null;
-  function openBuild(){ if(layer) return; layer=document.createElement('div'); layer.id='moBuild'; document.body.appendChild(layer);
-    const mount=()=>FCMet.mount(layer,{logo:MO_LOGO,store:{blocks:LIB.blocks,chains:CHS.list,save(){ libSave(); c2Save(); },
+  // BUILD's top bar sits exactly where RUN's is (below the clock and battery in the home-screen app), so nothing jumps
+  function layFit(){ if(!layer) return; const r=$('topBar').getBoundingClientRect(), g=$('fGo2').getBoundingClientRect(), st=(k,v)=>layer.style.setProperty(k,Math.round(v)+'px','important');
+    if(r.top>0&&r.top<140) st('padding-top',r.top); if(METONLY) return;
+    if(r.left>0&&r.left<60){ st('padding-left',r.left); st('padding-right',r.left); } const b=innerHeight-g.bottom; if(b>0&&b<120) st('padding-bottom',b); }
+  addEventListener('resize',()=>requestAnimationFrame(layFit));
+  function openBuild(tab){ if(layer) return; layer=document.createElement('div'); layer.id='moBuild'; document.body.appendChild(layer); layFit(); document.body.classList.add('mobuild');
+    const mount=()=>FCMet.mount(layer,{logo:MO_LOGO,tab,store:{blocks:LIB.blocks,chains:CHS.list,save(){ libSave(); c2Save(); },
         // called just before chain i leaves the list: unload it if it's on the metronome, and keep the loaded chain pointing at the same one
-        dropChain(i){ if(i===CHS.sel){ if(FC.metChain) metUnload(); C2.resume=null; CHS.sel=0; } else if(i<CHS.sel){ CHS.sel--; if(C2.chain>i) C2.chain--; } }},
-      onRun:()=>{ closeSet(); closeBuild(); },onHome:()=>home.onclick(),onGear:openSet,
-      onPlay(id){ const i=CHS.list.findIndex(c=>c.id===id); closeBuild(); if(i<0) return; metLoadChain(i); setTimeout(()=>{ try{ c2Start(0); }catch(e){ console.warn(e); } },0); }});
+        dropChain(i){ if(i===CHS.sel){ if(FC.metChain&&!RUN.id) metUnload(); C2.resume=null; CHS.sel=0; } else if(i<CHS.sel){ CHS.sel--; if(C2.chain>i) C2.chain--; } }},
+      onRun:()=>{ closeSet(); closeBuild(); },onHome:()=>home&&home.onclick(),onGear:METONLY?openSet:()=>{ openSettings(); setTab('prog'); },
+      // the full app: hold-to-talk where the free version has its Field Commander button, and the SOUNDS tab
+      ...(METONLY?{}:{voice:$('bMic').innerHTML,onSounds:openSounds,onVoice(b){ b.onpointerdown=e=>{ e.preventDefault(); micStart(); }; b.onpointerup=b.onpointercancel=b.onpointerleave=()=>micStop(); }}),
+      onPlay(id){ const i=CHS.list.findIndex(c=>c.id===id); closeBuild(); if(i<0) return; if(playing) stop(); if(view!=='met'||!freeOn) fcGo('met'); metLoadChain(i); setTimeout(()=>{ try{ c2Start(0); }catch(e){ console.warn(e); } },0); }});
     if(window.FCMet) mount(); else { const s=document.createElement('script'); s.src='/fc-met.js?v='+APP_V; s.onload=mount; document.head.appendChild(s); } }
-  function closeBuild(){ if(!layer) return; layer.remove(); layer=null; try{ c2Render(); c2RenderTray(); }catch(e){} try{ metDrawer(); fGoUI(); }catch(e){} }
-  const _fcMode=fcMode; fcMode=function(m){ closeSet(); if(m==='prog'){ openBuild(); return; } return _fcMode(m); };
+  function closeBuild(){ if(!layer) return; layer.remove(); layer=null; document.body.classList.remove('mobuild'); try{ c2Render(); c2RenderTray(); }catch(e){} try{ metDrawer(); fGoUI(); }catch(e){} }
+  const _fcMode=fcMode; fcMode=function(m){ closeSet(); if(m==='prog'){ if(FC.mode!=='prog') openBuild(); return; } closeBuild(); return _fcMode(m); };
+  // SOUNDS (full app) is still the app's own Pattern / Mixer page; BLOCKS and CHAINS beside it go back to the new screens
+  let toSounds=false;
+  function openSounds(){ closeBuild(); toSounds=true; try{ _fcMode('prog'); fcGo('sounds'); }finally{ toSounds=false; } }
+  if(!METONLY){ const _fcGo=fcGo; fcGo=function(k){ if(FC.mode==='prog'&&!toSounds&&(k==='blocks'||k==='chains')){ _fcMode('field'); openBuild(k); return; } return _fcGo(k); };
+    // a voice command answers on RUN, so BUILD steps out of the way
+    const _rv=runVoice; runVoice=function(raw){ const r=_rv(raw); if(r) closeBuild(); return r; }; window.runVoice=runVoice; }
   document.querySelectorAll('#fcMode [data-m]').forEach(b=>b.onclick=()=>fcMode(b.dataset.m));
   setTimeout(()=>{ try{ metDrawer(); fcUI(); }catch(e){} },50);
-})(); }
+})();
 </script>
 <script>
-/* ================= Met Only remote (v66) =================
+/* ================= Remote (v66; in the full app since v73) =================
    One phone is MAIN (plays the clicks), the other is the REMOTE (play / stop, tempo, meter, pick chains and blocks; no editing).
    Pairing: Settings > Remote > Text a code (or Enter code). The code lives at Firebase /remote/<code> while the phones are linked.
+   In the full app the remote runs the Met only (chains and runs), never the Drill.
    Timing is untouched: the MAIN phone presses its own buttons, so every click is scheduled by the same engine as always. */
-(function(){ if(!document.body.classList.contains('metonly')) return;
+(function(){
 const DB='https://darbyseating-default-rtdb.firebaseio.com', ROOT='remote';
 const ICO='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 const RM={role:null,code:null,es:null,seen:{},last:'',lib:'',borrowed:false,poll:0};
 const url=c=>`${DB}/${ROOT}/${c}`;
+const HERE=location.pathname+(METONLY?'?metonly=1':'');   // each phone stays in its own version
 const api=(c,path,method,body)=>fetch(`${url(c)}${path}.json`,{method,body:body===undefined?undefined:JSON.stringify(body)}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); });
 const css=document.createElement('style'); css.textContent=`
  #rmPop{position:fixed;inset:0;z-index:2000;background:rgba(15,25,40,.45);display:flex;align-items:flex-start;justify-content:center;padding-top:110px;font-family:system-ui,-apple-system,sans-serif}
@@ -6152,7 +6197,7 @@ function textPop(){ let other='remote'; const code=String(Math.floor(1000+Math.r
   o.querySelectorAll('.sw button').forEach(b=>b.onclick=()=>{ other=b.dataset.r; o.querySelectorAll('.sw button').forEach(x=>x.classList.toggle('pk',x===b)); });
   o.querySelector('#rmSend').onclick=async()=>{ const num=o.querySelector('#rmNum').value.replace(/[^0-9+]/g,'');
     try{ await api(code,'','PUT',{info:{joiner:other,t:{'.sv':'timestamp'}}}); }catch(e){ o.querySelector('#rmEr').textContent='No signal, or the remote is not set up yet'; return; }
-    const link=`${location.origin}${location.pathname}?metonly=1&rc=${code}`;
+    const link=`${location.origin}${HERE}${METONLY?'&':'?'}rc=${code}`;
     const body=`Field Commander remote code: ${code} ${link}`;
     location.href=`sms:${num}${isIOS?'&':'?'}body=${encodeURIComponent(body)}`;
     listen(code, other==='remote'?'main':'remote', false); sentPop(code); }; }
@@ -6164,7 +6209,13 @@ function enterPop(pre){ const o=pop(`<div class="hd">${ICO}ENTER CODE</div><inpu
   inp.addEventListener('input',chk); setTimeout(()=>inp.focus(),50);
   go.onclick=async()=>{ if(go.busy) return; go.busy=true; const r=await join(inp.value); go.busy=false; if(r) o.querySelector('#rmEr').textContent=r; };
   if(pre){ inp.value=pre; chk(); } }
-function cantEdit(){ pop(`<div class="big">Can't edit on remote</div>`); }
+function cantEdit(t){ pop(`<div class="big">${t||"Can't edit on remote"}</div>`); }
+// the remote shows the main phone's chain or run, so remember what this phone had loaded and put it back afterwards
+const KEEP=['rm_run','rm_metchain','rm_chf','rm_rv'];
+function keep(on){ try{ if(on){ if(sessionStorage.getItem('fc_rmkeep')) return; const o={run:prefs.run,sec:sections.map(x=>({...x}))}; KEEP.forEach(k=>o[k]=localStorage.getItem(k)); sessionStorage.setItem('fc_rmkeep',JSON.stringify(o)); return; }
+    const o=JSON.parse(sessionStorage.getItem('fc_rmkeep')||'null'); if(!o) return; sessionStorage.removeItem('fc_rmkeep'); KEEP.forEach(k=>{ if(o[k]==null) localStorage.removeItem(k); else localStorage.setItem(k,o[k]); });
+    prefs.run=o.run; save(); }catch(e){} }
+const runId=id=>{ if(!id||!String(id).startsWith('s:')) return id||''; const [a,z]=rangeOf(id); return `v:${a}:${z}`; };   // an A-B run has a number of its own on each phone; its sets are the same on both
 // ---------- linking ----------
 async function join(code){ let info=null; try{ info=await api(code,'/info','GET'); }catch(e){ return 'No signal, or the remote is not set up yet'; }
   if(!info||!info.joiner) return 'Code not found';
@@ -6192,11 +6243,11 @@ function runCmds(all){ Object.keys(all).forEach(k=>{ if(RM.seen[k]) return; RM.s
 function start(){ strip(); if(typeof moCloseSettings==='function') moCloseSettings();
   if(RM.role==='main'){ clearInterval(RM.poll); RM.last=''; RM.lib=''; RM.poll=setInterval(pubState,250); pubState(); }
   else { // the remote shows the main phone's chains and blocks while linked; nothing it shows is saved on this phone
-    if(!RM.borrowed){ RM.borrowed=true; window.c2Save=c2Save=function(){}; window.libSave=libSave=function(){}; } } }
+    if(!RM.borrowed){ RM.borrowed=true; keep(true); window.c2Save=c2Save=function(){}; window.libSave=libSave=function(){}; } } }
 async function end(tell){ const c=RM.code; stopES(); clearInterval(RM.poll); const was=RM.borrowed; RM.role=null; RM.code=null; RM.linked=false; close(); strip();
   try{ sessionStorage.removeItem('fc_rm'); }catch(e){}
   if(tell&&c){ try{ await api(c,'','DELETE'); }catch(e){} }
-  if(was) location.replace(location.pathname+'?metonly=1'); }   // the remote phone goes back to its own chains and blocks
+  if(was){ keep(false); location.replace(HERE); } }   // the remote phone goes back to its own chains and blocks
 function stopES(){ if(RM.es){ RM.es.close(); RM.es=null; } }
 // ---------- the strip on both phones ----------
 function strip(){ let s=document.getElementById('rmStrip');
@@ -6207,12 +6258,14 @@ function strip(){ let s=document.getElementById('rmStrip');
   s.querySelector('button').onclick=()=>end(true); }
 // ---------- MAIN: publish what the remote needs to show, and press its own buttons for the remote ----------
 function pubState(){ if(RM.role!=='main'||!RM.linked) return;
-  const g=document.getElementById('fGo2'), st={bpm:(document.getElementById('dVal')||{}).textContent||'',go:g?g.textContent.trim():'',gc:g?g.className:'',ts:freeTs(),mc:!!FC.metChain,chf:CHF,sel:CHS.sel,on:!!C2.on,cur:C2.on?C2.cur:-1,cue:C2.cueI==null?-1:C2.cueI,ttl:(document.getElementById('metTitle')||{}).textContent||''};
+  const g=document.getElementById('fGo2'), st={bpm:(document.getElementById('dVal')||{}).textContent||'',go:g?g.textContent.trim():'',gc:g?g.className:'',ts:freeTs(),mc:!!FC.metChain,run:METONLY?'':runId(RUN.id),chf:CHF,sel:CHS.sel,on:!!C2.on,cur:C2.on?C2.cur:-1,cue:C2.cueI==null?-1:C2.cueI,ttl:(document.getElementById('metTitle')||{}).textContent||''};
   const j=JSON.stringify(st); if(j!==RM.last){ RM.last=j; api(RM.code,'/state','PUT',st).catch(()=>{}); }
   const lj=JSON.stringify({blocks:LIB.blocks,chains:CHS.list}); if(lj!==RM.lib){ RM.lib=lj; api(RM.code,'/lib','PUT',{j:lj}).catch(()=>{}); } }
 const q=s=>document.querySelector(s);
 function press(el){ if(el) el.click(); }
 function runCmd(c){ if(!c||!c.k) return; const v=c.v;
+  // main phone on the Drill: a playing Drill can only be stopped; otherwise go to the Met first
+  if(!METONLY){ if(FC.mode!=='field') fcMode('field'); if(view!=='met'||!freeOn){ if(playing||metLive()){ if(c.k==='go'){ if(playing) stop(); else c2Stop(); try{ fGoUI(); }catch(e){} } pubState(); return; } fcGo('met'); } }
   if(c.k==='go') press(q('#fGo2'));
   else if(c.k==='n') press(q(`#nudgeBar [data-n="${v}"]`));
   else if(c.k==='ntap') press(q('#nudgeBar .tap'));
@@ -6221,6 +6274,8 @@ function runCmd(c){ if(!c||!c.k) return; const v=c.v;
   else if(c.k==='ts'){ const [a,b]=String(v).split('/').map(Number); if(a&&b) setFreeTs(a,b); }
   else if(c.k==='bpm'){ setTestBpm(+v); freeUI(); setDial(prefs.testBpm,false); }
   else if(c.k==='chain'){ if(CHS.list[+v]) metLoadChain(+v); }
+  else if(c.k==='run'){ if(!METONLY) metLoadRun(String(v)); }
+  else if(c.k==='set'){ const e=q(`#setGrid:not([hidden]) .sbk[data-i="${+v}"]`); if(e) press(e); else if(RUN.id) runFromSet(+v); }
   else if(c.k==='unload'){ if(FC.metChain) metUnload(); }
   else if(c.k==='tile') c2TapTile(+v);
   pubState(); }
@@ -6228,7 +6283,8 @@ function runCmd(c){ if(!c||!c.k) return; const v=c.v;
 function applyLib(l){ let d; try{ d=JSON.parse(l.j); }catch(e){ return; } if(!d||!Array.isArray(d.chains)) return;
   LIB.blocks.splice(0,LIB.blocks.length,...d.blocks); CHS.list.splice(0,CHS.list.length,...d.chains); try{ c2RenderGrid(); }catch(e){} }
 function applyState(st){ RM.st=st;
-  if(st.mc&&(!FC.metChain||CHS.sel!==st.sel)&&CHS.list[st.sel]) metLoadChain(st.sel);
+  if(st.mc&&st.run&&!METONLY){ if(runId(RUN.id)!==st.run||!FC.metChain) try{ metLoadRun(st.run,true); }catch(e){} }
+  else if(st.mc&&(!FC.metChain||RUN.id||CHS.sel!==st.sel)&&CHS.list[st.sel]) metLoadChain(st.sel);
   else if(!st.mc&&FC.metChain) metUnload();
   if(st.mc&&st.chf) setCHF(st.chf);
   const f=freeTs(); if(st.ts&&(st.ts[0]!==f[0]||st.ts[1]!==f[1])) setFreeTs(st.ts[0],st.ts[1]);
@@ -6248,17 +6304,22 @@ document.addEventListener('click',e=>{ if(!isRemote()) return; const t=e.target.
   else if(t.closest('#nudgeBar')){ if(t.dataset.n){ k='n'; v=t.dataset.n; } else if(t.classList.contains('tap')) k='ntap'; }
   else if(t.closest('.fbpmrow')&&t.dataset.d){ k='d'; v=t.dataset.d; }
   else if(t.closest('#fTs')){ if(t.classList.contains('tap')) k='tap'; else if(/^\d+\/\d+$/.test(t.textContent.trim())){ k='ts'; v=t.textContent.trim(); local=true; } }
-  else if(t.id==='moUnl'||t.id==='metUnl'){ k='unload'; local=true; }
+  else if(t.id==='moUnl'||t.id==='metUnl'||t.id==='ulX'){ k='unload'; local=true; }
   else if(t.closest('#fcMode')&&!t.classList.contains('sel')){ e.stopImmediatePropagation(); e.preventDefault(); cantEdit(); return; }
+  else if(t.id==='mAB'){ e.stopImmediatePropagation(); e.preventDefault(); cantEdit(); return; }
+  else if(t.closest('#fcNav')&&t.dataset.k!=='met'){ e.stopImmediatePropagation(); e.preventDefault(); cantEdit('The remote runs the Met only'); return; }
   if(!k) return; send(k,v); if(!local){ e.stopImmediatePropagation(); e.preventDefault(); } },true);
 // chain cards (in the CHAINS sheet) load on both phones
-document.addEventListener('click',e=>{ if(!isRemote()) return; const c=e.target.closest('#moShList .cc,#metDrPan .pr'); if(c) send('chain',+c.dataset.i); },true);
+document.addEventListener('click',e=>{ if(!isRemote()) return; const c=e.target.closest('#moShList .cc'); if(c){ if(c.dataset.r) send('run',runId(c.dataset.r)); else send('chain',+c.dataset.i); return; }
+  const b=e.target.closest('#setGrid .sbk'); if(b){ e.stopImmediatePropagation(); e.preventDefault(); send('set',+b.dataset.i); } },true);
+// no voice commands from the remote: they would play on this phone
+{ const m=document.getElementById('bMic'); if(m) m.addEventListener('pointerdown',e=>{ if(!isRemote()) return; e.stopImmediatePropagation(); e.preventDefault(); cantEdit('No voice commands on the remote'); },true); }
 // turning the dial on the remote sends the new tempo when you let go
 const wh=document.getElementById('wheel'); if(wh) wh.addEventListener('pointerup',()=>{ if(isRemote()) send('bpm',prefs.testBpm); });
 window.fcRemote={open:a=>a==='enter'?enterPop():textPop(),isRemote,send};
 // opened from the link in the text, or still linked after a reload
 const rc=(location.search.match(/[?&]rc=(\d{4})/)||[])[1];
-if(rc){ history.replaceState(null,'',location.pathname+'?metonly=1'); join(rc).then(r=>{ if(r) enterPop(rc); }); }
+if(rc){ history.replaceState(null,'',HERE); join(rc).then(r=>{ if(r) enterPop(rc); }); }
 else { try{ const k=JSON.parse(sessionStorage.getItem('fc_rm')||'null'); if(k&&k.code) listen(k.code,k.role,true); }catch(e){} }
 })();
 </script>
