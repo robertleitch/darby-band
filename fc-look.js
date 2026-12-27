@@ -506,8 +506,8 @@ body.met.freem #hud,body.met.freem #infoRow{display:none!important}
 #metDrPan button.shc.full{${box('act')}color:#fff!important}
 /* a run on the Met: three-way switch, A-B, measure numbers, set tiles */
 #mcSw>button.sel:not(:first-child):not(:last-child){${box('actm')}margin:-1px 0!important;padding-bottom:3px!important;height:auto!important}
-#mAB{${box('chs')}${HEAD}color:var(--k-main)!important;font-size:14px!important}
-#mAB.on,#mAB.pick{${box('acts')}color:#fff!important}
+#mAB{${box('ch')}padding-bottom:3px!important;${HEAD}color:var(--k-main)!important;font-size:14px!important}
+#mAB.on,#mAB.pick{${box('act')}color:#fff!important}
 #mAB *{${HEAD}}
 #fieldWrap #mAB:not([hidden])~#ulTc{font-size:16px!important;letter-spacing:0!important}
 #mAB:not([hidden])~#ulTc i{width:9px!important}
