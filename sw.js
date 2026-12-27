@@ -2,7 +2,7 @@
 // The cache name stays darby-v3: Rehearsal.html opens this same cache to save its own copy.
 const CACHE='darby-v3';
 // Saved the first time the app is opened with a signal, so the opening screen, Met Only, BUILD and the main app all open with no signal.
-const CORE=['/','/admin/','/Rehearsal.html','/fc-met.js','/fc-look.js','/fc-head.woff2','/fc-text-400.woff2','/fc-text-500.woff2','/fc-text-600.woff2','/pwa.js','/manifest.webmanifest','/admin/fc.webmanifest',
+const CORE=['/','/admin/','/Rehearsal.html','/fc-met.js','/fc-look.js','/fc-qr.js','/c/','/fc-head.woff2','/fc-text-400.woff2','/fc-text-500.woff2','/fc-text-600.woff2','/pwa.js','/manifest.webmanifest','/admin/fc.webmanifest',
   '/admin/fc-icon-180.png','/admin/fc-icon-192.png','/admin/fc-icon-512.png','/icon-192.png','/icon-512.png','/apple-touch-icon.png','/kaushan.woff2'];
 // one copy per file: the ?v= / ?t= on the end of an address does not make a second copy
 const key=u=>u.origin+u.pathname;
