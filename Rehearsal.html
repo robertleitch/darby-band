@@ -5828,7 +5828,7 @@ html body.mottl #mcLine:not(#zz){top:71px}`; document.head.appendChild(st);
   setTimeout(()=>{ ttlUI(); tcUI(); },0); })();
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=71;
+const APP_V=72;
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6096,7 +6096,9 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   // BUILD: the new Blocks / Chains screens
   let layer=null;
   function openBuild(){ if(layer) return; layer=document.createElement('div'); layer.id='moBuild'; document.body.appendChild(layer);
-    const mount=()=>FCMet.mount(layer,{logo:MO_LOGO,store:{blocks:LIB.blocks,chains:CHS.list,save(){ libSave(); c2Save(); }},
+    const mount=()=>FCMet.mount(layer,{logo:MO_LOGO,store:{blocks:LIB.blocks,chains:CHS.list,save(){ libSave(); c2Save(); },
+        // called just before chain i leaves the list: unload it if it's on the metronome, and keep the loaded chain pointing at the same one
+        dropChain(i){ if(i===CHS.sel){ if(FC.metChain) metUnload(); C2.resume=null; CHS.sel=0; } else if(i<CHS.sel){ CHS.sel--; if(C2.chain>i) C2.chain--; } }},
       onRun:()=>{ closeSet(); closeBuild(); },onHome:()=>home.onclick(),onGear:openSet,
       onPlay(id){ const i=CHS.list.findIndex(c=>c.id===id); closeBuild(); if(i<0) return; metLoadChain(i); setTimeout(()=>{ try{ c2Start(0); }catch(e){ console.warn(e); } },0); }});
     if(window.FCMet) mount(); else { const s=document.createElement('script'); s.src='/fc-met.js?v='+APP_V; s.onload=mount; document.head.appendChild(s); } }
