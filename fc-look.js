@@ -10,6 +10,7 @@ function shape(fill,line,edge,cut,w,dash){ cut=cut||7; w=w||1.5; const h=w/2, r=
   return uri(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60">${edge?`<polygon points="${p(60)}" fill="${edge}"/>`:''}<polygon points="${p(edge?57:60)}" fill="${fill}" stroke="${line}" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:''}/></svg>`); }
 const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 const mix=(a,b,t)=>{ const x=hex(a),y=hex(b); return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join(''); };
+const lines=c=>uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 393 659" preserveAspectRatio="none" fill="none" stroke="${c}" stroke-width="1.2" opacity=".55">${[0,9,18,27,36].map(i=>`<path vector-effect="non-scaling-stroke" d="M-20 ${60+i}Q160 ${20+i} 420 ${i-90}M${230+i} 690Q${330+i} 480 ${440+i} 380"/>`).join('')}</svg>`); // the faint background lines
 // chain and block tiles keep their own colors in every theme: [fill, line]
 const TILE={st:['#ffffff',null],acc:['#e9f8ef','#2e9d6a'],dec:['#fbede6','#d47a3c'],stp:['#fbe9e7','#b3261e'],ci:['#fbe9e7','#b3261e'],loop:['#e3f4f4','#0f8a8a'],hold:['#eef0f2','#5d6773'],fol:['#f3eefc','#7b4fd6'],chain:['#e6edf5',null],up:['#e6effb','#3b6fb6'],mark:['#e8eef5',null]};
 const keep=[]; // the drawings, decoded ahead of time so a button never blinks the first time it lights up
@@ -20,7 +21,7 @@ function theme(main,sec,panel){ const W='#ffffff', deep=mix(main,'#000000',.4), 
     loopon:shape('#2e8b57','#1c5e39','')};
   for(const k in TILE){ const [f,l]=TILE[k]; v['t-'+k]=shape(f,l||(k==='chain'||k==='mark'?main:line),soft,7,1.5,k==='fol'?'4 3':'');
     v['on-'+k]=shape(f,sec,mix(sec,'#000000',.35),7,4.5); v['cue-'+k]=shape(f,'#e8a317','#a8730a',7,4.5); v['rm-'+k]=shape(f,'#2e8b57','#1c5e39',7,4.5); }
-  v.bg=uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 393 659" preserveAspectRatio="none" fill="none" stroke="${mix(sec,W,.78)}" stroke-width="1.2" opacity=".55">${[0,9,18,27,36].map(i=>`<path vector-effect="non-scaling-stroke" d="M-20 ${60+i}Q160 ${20+i} 420 ${i-90}M${230+i} 690Q${330+i} 480 ${440+i} 380"/>`).join('')}</svg>`);
+  v.bg=lines(mix(sec,W,.78));
   const st=document.documentElement.style; keep.length=0;
   for(const k in v){ st.setProperty('--k-'+k,v[k]); const im=new Image(); im.src=v[k].slice(5,-2); if(im.decode) im.decode().catch(()=>{}); keep.push(im); }
   st.setProperty('--k-main',main); st.setProperty('--k-second',sec); st.setProperty('--k-line',line); st.setProperty('--k-soft',soft); st.setProperty('--k-pale',pale); st.setProperty('--k-second-deep',mix(sec,'#000000',.35)); st.setProperty('--k-tint',panel); }
@@ -44,7 +45,7 @@ body.metonly,#moBuild{background:var(--k-bg) 0 0/100% 100% no-repeat,linear-grad
 body.metonly::after{${STRIPE('var(--k-main)','var(--k-second)')}}
 .fxm{--main:var(--k-main);--text:#1c2733;--muted:#5d6773}
 #fieldWrap,#fieldWrap *,.fxm,.fxm *,#moSet,#moSet *,#moSheet,#moSheet *,#rmPop,#rmPop *{${TEXT}}
-#fieldWrap button,#fieldWrap button span,.fxm button,.fxm button span,.fxm .fx-ttl,#fieldWrap #dVal,#fieldWrap #c2Beats>i,.fx-cc b,.fx-t span,.fx-t b,.fx-mk,.fx-gl,#fieldWrap #metTitle,#fieldWrap .c2sq b,#fieldWrap .c2div span{${HEAD}}
+#fieldWrap button,#fieldWrap button span,.fxm button,.fxm button span,.fxm .fx-ttl,#fieldWrap #dVal,#fieldWrap #c2Beats>i,.fx-cc b,.fx-t span,.fx-t b,.fx-mk,.fx-gl,#fieldWrap #metTitle,#fieldWrap #moTtl,#fieldWrap .nm,#fieldWrap #ulTc,#fieldWrap .c2sq b,#fieldWrap .c2div span{${HEAD}}
 
 /* top bar, shared by RUN and BUILD */
 #topBar button,.fx-top button,.fx-tabs button,.fx-sortb,.fbpmrow button,#nudgeBar button,.tswrap button,#lpB,#ulX{${box('ch')}color:var(--k-main)!important;padding-bottom:3px!important}
@@ -72,7 +73,8 @@ body.metonly::after{${STRIPE('var(--k-main)','var(--k-second)')}}
 .wheel .wc{background:var(--k-main)!important;box-shadow:0 0 0 3px var(--k-second),0 0 0 4.5px #fff!important}
 .wheel small{color:#fff!important;opacity:.8;font-weight:600!important}
 #fieldWrap #dVal{letter-spacing:-.5px!important;line-height:.95!important}
-#mcLine,#mcLine *{color:var(--k-main)!important}
+#mcLine,#mcLine *,#ulTc{color:var(--k-main)!important}
+#fieldWrap #ulTc{font-size:21px!important;line-height:1!important;letter-spacing:.2px!important}
 
 /* beat lights: plain color changes only, so lighting up stays instant */
 #c2Beats>i{position:relative!important;isolation:isolate;border:0!important;border-radius:0!important;box-shadow:none!important;clip-path:${CUT(7)};background:linear-gradient(var(--k-line) calc(100% - 3px),var(--k-pale) 0)!important;color:#9fb0c3!important;font-size:32px!important}
@@ -90,9 +92,9 @@ body.metonly::after{${STRIPE('var(--k-main)','var(--k-second)')}}
 #metDrBtn,#moSheet #moShBar{${box('act')}color:#fff!important;font-size:16px!important;letter-spacing:1.5px!important}
 
 /* RUN: chain side */
-#fieldWrap #metTitle{color:var(--k-main)!important;font-size:27px!important;letter-spacing:.2px!important}
-#metTitle .chi{vertical-align:-3px!important;position:static!important;transform:none!important;align-self:center!important;margin-top:0!important}
-#fieldWrap #metTitle small{${TEXT}font-style:normal!important;text-transform:none!important;font-weight:500!important;letter-spacing:0!important;color:#5d6773!important}
+#fieldWrap #metTitle,#fieldWrap #moTtl{color:var(--k-main)!important;font-size:27px!important;letter-spacing:.2px!important}
+#metTitle .chi,#moTtl .chi{vertical-align:-3px!important;position:static!important;transform:none!important;align-self:center!important;margin-top:0!important}
+#fieldWrap #metTitle small,#fieldWrap #moTtl small{${TEXT}font-style:normal!important;text-transform:none!important;font-weight:500!important;letter-spacing:0!important;color:#5d6773!important}
 #fieldWrap .c2div span{color:var(--k-main)!important;font-size:17px!important;letter-spacing:.8px!important}
 .c2div::before,.c2div::after{background:var(--k-main)!important}
 .c2sq{${box('t-st')}padding-bottom:5px!important}
@@ -210,9 +212,10 @@ ${['on','cue','rm'].map(s=>['st','acc','dec','stp','ci','loop','hold','fol','cha
 #rmStrip button{${box('chs')}color:var(--k-main)!important;font-size:15px!important;padding-bottom:0!important}
 `;
 
-const WN='#253d56',WG='#4a8a5a';
+const WN='#253d56',WG='#4a8a5a',WL='#3b6595',WP='#15263a'; // opening screen (dark): navy, green, outline, box fill
 const WELCOME=`
-.pbody:has(>.wv){background:var(--k-bg) 0 0/100% 100% no-repeat,linear-gradient(#f4f5f2,#e9eef3)!important}
+html:has(.real .wv),body.real:has(.wv){background:#101e2e!important}
+.pbody:has(>.wv){background:var(--k-bg) 0 0/100% 100% no-repeat,linear-gradient(#101e2e,#0a141f)!important}
 .real:has(.wv)::after{${STRIPE(WN,'#4f8fd6')}}
 .wv,.wv *{${TEXT}}
 .wv h1{${HEAD}font-size:min(47px,11.4vw)!important;letter-spacing:.2px!important;line-height:.95!important}
@@ -231,10 +234,20 @@ const WELCOME=`
 .wv .wcard p{font-weight:500!important;max-width:128px}
 .wv .wcard button{${box('act')}${HEAD}font-size:23px!important;letter-spacing:.9px!important}
 .wv .wcard button.go{${box('wgreen')}}
+.wv h1,.wv h2,.wv .wtag,.wv .wrow b,.wv .wcard p{color:#fff!important}
+.wv .wsub,.wv .wrow span,.wv .wsign{color:#b4c4d6!important}
+.wv .wrow,.wv .wtag{border-color:#2b425b!important}
+.wv .wmet .wt b,.wv .wcard button:not(.go){color:${WN}!important}
+.wv .wmet .wt span{color:#5d6773!important}
+.wv .wcard small{color:#7fc493!important}
+.wv .wcard button:not(.go){${box('wsign')}}
+.wv .wsign button{color:#8bbcf0!important}
+.wv .wlogo{box-shadow:0 0 0 1.5px ${WL}!important}
 `;
 window.FCLook={theme,
   met(){ add('fcLook',MET); },
-  welcome(){ theme(WN,'#4f8fd6','#ecf1f8'); const st=document.documentElement.style, dk='#13243a', gd='#2b5c39';
-    st.setProperty('--k-wmet',shape(WN,WN,dk,9)); st.setProperty('--k-wopen',shape(WG,'#d6ecdc',gd)); st.setProperty('--k-wgreen',shape(WG,WG,gd)); st.setProperty('--k-wcard',shape('#ffffff',WN,'#b4c4d6',9));
+  welcome(){ theme(WN,'#4f8fd6','#ecf1f8'); const gd='#2b5c39', W='#ffffff', we='#9fb6d0', set=(k,v)=>document.documentElement.style.setProperty('--k-'+k,v);
+    set('bg',lines('#2f5178')); set('panel',shape(WP,WL,'',9)); set('act',shape(WN,'#4f8fd6','#1a3a60'));
+    set('wmet',shape(W,W,we,9)); set('wsign',shape(W,W,we)); set('wopen',shape(WG,'#d6ecdc',gd)); set('wgreen',shape(WG,WG,gd)); set('wcard',shape(WP,WL,'#0b1826',9));
     add('fcLookW',WELCOME); }};
 })();

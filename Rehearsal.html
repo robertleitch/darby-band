@@ -4713,7 +4713,7 @@ const _metDrawer6=metDrawer; metDrawer=function(){ _metDrawer6(); const b=$('met
 // chain name near the top of the Met when a chain is loaded
 function metTitle(){ const run=$('c2Run'); if(!run) return; let t=$('metTitle'); if(!t){ t=document.createElement('div'); t.id='metTitle'; run.insertBefore(t,run.firstChild); }
   const c=c2Cur(); const show=FC.mode==='field'&&FC.metChain&&c&&!C2UI.unl; t.hidden=!show; if(!show) return;
-  const inf=c2Info(c); const k=c.name+'|'+inf.n; if(t.dataset.k===k) return; t.dataset.k=k; t.innerHTML=`${CHAINI} ${c2Esc(c.name)} <small>· ${inf.n} block${inf.n===1?'':'s'} · ${c2Tm(inf.t)}</small>`; }
+  const inf=c2Info(c); const k=c.name+'|'+inf.n; if(t.dataset.k===k) return; t.dataset.k=k; t.innerHTML=`${CHAINI} <span class="nm">${c2Esc(c.name)}</span> <small>· ${inf.n} block${inf.n===1?'':'s'} · ${c2Tm(inf.t)}</small>`; }
 // drill pull tabs (Hide info · Subsets · Run): read their chevron and show two arrows
 (function htabTick(){ requestAnimationFrame(htabTick); document.querySelectorAll('button.htab').forEach(b=>{ const c=b.querySelector('.chev'); if(!c) return; const d=/[⌄▾v]/.test(c.textContent)?'down':'up'; if(b.dataset.dir!==d) b.dataset.dir=d; if(!b.classList.contains('dar')) b.classList.add('dar'); }); })();
 // SETS side tab: letters stacked top to bottom
@@ -4886,7 +4886,7 @@ const _drawerRuns31=drawerRuns; drawerRuns=function(){ _drawerRuns31(); const p=
 const _metTitle31=metTitle; metTitle=function(){ _metTitle31(); const t=$('metTitle'); if(!t||t.hidden) return; const pct=Math.round(CHF*100);
   const k=(RUN.id||'')+'|'+pct; if(t.dataset.k31===k&&t.dataset.k===t.dataset.k31b) return;
   if(RUN.id){ t.innerHTML=`${FEET} ${c2Esc(RUN.chain.name)} <small>· sets ${c2Esc(SETS[RUN.a].l)}–${c2Esc(SETS[RUN.z].l)}</small>`; }
-  if(pct!==100){ const sp=document.createElement('span'); sp.className='rpct'; sp.textContent=` · ${pct}%`; t.appendChild(sp); }
+  if(pct!==100&&!document.body.classList.contains('metonly')){ const sp=document.createElement('span'); sp.className='rpct'; sp.textContent=` · ${pct}%`; t.appendChild(sp); }
   t.dataset.k31=k; t.dataset.k31b=t.dataset.k; };
 // hand off between Met and Drill without stopping
 function chainNextBeat(){ if(!C2.on||!ac) return null; const now=ac.currentTime+0.04;
@@ -5018,7 +5018,7 @@ let mcLineKey='';
 (function mcLineTick(){ requestAnimationFrame(mcLineTick); const d=$('mcLine'), sw=$('mcSw'), tr=$('fTs'); if(!d) return;
   const on=!!(C2.on&&sw&&!sw.hidden&&fPage==='tempo'&&!RUN.id);
   // chain line under the switch: chain name · block · bar (the run view's own words)
-  let html=''; if(on){ const c=C2.chain!=null?CHS.list[C2.chain]:c2Cur(); const parts=(($('c2RunWhat')||{}).textContent||'').split(' · ').filter(x=>x&&!/^\d+ bpm$/.test(x)&&!/^\d+\/\d+$/.test(x)); html=CHAINI+' <b>'+c2Esc(c?c.name:'')+'</b>'+(parts.length?' · '+c2Esc(parts.join(' · ')):''); }
+  let html=''; if(on){ const c=C2.chain!=null?CHS.list[C2.chain]:c2Cur(); const parts=(($('c2RunWhat')||{}).textContent||'').split(' · ').filter(x=>x&&!/^\d+ bpm$/.test(x)&&!/^\d+\/\d+$/.test(x)); html=document.body.classList.contains('metonly')?c2Esc(parts.join(' · ')):CHAINI+' <b>'+c2Esc(c?c.name:'')+'</b>'+(parts.length?' · '+c2Esc(parts.join(' · ')):''); }
   if(html!==mcLineKey){ const was=!d.hidden; mcLineKey=html; d.hidden=!on; d.innerHTML=html; document.body.classList.toggle('mcline',on); if(was!==on) try{ freeLayout(); }catch(e){} }
   // meter buttons: follow the playing block and lock while the chain runs
   if(!tr) return; const lock=!!C2.on; tr.classList.toggle('lock',lock); if(!lock) return;
@@ -5794,8 +5794,35 @@ const _fGoUI59=fGoUI; fGoUI=function(){ _fGoUI59(); const b=$('fGo2'); if(!b||te
   row.after(r); const ui=()=>r.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.v===TAPSET));
   r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ TAPSET=b.dataset.v; try{ localStorage.setItem('rm_tapset',TAPSET); }catch(e){} if(TAPSET==='play') CUE=-1; ui(); cueMark(); try{ fGoUI(); }catch(e){} }); ui(); })();
 try{ setGridUI(); }catch(e){}
+/* ================= v69 (Met Only): chain name on the Met side too, and the chain's tempo change beside the ✕ ================= */
+(function(){ const fr=$('free'), bar=$('mcBar'); if(!fr||!bar) return; const mo=()=>document.body.classList.contains('metonly');
+  const tt=document.createElement('div'); tt.id='moTtl'; tt.hidden=true; fr.appendChild(tt);
+  const tc=document.createElement('span'); tc.id='ulTc'; tc.hidden=true; tc.innerHTML='<i></i><b></b>'; bar.appendChild(tc);
+  // the same words in the same spot as the chain side's title, so nothing jumps when you flip the switch
+  function ttlUI(){ const t=$('metTitle'), on=!!(mo()&&t&&!t.hidden&&!bar.hidden&&fPage==='tempo'); if(on&&tt.innerHTML!==t.innerHTML) tt.innerHTML=t.innerHTML;
+    if(tt.hidden===on){ tt.hidden=!on; document.body.classList.toggle('mottl',on); try{ freeLayout(); }catch(e){} } }
+  // total change from the chain's own tempo, counted on its first block (what −10 −1 +1 +10 change). The sign has a fixed spot; only the digits after it change.
+  function tcUI(){ const b=mo()&&FC.metChain?chainBase():0, d=b?Math.round(b*CHF)-Math.round(b):0; tc.hidden=!d; if(d){ tc.firstChild.textContent=d>0?'+':'−'; tc.lastChild.textContent=Math.abs(d); } }
+  const _metTitle69=metTitle; metTitle=function(){ _metTitle69(); ttlUI(); tcUI(); };
+  const _mcUI69=mcUI; mcUI=function(){ _mcUI69(); ttlUI(); tcUI(); };
+  // While a chain plays, the Met side's tempo buttons, TAP and dial change the chain itself, the same way the chain side's buttons do
+  document.querySelectorAll('.fbpmrow>button[data-d]').forEach(b=>{ const was=b.onclick; b.onclick=e=>{ if(mo()&&C2.on&&!RUN.id) return nudge(+b.dataset.d); return was.call(b,e); }; });
+  const _setTestBpm69=setTestBpm; setTestBpm=function(v){ if(!(mo()&&C2.on&&!RUN.id)) return _setTestBpm69(v);
+    const s=C2.segs[C2.i], now=s&&s.a?c2Tempo(s,Math.min(C2.bar,Math.max(0,(s.bars||1)-1)),C2.beat):chainBase()*CHF; v=Math.max(30,Math.min(300,Math.round(v))); setCHF(CHF*v/now); prefs.testBpm=v; };
+  const st=document.createElement('style'); st.textContent=`
+#moTtl{position:absolute;left:12px;right:12px;top:36px;z-index:6;display:flex;align-items:baseline;justify-content:center;gap:6px;text-align:center;line-height:normal;pointer-events:none}
+#moTtl small{font-size:12.5px}
+body.metonly :is(#metTitle,#moTtl) .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 3px;margin:0 -3px}
+body.metonly :is(#metTitle,#moTtl) small{flex:none;white-space:nowrap}
+#moTtl[hidden],#ulTc[hidden]{display:none!important}
+#ulTc{position:absolute;left:62px;top:8px;height:22px;display:flex;align-items:center;pointer-events:none}
+#ulTc i{width:12px;text-align:center}#ulTc b{font:inherit}
+html body.mottl #fpTempo:not(#zz#yy#xx#ww){padding-top:70px!important}
+html body.mottl #mcLine:not(#zz){top:71px}`; document.head.appendChild(st);
+  setTimeout(()=>{ ttlUI(); tcUI(); },0); })();
+
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=68;
+const APP_V=69;
 try{ $('spVer').textContent='VERSION '+APP_V; }catch(e){}
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
@@ -6173,7 +6200,7 @@ function strip(){ let s=document.getElementById('rmStrip');
   s.querySelector('button').onclick=()=>end(true); }
 // ---------- MAIN: publish what the remote needs to show, and press its own buttons for the remote ----------
 function pubState(){ if(RM.role!=='main'||!RM.linked) return;
-  const g=document.getElementById('fGo2'), st={bpm:(document.getElementById('dVal')||{}).textContent||'',go:g?g.textContent.trim():'',gc:g?g.className:'',ts:freeTs(),mc:!!FC.metChain,sel:CHS.sel,on:!!C2.on,cur:C2.on?C2.cur:-1,cue:C2.cueI==null?-1:C2.cueI,ttl:(document.getElementById('metTitle')||{}).textContent||''};
+  const g=document.getElementById('fGo2'), st={bpm:(document.getElementById('dVal')||{}).textContent||'',go:g?g.textContent.trim():'',gc:g?g.className:'',ts:freeTs(),mc:!!FC.metChain,chf:CHF,sel:CHS.sel,on:!!C2.on,cur:C2.on?C2.cur:-1,cue:C2.cueI==null?-1:C2.cueI,ttl:(document.getElementById('metTitle')||{}).textContent||''};
   const j=JSON.stringify(st); if(j!==RM.last){ RM.last=j; api(RM.code,'/state','PUT',st).catch(()=>{}); }
   const lj=JSON.stringify({blocks:LIB.blocks,chains:CHS.list}); if(lj!==RM.lib){ RM.lib=lj; api(RM.code,'/lib','PUT',{j:lj}).catch(()=>{}); } }
 const q=s=>document.querySelector(s);
@@ -6196,6 +6223,7 @@ function applyLib(l){ let d; try{ d=JSON.parse(l.j); }catch(e){ return; } if(!d|
 function applyState(st){ RM.st=st;
   if(st.mc&&(!FC.metChain||CHS.sel!==st.sel)&&CHS.list[st.sel]) metLoadChain(st.sel);
   else if(!st.mc&&FC.metChain) metUnload();
+  if(st.mc&&st.chf) setCHF(st.chf);
   const f=freeTs(); if(st.ts&&(st.ts[0]!==f[0]||st.ts[1]!==f[1])) setFreeTs(st.ts[0],st.ts[1]);
   paint(); }
 function paint(){ const st=RM.st; if(!st||RM.role!=='remote') return;
