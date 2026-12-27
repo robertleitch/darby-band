@@ -237,13 +237,13 @@ function toast(m){const t=document.createElement('div');t.className='fx-toast';t
 
 /* ---------------- tiles ---------------- */
 function tileBlock(b,num,cls){return `<div class="fx-t ${kindOf(b)} ${cls||''}">${num!=null?`<em>${num}</em>`:''}<b>${esc(b.name)}</b><span>${tempoTxt(b)}</span><small>${b.ts[0]}/${b.ts[1]} · ${b.bars} bar${b.bars===1?'':'s'}</small></div>`}
-function tilePreset(t,sub,num,cls){const p=PRE[t];return `<div class="fx-t ${cls||''}" style="background:${p.bg};border-color:${p.c}">${num!=null?`<em>${num}</em>`:''}<b>${p.n}</b><span style="color:${p.c}">${p.sym}</span><small>${esc(sub)}</small></div>`}
+function tilePreset(t,sub,num,cls){const p=PRE[t];return `<div class="fx-t k-${t} ${cls||''}" style="background:${p.bg};border-color:${p.c}">${num!=null?`<em>${num}</em>`:''}<b>${p.n}</b><span style="color:${p.c}">${p.sym}</span><small>${esc(sub)}</small></div>`}
 function tileChain(c,num,cls,sub){const f=info(c);return `<div class="fx-t chain ${cls||''}">${num!=null?`<em>${num}</em>`:''}${ICON.chains}<b>${esc(c.name)}</b>${strip(f.kinds)}<small>${sub||`${f.n} block${f.n===1?'':'s'} · ${fmt(f.t)}`}</small></div>`}
 function presetSub(it,prevBpm){if(it.t==='loop')return prevBpm?`${prevBpm} · until tap`:'until tap';if(it.t==='stop')return (it.n==null?4:it.n)?`count-off ${it.n==null?4:it.n}`:'no count-off';
  if(it.t==='hold')return it.sec?`${it.sec}s${it.n?` · count ${it.n}`:''}`:(it.n?`count ${it.n}`:'until tap');return ''}
 function tileItem(it,num,cls,prevBpm){if(it.t==='ref'){const b=blk(it.id);return b?tileBlock(b,num,cls):`<div class="fx-t ${cls||''}"><b>missing</b></div>`}
  if(it.t==='chain'){const c=chn(it.id);return c?tileChain(c,num,cls):`<div class="fx-t ${cls||''}"><b>missing</b></div>`}
- if(it.t==='div')return `<div class="fx-t ${cls||''}" style="background:#e8eef5;border-color:#253d56;color:#253d56"><b>Marker</b><span style="color:#253d56">⚑</span><small style="color:#253d56">${esc(it.name||'Marker')}</small></div>`;
+ if(it.t==='div')return `<div class="fx-t k-div ${cls||''}" style="background:#e8eef5;border-color:#253d56;color:#253d56"><b>Marker</b><span style="color:#253d56">⚑</span><small style="color:#253d56">${esc(it.name||'Marker')}</small></div>`;
  if(it.t==='follow')return `<div class="fx-t ${cls||''}">${num!=null?`<em>${num}</em>`:''}<b>Follow</b><span>${prevBpm||'↳'}</span><small>${it.bars||1} bar${(it.bars||1)===1?'':'s'}</small></div>`;
  if(!PRE[it.t])return `<div class="fx-t ${cls||''}">${num!=null?`<em>${num}</em>`:''}<b>${esc(it.t)}</b></div>`;
  return tilePreset(it.t,presetSub(it,prevBpm),num,cls)}
