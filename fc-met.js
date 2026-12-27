@@ -1,6 +1,7 @@
 /* Field Commander · Metronome Only (free) with Blocks and Chains.
    One self-contained module so the main app can load the same engine later.
    Use: FCMet.mount(element, {onHome}) · FCMet.stop()
+   The full app also passes voice (what its hold-to-talk button shows), onVoice(button) and onSounds() for a SOUNDS tab.
    Data is kept on this device (localStorage "fcmet.v1"). Item formats match Rehearsal.html:
    block {id,name,ts:[n,d],a,b,bars,crv}, chain {id,name,items:[{t:'ref',id}|{t:'loop'}|{t:'stop',n}|{t:'hold',n,sec}|{t:'div',name}|{t:'chain',id}]} */
 (function(){
@@ -51,7 +52,7 @@ function save(){if(opts.store){try{localStorage.setItem(KEY+'.ui',JSON.stringify
  try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
 /* main app mode: Blocks and Chains are the main app's own lists (same objects), only the screen comes from here */
 function loadStore(){let ui={};try{ui=JSON.parse(localStorage.getItem(KEY+'.ui')||'{}')||{}}catch(e){}
- DB={v:1,blocks:opts.store.blocks,chains:opts.store.chains,slots:[],bpm:120,ts:'4/4',mode:'build',tab:ui.tab==='blocks'?'blocks':'chains',sortB:ui.sortB||'created',sortC:ui.sortC||'created',loaded:null}}
+ DB={v:1,blocks:opts.store.blocks,chains:opts.store.chains,slots:[],bpm:120,ts:'4/4',mode:'build',tab:(opts.tab||ui.tab)==='blocks'?'blocks':'chains',sortB:ui.sortB||'created',sortC:ui.sortC||'created',loaded:null}}
 const blk=id=>DB.blocks.find(x=>x.id===id);
 const chn=id=>DB.chains.find(x=>x.id===id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -117,6 +118,7 @@ const CSS=`
 .fx-gear{width:44px;flex:none;font-size:20px!important;padding:0!important;letter-spacing:0!important}
 .fx-fc{flex:1 1 auto;margin-left:auto;display:flex;align-items:center;gap:6px;background:#fff;color:var(--main);border:1px solid var(--main);padding:0 8px 0 5px!important;font-size:13px!important;letter-spacing:0!important;font-weight:800!important;min-width:0;overflow:hidden}
 .fx-fc img{width:28px;height:28px;border-radius:6px;flex:none}
+.fx-voice{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;touch-action:none}
 .fx-ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .fx-tabs{display:flex;gap:8px;flex:none}.fx-tabs button{flex:1;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 4px}
 .fx-panel{flex:1;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;padding:10px;gap:8px;position:relative}
@@ -186,7 +188,7 @@ const CSS=`
 .fx-beats i.on{background:var(--main);border-color:var(--main);color:#fff}.fx-beats i.on.one{background:#e8a317;border-color:#e8a317}
 /* popups */
 .fx-ov{position:absolute;inset:0;z-index:50;background:rgba(28,39,51,.45);display:flex;justify-content:center;padding:14px 20px 20px;align-items:center}
-.fx-ov.top{align-items:flex-start}.fx-ov.bot{align-items:flex-end;padding-bottom:40px}
+.fx-ov.top{align-items:flex-start;padding-top:calc(14px + var(--sat,0px))}.fx-ov.bot{align-items:flex-end;padding-bottom:40px}
 .fx-card{position:relative;z-index:70;background:#fff;border-radius:12px;padding:20px;width:100%;max-width:360px;box-shadow:0 12px 32px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:10px;max-height:100%}
 .fx-card.wide{max-width:none;padding:14px}
 .fx-card .big .bi{width:22px;height:22px;vertical-align:-3px;margin-right:6px}
@@ -273,18 +275,18 @@ function render(){if(!root)return;closePop(true);
  const run=DB.mode!=='build';
  root.innerHTML=`<div class="fx-top"><div class="fx-sw"><button data-mode="run" class="${run?'on':''}">${ICON.run}RUN</button><button data-mode="build" class="${run?'':'on'}">${ICON.build}BUILD</button></div>
   <button class="fx-act fx-gear" aria-label="Settings">⚙</button>
-  <button class="fx-fc" id="fxHome" title="Back to the opening screen"><img src="${opts.logo||''}" alt="">Field Commander</button></div>`+(run?runHTML():buildHTML());
+  ${opts.voice?`<button class="fx-voice" id="fxVoice">${opts.voice}</button>`:`<button class="fx-fc" id="fxHome" title="Back to the opening screen"><img src="${opts.logo||''}" alt="">Field Commander</button>`}</div>`+(run?runHTML():buildHTML());
  $$('[data-mode]').forEach(b=>b.onclick=()=>{if(opts.store){if(b.dataset.mode==='run'&&opts.onRun)opts.onRun();else if(UI.chain){UI.chain=null;render()}return}UI.drawer=false;if(DB.mode===b.dataset.mode&&b.dataset.mode==='build'&&UI.chain){UI.chain=null}DB.mode=b.dataset.mode;save();render()});
- $('#fxHome').onclick=()=>{stop();opts.onHome&&opts.onHome()};
+ if($('#fxHome'))$('#fxHome').onclick=()=>{stop();opts.onHome&&opts.onHome()};
+ if($('#fxVoice')&&opts.onVoice)opts.onVoice($('#fxVoice'));
  {const g=$('.fx-gear');if(g)g.onclick=()=>{opts.onGear&&opts.onGear()}}
  if(run)bindRun();else bindBuild();}
 
 /* ======== BUILD ======== */
 function buildHTML(){const tab=DB.tab||'blocks';
- const tabs=`<div class="fx-tabs">${[['blocks','BLOCKS'],['chains','CHAINS']].map(([k,l])=>`<button data-tab="${k}" class="fx-ch ${tab===k?'on':''}">${ICON[k]}${l}</button>`).join('')}</div>`;
+ const tabs=`<div class="fx-tabs">${[['blocks','BLOCKS'],['chains','CHAINS'],...(opts.onSounds?[['sounds','SOUNDS']]:[])].map(([k,l])=>`<button data-tab="${k}" class="fx-ch ${tab===k?'on':''}">${ICON[k]}${l}</button>`).join('')}</div>`;
  if(tab==='chains'&&UI.chain&&chn(UI.chain))return tabs+builderHTML();
  if(tab==='chains')return tabs+chainsHTML();
- if(tab==='sounds')return tabs+`<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${ICON.sounds}<span class="fx-ttl">Sounds</span></div></div><div class="fx-empty">Sounds are coming later.</div></div>`;
  return tabs+blocksHTML()}
 function blockSections(list,tileFn){const st=list.filter(b=>b.a===b.b),tc=list.filter(b=>b.a!==b.b);let h='';
  if(st.length)h+=`<div class="fx-gl">STEADY</div>`+st.map(tileFn).join('');
@@ -302,7 +304,7 @@ function builderHTML(){const c=chn(UI.chain),f=info(c);let num=0,prevBpm=null;co
  <div class="fx-scroll" id="fxBScroll"><div class="fx-grid" id="fxBGrid">${cells}<div class="fx-t plus" id="fxAddEnd"><span>+</span><small>ADD</small></div></div></div></div>
  <button class="fx-go" id="fxBPlay">${ICON.run.replace('16','22').replace('16','22')}PLAY</button>`}
 function bindBuild(){
- $$('[data-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.tab==='sounds'){toast('Sounds are coming later');return}DB.tab=b.dataset.tab;UI.chain=null;save();render()});
+ $$('[data-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.tab==='sounds'){opts.onSounds();return}DB.tab=b.dataset.tab;UI.chain=null;save();render()});
  $$('[data-sort]').forEach(b=>b.onclick=()=>sortPop(b.dataset.sort));
  if($('#fxNewB'))$('#fxNewB').onclick=()=>blockEditor(null);
  $$('[data-b]').forEach(el=>el.onclick=()=>blockPop(el.dataset.b));

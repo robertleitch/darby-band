@@ -1,6 +1,6 @@
 /* Field Commander: the look (cut corners, raised edges, slanted headings). Colors and lettering only; no timing or behavior lives here.
-   Used by Met Only (Rehearsal.html), its BUILD screens (fc-met.js) and the opening screen (admin/index.html).
-   Use: FCLook.met() once · FCLook.theme(main, second, panel) on every color theme change · FCLook.welcome() on the opening screen.
+   Used by the whole rehearsal app (Rehearsal.html: Met Only and the full app), its BUILD screens (fc-met.js) and the opening screen (admin/index.html).
+   Use: FCLook.met() once in Met Only, FCLook.full() once in the full app (the same look plus the parts only it has) · FCLook.theme(main, second, panel) on every color theme change · FCLook.welcome() on the opening screen.
    Fonts: Barlow Condensed 800 italic (fc-head) and Kanit (fc-text), both SIL Open Font License 1.1. */
 (function(){
 /* ---------------- shapes: one drawing (cut corners + thin line + optional raised edge) stretched over any box ---------------- */
@@ -21,7 +21,7 @@ function theme(main,sec,panel){ const W='#ffffff', soft=mix(main,W,.68), line=mi
     panel:shape(panel,line,'',9),field:shape(panel,line,''),box:shape(W,line,pale,8),card:shape(W,main,soft,9),mark:shape('#e8eef5',line,'',6),off:shape(W,line,''),
     go:shape('#2e8b57','#1c5e39','#1c5e39'),stop:shape('#b3261e','#7c1f18','#7c1f18'),tap:shape('#0f8a8a','#0a5c5c','#0a5c5c'),armed:shape('#0b6b6d','#9be3e4','#0a4a4c',7,3),del:shape(W,'#b3261e','#e3b7b3'),
     loopon:shape('#2e8b57','#1c5e39','#1c5e39'),
-    actl:shape(main,main,soft,7,1.5,'','tl bl'),actr:shape(main,main,soft,7,1.5,'','tr br'),sheet:shape(panel,line,'',9,1.5,'','tl tr'),slot:shape(panel,main,'',7,1.5,'5 4')};
+    actl:shape(main,main,soft,7,1.5,'','tl bl'),actr:shape(main,main,soft,7,1.5,'','tr br'),actm:shape(main,main,soft,7,1.5,'','none'),sheet:shape(panel,line,'',9,1.5,'','tl tr'),slot:shape(panel,main,'',7,1.5,'5 4')};
   for(const k in TILE){ const [f,l]=TILE[k]; v['t-'+k]=shape(f,l||(k==='chain'||k==='mark'?main:line),soft,7,1.5,k==='fol'?'4 3':'');
     v['on-'+k]=shape(f,sec,mix(sec,'#000000',.35),7,3); v['cue-'+k]=shape(f,'#e8a317','#a8730a',7,3); v['rm-'+k]=shape(f,'#2e8b57','#1c5e39',7,3); }
   v.bg=lines(mix(sec,W,.78));
@@ -44,8 +44,8 @@ function add(id,css){ if(document.getElementById(id)) return; const s=document.c
 
 const MET=`
 /* page */
-body.metonly,#moBuild{background:var(--k-bg) 0 0/100% 100% no-repeat,linear-gradient(#f4f5f2,#e9eef3)!important}
-body.metonly::after{${STRIPE('var(--k-main)','var(--k-second)')}}
+body,#moBuild{background:var(--k-bg) 0 0/100% 100% no-repeat,linear-gradient(#f4f5f2,#e9eef3)!important}
+body::after{${STRIPE('var(--k-main)','var(--k-second)')}}
 .fxm{--main:var(--k-main);--text:#1c2733;--muted:#5d6773}
 #fieldWrap,#fieldWrap *,.fxm,.fxm *,#moSet,#moSet *,#moSheet,#moSheet *,#rmPop,#rmPop *{${TEXT}}
 #fieldWrap button,#fieldWrap button span,.fxm button,.fxm button span,.fxm .fx-ttl,#fieldWrap #dVal,#fieldWrap #c2Beats>i,.fx-cc b,.fx-t span,.fx-t b,.fx-mk,.fx-gl,#fieldWrap #metTitle,#fieldWrap #moTtl,#fieldWrap .nm,#fieldWrap #ulTc i,#fieldWrap #ulTc b,#fieldWrap .c2sq b,#fieldWrap .c2div span{${HEAD}}
@@ -248,6 +248,313 @@ ${['on','cue','rm'].map(s=>['st','acc','dec','stp','ci','loop','hold','fol','cha
 #rmStrip button{${box('chs')}color:var(--k-main)!important;font-size:15px!important;padding-bottom:0!important}
 `;
 
+/* ================= what only the full app has: Drill, SHOW panel, its own Settings, Score, Sync ================= */
+const FULL=`
+/* paid app, shared parts */
+#fieldWrap{background:none!important;border-color:transparent!important;box-shadow:none!important}
+#topBar{gap:8px!important;height:44px!important;padding:0!important}
+#topBar .tbsp{display:none!important}
+#fcMode{width:158px!important;height:44px!important;flex:none!important;padding:0!important;gap:0!important}
+#fcMode>button{align-self:stretch!important;height:auto!important;flex:1 1 0!important;box-shadow:none!important;color:var(--k-main)!important;padding:0 4px 4px!important}
+#topBar #bGear{width:44px!important;height:44px!important;flex:none!important;font-size:22px!important}
+#topBar #bMic{${box('sec')}height:44px!important;flex:1 1 auto!important;min-width:0!important;color:#fff!important;font-size:18px!important;letter-spacing:.3px!important}
+#topBar #bMic span{font-size:18px!important;letter-spacing:.3px!important}
+#fcNav{height:44px!important;margin-top:8px!important;gap:8px!important}
+#fcNav button{${box('ch')}height:44px!important;color:var(--k-main)!important;font-size:20px!important;letter-spacing:.5px!important;padding-bottom:4px!important}
+#fcNav button span{font-size:20px!important;letter-spacing:.5px!important}
+#fcNav button.sel{${box('act')}color:#fff!important}
+#fcMode span{font-size:17px!important;letter-spacing:.3px!important}
+.tswrap button{background:none!important}
+#metDrBtn{height:32px!important}
+#edge{background:var(--k-main)!important}
+#edge b{${HEAD}}
+#fcMode::before,#fcMode::after{display:none!important}
+#fcMode{background:none!important}
+#fcNav{margin-top:0!important}
+#topBar #bMic{padding-bottom:4px!important}
+.fbar,#fGo2{height:54px!important}
+#mcSw button{outline:0!important;box-shadow:none!important}
+body.mottl #fpTempo{padding-top:84px!important}
+#fcMode>button svg{width:18px!important;height:18px!important}
+#fcMode>button{gap:6px!important}
+#fcNav button{padding-top:0!important;padding-bottom:4px!important;align-items:center!important;line-height:1!important}
+#fcNav button span,#fcNav button svg{margin-top:0!important;margin-bottom:0!important;position:static!important;top:0!important;transform:none!important}
+/* Drill */
+#hud .hc{${box('box')}padding:5px 10px 7px!important}
+#hud .lbl{${HEAD}font-size:14px!important;letter-spacing:.7px!important;color:var(--k-second)!important;line-height:1!important}
+#hud .hc .v,#hud .hc .v b,#hud .hset .big{${HEAD}color:var(--k-main)!important;line-height:1!important}
+#hud .hc .v{font-size:27px!important}
+#hud .hc .v small{${TEXT}font-style:normal!important;text-transform:none!important;font-weight:500!important;font-size:14px!important}
+#hud #hTs span{${HEAD}color:var(--k-main)!important;font-size:27px!important;line-height:1!important}
+#hud .hset .big{font-size:44px!important}
+#hud .hlogo{border-radius:0!important;clip-path:${CUT(6)}}
+#hud #hNote{${box('box')}padding:6px 12px 9px!important}
+#infoTab,#tlGrab{${box('act')}color:#fff!important;height:28px!important;font-size:16px!important;letter-spacing:1.5px!important;padding-bottom:5px!important}
+#infoTab span:not(.chev),#tlGrab span:not(.chev){${HEAD}font-size:16px!important;letter-spacing:1.5px!important;color:#fff!important}
+#field{border-radius:0!important;clip-path:${CUT(9)}}
+#noteChip{${box('stop')}padding:0 10px 3px!important;height:28px!important}
+#noteChip b,#noteChip small{${HEAD}font-size:15px!important;letter-spacing:.4px!important;color:#fff!important}
+.transport>button,.transport .tempo button,.transport #tVal,#controls button{${box('act')}color:#fff!important;height:32px!important;font-size:17px!important;letter-spacing:.4px!important;padding-top:0!important;padding-bottom:4px!important}
+.transport>button.on{${box('sec')}}
+#controls,.transport{height:32px!important}
+#upCard{${box('panel')}padding:7px 13px!important}
+#timeline{border-radius:0!important}
+#edge b{${HEAD}}
+#hud{row-gap:5px!important}
+#hud .hset{height:42px!important;min-height:0!important}
+#hud .hset .big{font-size:36px!important;line-height:.8!important}
+#hud .hset .lbl{font-size:13px!important}
+#hud .hset>div{display:flex!important;align-items:baseline!important;gap:7px!important}
+#hud .hset .lbl{font-size:24px!important;display:inline!important}
+#hud .hudbtns{height:42px!important;min-height:0!important}
+#hud .hc{height:46px!important;min-height:0!important;padding:4px 10px 5px!important;box-sizing:border-box!important}
+#hud .hc .lbl{font-size:12px!important}
+#hud .hc .v,#hud #hTs span{font-size:23px!important}
+#hud .hc #hMusic{text-transform:none!important}
+#hud #hNote{padding:4px 12px 7px!important;line-height:1.25!important;font-size:12.5px!important}
+#infoTab,#tlGrab{height:26px!important;padding-bottom:4px!important}
+.transport>button,.transport #tVal,#controls button{height:30px!important;font-size:16px!important}
+#controls,.transport{height:30px!important}
+#controls #bPrev,#controls #bNext{font-size:14.5px!important;letter-spacing:0!important}
+#controls #tDown,#controls #tUp{font-size:26px!important;font-style:normal!important}
+#upCard #ucNote{margin-top:6px!important}
+body:not(.met) #c2Beats,body:not(.met) #c2Beats>i{height:46px!important}
+#upCard{padding:3px 13px 4px!important;gap:1px!important}
+#upCard>*{line-height:17px!important;font-size:13px!important;margin:0!important;flex:none!important}
+#upCard #ucNote{margin:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#controls{margin-bottom:3px!important}
+#controls #tVal{${HEAD}font-size:17px!important}
+#upCard #ucNote{line-height:15px!important;height:15px!important}
+/* SHOW panel */
+aside,aside *{${TEXT}}
+aside{background:var(--k-bg) 0 0/100% 100% no-repeat,linear-gradient(#f4f5f2,#e9eef3)!important}
+aside .info48,aside .secs48{${box('box')}}
+aside .info48{padding:14px 15px!important}
+aside #moveHead{${HEAD}font-size:22px!important;line-height:1.1!important;letter-spacing:.2px!important;color:var(--k-main)!important}
+aside #instr{font-weight:600!important}
+aside #notes.flag{border-radius:0!important}
+#asRun button{${box('ch')}color:var(--k-main)!important;padding-bottom:4px!important}
+#asRun button span,#asRun button small{${HEAD}font-size:21px!important;letter-spacing:.4px!important;color:inherit!important}
+#asRun button.on,#asRun button.pick{${box('act')}color:#fff!important}
+#asGs{${box('panel')}overflow-x:hidden!important}
+#asGrid{background:none!important}
+.sgpt b{${HEAD}font-size:18px!important;letter-spacing:.8px!important;color:var(--k-main)!important;line-height:1!important}
+.sgpt small{font-weight:500!important}
+.sbk,.sbk.now{${box('t-st')}overflow:visible!important}
+.sbk.now{${box('on-st')}}
+.sbk .h .sn{${HEAD}background:none!important;color:var(--k-main)!important;font-size:17px!important;line-height:1!important;padding:0 0 0 3px!important;border-radius:0!important}
+.sbk .h small{font-weight:500!important;font-size:10px!important;padding-right:3px!important}
+.sbk .bp{${HEAD}color:var(--k-main)!important;font-size:22px!important;letter-spacing:-.1px!important}
+.sbk .ft{background:none!important;color:#1c2733!important;font-weight:500!important}
+.sbk .sbr,.sbk .sbr i{border-radius:0!important}
+#chips .chip{${box('chs')}border-image-width:8px!important;color:#1c2733!important;font-weight:500!important;padding:2px 9px!important}
+#sideHide{background:var(--k-main)!important;width:20px!important;transform:translateX(5px)!important}
+#sideHide b{${HEAD}color:#fff!important}
+.sbk .bp{line-height:24px!important;padding:0 0 4px!important}
+.sbk .ft{padding:3px 0 4px!important;line-height:13px!important}
+.sbk{height:82px!important;box-sizing:border-box!important}
+aside #mus{font-size:12.5px!important;letter-spacing:-.1px!important}
+aside #mus .ts,aside #mus .ts span{font-size:12.5px!important;line-height:1!important;vertical-align:baseline!important}
+#sideHide .chev{font-size:17px!important}
+#sideHide b{font-size:13px!important}
+.sbk .bp.lg{font-size:14.5px!important;letter-spacing:0!important;white-space:nowrap!important;padding:2px 0!important}
+#asGs{width:100%!important;align-self:stretch!important;box-sizing:border-box!important}
+/* BUILD: the free Build screens with the paid top bar */
+#moBuild .fx-tabs [data-tab="sounds"]{display:flex!important}
+#moBuild .fx-tabs button{font-size:18px!important;letter-spacing:.3px!important;padding-left:2px!important;padding-right:2px!important}
+#moBuild .fx-voice{${box('sec')}flex:1 1 auto!important;color:#fff!important;font-size:18px!important;letter-spacing:.3px!important;padding:0 0 4px!important;justify-content:center!important;gap:8px!important;margin:0!important}
+#moBuild .fx-voice svg{width:20px!important;height:20px!important;flex:none!important}
+/* Sounds */
+#moBuild .fx-voice svg{margin-top:-1px!important}
+#moBuild .fx-tabs{gap:8px!important}
+#moBuild .fx-tabs button svg{width:20px!important;height:20px!important}
+#moBuild .fx-tabs button{flex:1 1 0!important}
+body.fc-prog #fcNav button{font-size:18px!important}
+body.fc-prog #fcNav button span{font-size:18px!important;letter-spacing:.3px!important}
+body.fc-prog #hud,body.fc-prog #infoRow{display:none!important}
+body.fc-prog #stage{margin-top:4px!important}
+.ftabs{gap:0!important;width:230px!important;height:34px!important;${box('ch')}padding:0!important}
+.ftabs button{flex:1 1 0!important;height:auto!important;align-self:stretch!important;background:none!important;border:0!important;color:var(--k-main)!important;font-size:17px!important;padding:0 0 3px!important;margin:0!important;justify-content:center!important}
+.ftabs button span{font-size:17px!important;letter-spacing:.4px!important;color:inherit!important}
+.ftabs button.sel{color:#fff!important}
+.ftabs #ftPat.sel{${box('actl')}margin:-1px 0 -1px -1px!important}
+.ftabs #ftMix.sel{${box('actr')}margin:-1px -1px -1px 0!important}
+#fGrid .fh{${HEAD}font-size:19px!important;color:var(--k-main)!important}
+#fGrid .nbx{${box('ch')}}
+#fGrid .nbx.acc,#fGrid .nbx.acc.any{${box('act')}}
+#fGrid .nbx.any:not(.acc){${box('sec')}}
+#fGrid .fc{${box('chs')}}
+#fGrid .fc.on{${box('sec')}}
+#fGrid .fc.on.a{${box('act')}}
+#fHint{font-weight:500!important}
+.fbar button[data-d]{${box('act')}height:54px!important;color:#fff!important;font-size:24px!important;padding-bottom:9px!important}
+#moBuild .fx-voice svg{margin:-1px 4px 0 0!important}
+.ftabs #ftPat:not(.sel),.ftabs #ftMix:not(.sel){background:none!important;border:0!important;outline:0!important;box-shadow:none!important;border-image:none!important;border-radius:0!important}
+.ftabs button::before,.ftabs button::after{display:none!important}
+#fGrid .nbx.q,#fGrid .nbx.on{${box('sec')}}
+#fGrid .nbx svg{max-height:27px!important;max-width:44px!important}
+#fGrid .nbx{padding:0 0 3px!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#moBuild .fx-sw{width:158px!important}
+#moBuild .fx-sw button{flex:0 0 78px!important}#moBuild .fx-sw button.on{flex:0 0 79px!important}
+#moBuild .fx-voice svg{width:18px!important;height:18px!important;margin:0 5px 0 0!important}
+/* Settings (paid): same boxes and buttons as the free Settings */
+#settings,#settings *{${TEXT}}
+#settings{background:linear-gradient(#f3f4f3,#e9eef3)!important;border:0!important;border-radius:0!important;clip-path:${CUT(9)}}
+#settings .bandhead{background:var(--k-main)!important}
+#settings .bandhead img{border-radius:0!important;clip-path:${CUT(6)}}
+#settings #bhName{${HEAD}font-size:25px!important;line-height:1!important;letter-spacing:.2px!important}
+#settings .bandhead small{font-weight:500!important;letter-spacing:.08em!important;font-size:10.5px!important}
+#settings button:not(.sslink),#settings .filebtn{${box('ch')}${HEAD}color:var(--k-main)!important;height:38px!important;min-height:0!important;font-size:17px!important;letter-spacing:.3px!important;padding:0 13px 4px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important}
+#settings button::after{content:none!important}
+#settings .bandhead #sClose{${box('ch')}height:38px!important;font-size:17px!important}
+#settings .act,#settings .filebtn,#settings #verBtn,#settings #hapTest,#settings #recClear,#settings .sybtn,#settings .sfoot button{${box('act')}color:#fff!important}
+#settings .seg{gap:6px!important;border:0!important;border-radius:0!important;overflow:visible!important;box-shadow:none!important;background:none!important}
+#settings .seg button.sel{${box('act')}color:#fff!important}
+#settings .srow{${box('box')}margin:0 12px 8px!important;padding:11px 13px 14px!important;box-sizing:border-box!important}
+#settings .bandhead+.srow{margin-top:10px!important}
+#settings .sl{${HEAD}font-size:21px!important;line-height:1.05!important;letter-spacing:.3px!important;color:var(--k-main)!important}
+#settings .sl b{${HEAD}color:inherit!important;font-size:21px!important}
+#settings .sl small{${TEXT}font-style:normal!important;text-transform:none!important;letter-spacing:0!important;font-weight:400!important;font-size:12.5px!important;line-height:1.35!important;color:#5d6773!important;display:block!important;margin-top:4px!important}
+#settings small{color:#5d6773!important}
+#settings #setTabs{${box('ch')}margin:0 12px 8px!important;height:44px!important;padding:0!important;gap:0!important;overflow:visible!important;box-shadow:none!important;box-sizing:border-box!important;width:auto!important}
+#settings #setTabs button{background:none!important;border:0!important;border-image:none!important;height:auto!important;align-self:stretch!important;flex:1 1 0!important;font-size:20px!important}
+#settings #setTabs button:first-child.sel{${box('actl')}margin:-1px 0 -1px -1px!important;color:#fff!important}
+#settings #setTabs button:last-child.sel{${box('actr')}margin:-1px -1px -1px 0!important;color:#fff!important}
+#settings .aoline{gap:8px!important;flex-wrap:wrap!important}
+#settings .aoline span,#settings .mvol span{font-weight:500!important}
+#settings #vsV{${HEAD}font-size:19px!important;color:var(--k-main)!important}
+#settings input[type=range],#settings input[type=checkbox]{accent-color:var(--k-second)!important}
+#settings input[type=number]{${box('field')}}
+#settings .sfoot{background:linear-gradient(transparent,#e9eef3 32%)!important;padding:14px 12px 16px!important}
+#settings .sfoot button{height:52px!important;font-size:22px!important;letter-spacing:.6px!important;padding-bottom:8px!important}
+#settings .bandhead #setVer{color:#b9cbe0!important}
+#settings button.act:not(.sslink),#settings button.sybtn:not(.sslink){${box('act')}color:#fff!important}
+#settings #vsV{text-transform:none!important}
+#settings .aoline .act{padding:0 10px 4px!important;font-size:16px!important}
+#settings #recClear,#settings .sybtn,#settings .filebtn{padding:0 10px 4px!important;font-size:16px!important}
+/* + SET popup, note popup, voice popup */
+#addPop,#addPop *,#notePeek,#notePeek *,#vBan,#vBan *,#scoreView,#scoreView *,#syncView,#syncView *{${TEXT}}
+#addPop{${box('card')}filter:drop-shadow(0 10px 14px rgba(15,32,56,.35))}
+#addPop h3{${HEAD}font-size:27px!important;color:var(--k-main)!important;line-height:1!important}
+#addPop button{${box('ch')}${HEAD}color:var(--k-main)!important;font-size:18px!important;padding-bottom:4px!important}
+#addPop button.sel,#addPop .chips button.on{${box('act')}color:#fff!important}
+#addPop .lb{${HEAD}font-size:17px!important;color:var(--k-main)!important}
+#addPop .st b{${HEAD}font-size:27px!important;color:#1c2733!important}
+#addPop #apName{${box('field')}${HEAD}font-size:24px!important}
+#addPop .note{border-radius:0!important;background:var(--k-tint)!important}
+#addPop .go button{height:50px!important;font-size:22px!important;padding-bottom:7px!important}
+#addPop .go .ok{${box('act')}color:#fff!important}
+#notePeek{${box('del')}padding:10px 14px 13px!important}
+#notePeek small{${HEAD}font-size:16px!important;letter-spacing:.4px!important;color:#b3261e!important}
+#vBan{border-radius:0!important;clip-path:${CUT(8)};background:var(--k-main)!important}
+#vBan b{${HEAD}font-size:21px!important;line-height:1.1!important}
+/* CHAINS drawer */
+#metDrPan{${box('panel')}}
+#metDrPan .pr,#metDrPan [data-c]{${box('box')}}
+#metDrPan b{${HEAD}font-size:19px!important;color:var(--k-main)!important}
+#metDrPan button{${box('ch')}${HEAD}color:var(--k-main)!important}
+#metDrPan button b,#metDrPan button span{${HEAD}color:inherit!important}
+#metDrPan button.sel,#metDrPan button.on{${box('act')}color:#fff!important}
+#metDrPan .cs i{border-radius:0!important;transform:skewX(-18deg)}
+/* Score setup, Sync recording */
+#scoreView,#syncView{background:linear-gradient(#f4f5f2,#e9eef3)!important}
+#scoreView h2,#syncView h2{${HEAD}font-size:28px!important;line-height:1!important;color:var(--k-main)!important;white-space:nowrap!important}
+#scoreView button,#syncView button{${box('ch')}${HEAD}color:var(--k-main)!important;font-size:17px!important;letter-spacing:.2px!important;padding-bottom:4px!important;white-space:nowrap!important}
+#scoreView button.sel,#scoreView button.on,#scoreView .seg button.sel{${box('act')}color:#fff!important}
+#scoreView .seg,#syncView .seg{border:0!important;background:none!important;gap:6px!important;overflow:visible!important}
+#svPlayer,#syncView .syplayer{background:var(--k-main)!important;border-radius:0!important;clip-path:${CUT(9)}}
+#scoreView #svPlay,#syncView #syPlay{${box('go')}color:#fff!important}
+#syncView #syTap{${box('sec')}color:#fff!important;font-size:50px!important}
+#syncView #syTap small{${TEXT}font-style:normal!important;text-transform:none!important;letter-spacing:0!important;font-weight:500!important;font-size:15px!important}
+#syncView #syTime{${HEAD}font-size:26px!important}
+#syncView select{${box('field')}}
+#settings .sslink{${box('act')}margin:0 12px 8px!important;width:auto!important;color:#fff!important}
+#settings .sslink b{${HEAD}font-size:21px!important;letter-spacing:.3px!important;color:#fff!important}
+#settings .sslink small{color:#cfdbea!important}
+#settings #gdCard>div,#settings .gdbox{border-radius:0!important}
+body.met.freem #hud,body.met.freem #infoRow{display:none!important}
+#metDrPan button{padding:3px 4px 6px!important;font-size:16px!important;line-height:1!important}
+#metDrPan button b,#metDrPan button span{font-size:16px!important;line-height:1!important}
+#metDrPan button small{line-height:1.1!important;color:inherit!important;opacity:.75}
+#scoreView #svPlayer .seg button.sel{${box('sec')}color:#fff!important}
+#scoreView .svlist button{justify-content:center!important;text-align:center!important}
+#scoreView .svprog{flex:1 1 0!important;min-width:0!important}
+/* sideways phone, Drill */
+#dL,#dL *{${TEXT}}
+#dLbot{background:linear-gradient(#f4f5f2,#e9eef3)!important}
+#dLbot button{${box('act')}${HEAD}color:#fff!important;font-size:21px!important;letter-spacing:.4px!important;padding-bottom:6px!important}
+#dLbot #dLmi,#dLbot #dLpl{font-size:28px!important;font-style:normal!important}
+#dLbot #dLgo{${box('go')}font-size:25px!important}
+#dLbot #dLgo.on{${box('stop')}}
+#dLinfo{${box('box')}}
+#dLinfo span{${HEAD}font-size:12px!important;color:var(--k-second)!important}
+#dLinfo .r1 b{${HEAD}font-size:21px!important;line-height:1!important;color:var(--k-main)!important}
+#dLrail,#dLtab{background:var(--k-main)!important}
+#dLtab b{${HEAD}}
+#dLv{${box('sec')}${HEAD}color:#fff!important;font-size:16px!important}
+#dLsu{border-radius:0!important}
+#dLtg{${HEAD}color:#fff!important}
+#dLnx{border-radius:0!important;clip-path:${CUT(6)}}
+#dLinfo{padding:2px 8px 4px!important}
+#dLinfo .r1 b{font-size:18px!important}
+#dLinfo .r1 span{font-size:11px!important;line-height:1.1!important}
+#dLinfo .r2{font-size:10.5px!important;line-height:1.2!important;padding-top:1px!important}
+#scoreView .svlist button{max-width:100%!important;box-sizing:border-box!important}
+#scoreView .svlist .seg{flex-wrap:wrap!important}
+#scoreView .svlist .seg button{font-size:16px!important;padding-left:9px!important;padding-right:9px!important}
+#metDrPan :is(button,.r).cur,#metDrPan button[class*="on"]{${box('act')}color:#fff!important}
+#metDrPan button.shc.full{${box('act')}color:#fff!important}
+/* a run on the Met: three-way switch, A-B, measure numbers, set tiles */
+#mcSw>button.sel:not(:first-child):not(:last-child){${box('actm')}margin:-1px 0!important;padding-bottom:3px!important;height:auto!important}
+#mAB{${box('ch')}padding-bottom:3px!important;${HEAD}color:var(--k-main)!important;font-size:14px!important}
+#mAB.on,#mAB.pick{${box('act')}color:#fff!important}
+#mAB *{${HEAD}}
+#fieldWrap #mAB:not([hidden])~#ulTc{font-size:16px!important;letter-spacing:0!important}
+#mAB:not([hidden])~#ulTc i{width:9px!important}
+.c2sq.mlab .t2 b{position:relative!important;top:4px!important;font-size:19px!important}
+.c2sq.mlab .t2 b.long{font-size:15px!important}
+#fieldWrap #setGrid :is(.sn,.bp,.sgpt b){${HEAD}}
+#fieldWrap #setGrid .sbk .bp.r{font-size:17px!important;color:#b4582a!important}
+#setGrid .sbk.cued{${box('cue-st')}}
+#setGrid .sbk.pickA{${box('on-st')}}
+#moSheet .gh{${HEAD}color:var(--k-main)!important;font-size:20px!important;letter-spacing:.8px!important}
+#moSheet .rns .cc{padding:10px 8px 13px!important}
+#moSheet .rns .cc b{font-size:21px!important}
+.fx-voice.on,#topBar #bMic.on{${box('stop')}color:#fff!important}
+#topBar #bMic,.fx-voice{white-space:nowrap!important;justify-content:center!important;padding-left:4px!important;padding-right:4px!important;gap:clamp(3px,calc(var(--rw,100vw)*.08 - 27px),8px)!important;overflow:hidden!important}
+#topBar #bMic span,#moBuild .fx-voice span{${HEAD}white-space:nowrap!important;font-size:min(18px,calc(var(--rw,100vw)*.09 - 21.6px))!important}
+#topBar #bMic svg,#moBuild .fx-voice svg{flex:none!important}
+.transport>#bPlay{${box('go')}color:#fff!important}
+#vBan{z-index:9200!important}
+/* Show setup */
+#ssu,#ssu *{${TEXT}}
+#ssu{background:linear-gradient(#f4f5f2,#e9eef3)!important}
+#ssu .top,#ssu .stat,#ssu .flt{background:#f4f5f2!important;border:0!important}
+#ssu .stat,#ssu .flt{padding-top:2px!important}
+#ssu .top>b{${HEAD}font-size:26px!important;line-height:1!important;letter-spacing:.3px!important;color:var(--k-main)!important}
+#ssu button{${box('ch')}${HEAD}color:var(--k-main)!important;font-size:16px!important;line-height:1!important;letter-spacing:.3px!important;height:36px!important;padding:0 10px 4px!important}
+#ssu button.on,#ssu button.sel{${box('act')}color:#fff!important}
+#ssu .stat button.g{${box('go')}color:#fff!important}
+#ssu .flt button.w:not(.on){color:#b45309!important}
+#ssu .bl .pl{font-style:normal!important;padding:0 0 3px!important}
+#ssu .seg{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;gap:6px!important;overflow:visible!important;flex-wrap:wrap!important}
+#ssu .seg button{height:auto!important;min-height:36px!important;padding:7px 10px 10px!important;white-space:normal!important}
+#ssu .pt{${HEAD}color:var(--k-main)!important;font-size:19px!important;letter-spacing:.8px!important;align-items:baseline!important}
+#ssu .pt>:not(small){${HEAD}font-size:19px!important}
+#ssu .pt small{font-weight:500!important;font-style:normal!important;text-transform:none!important}
+#ssu .bl,#ssu .hs{${box('box')}padding:9px 12px 12px!important}
+#ssu .bl.chg{${box('on-st')}}
+#ssu .bl .bp{${HEAD}color:var(--k-main)!important;font-size:22px!important}
+#ssu .bl .bp.d{color:#b4582a!important;font-size:18px!important}#ssu .bl .bp.a{color:#1f7a50!important;font-size:18px!important}
+#ssu .q{border-radius:0!important;border-width:1.5px!important;clip-path:none!important}
+#ssu .stat .pill{border-radius:0!important}
+/* Settings: cheater boxes */
+#settings #recClear[hidden],#settings #syOpen[hidden],#settings button.sybtn[hidden],#settings .filebtn[hidden]{display:none!important}
+#settings #cg16 button{${box('chs')}${HEAD}border-image-width:8px!important;padding:0!important;height:36px!important;font-size:15px!important;letter-spacing:0!important;text-transform:none!important;color:var(--k-main)!important}
+#settings #cg16 button.pk{border-image-source:var(--k-acts)!important;color:#fff!important}
+#settings #cg16 button.dn{border-image:none!important;background:#1c2733!important;clip-path:${CUT(4)};color:#9fb0c3!important}
+`;
+
 const WN='#253d56',WG='#4a8a5a',WL='#3b6595',WP='#15263a'; // opening screen (dark): navy, green, outline, box fill
 const WELCOME=`
 html:has(.real .wv),body.real:has(.wv){background:#101e2e!important}
@@ -282,6 +589,7 @@ html:has(.real .wv),body.real:has(.wv){background:#101e2e!important}
 `;
 window.FCLook={theme,
   met(){ add('fcLook',MET); },
+  full(){ add('fcLook',MET+FULL); },
   welcome(){ theme(WN,'#4f8fd6','#ecf1f8'); const gd='#2b5c39', W='#ffffff', we='#9fb6d0', set=(k,v)=>document.documentElement.style.setProperty('--k-'+k,v);
     set('bg',lines('#2f5178')); set('panel',shape(WP,WL,'',9)); set('act',shape(WN,'#4f8fd6','#1a3a60'));
     set('wmet',shape(W,W,we,9)); set('wsign',shape(W,W,we)); set('wopen',shape(WG,'#d6ecdc',gd)); set('wgreen',shape(WG,WG,gd)); set('wcard',shape(WP,WL,'#0b1826',9));
