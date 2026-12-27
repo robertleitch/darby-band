@@ -304,12 +304,20 @@ function openPop(html,o){o=o||{};closePop(true);const ov=document.createElement(
 function closePop(silent){if(!pop)return;const p=pop;pop=null;p.ov.remove();if(p.lit)p.lit.classList.remove('fx-lit');if(!silent&&p.onClose)p.onClose()}
 function sortPop(w){const cur=w==='B'?DB.sortB:DB.sortC;const card=openPop([['name','Name'],['created','Created'],['tempo','Tempo']].map(([k,l])=>`<button class="big ${cur===k?'fx-act':'fx-ch'}" data-k="${k}">${cur===k?'✓ ':''}${l}</button>`).join(''));
  card.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(w==='B')DB.sortB=b.dataset.k;else DB.sortC=b.dataset.k;save();render()})}
-function blockPop(id){const b=blk(id);if(!b)return;const card=openPop(tileBlock(b,null,'hero')+`<button class="big fx-act" id="pE">Edit</button><button class="big fx-ch" id="pD">Duplicate</button>`);
+/* Same choices everywhere, same order: Edit, Duplicate, then the red one, which always asks first. */
+function askDelete(hero,yes,label){openPop(hero+`<button class="big yes" id="pY">${label||'Yes, delete'}</button>`).querySelector('#pY').onclick=yes}
+/* Take it out of the list itself: with opts.store the lists belong to the main app, and a new list would never be saved. */
+function drop(list,x){const i=list.indexOf(x);if(i>=0)list.splice(i,1)}
+function blockPop(id){const b=blk(id);if(!b)return;const card=openPop(tileBlock(b,null,'hero')+`<button class="big fx-act" id="pE">Edit</button><button class="big fx-ch" id="pD">Duplicate</button><button class="big fx-ch del" id="pX">Delete</button>`);
+ card.querySelector('#pX').onclick=()=>askDelete(tileBlock(b,null,'hero'),()=>{
+  drop(DB.blocks,b);DB.chains.forEach(c=>c.items=c.items.filter(it=>!(it.t==='ref'&&it.id===b.id)));save();render()});
  card.querySelector('#pE').onclick=()=>blockEditor(id);
  card.querySelector('#pD').onclick=()=>{const n=dupBlock(b);save();render();toast(`Made “${n.name}”`)}}
 function dupBlock(b){const n=JSON.parse(JSON.stringify(b));n.id=uid('b');n.created=Date.now();n.name=copyName(b.name,DB.blocks.map(x=>x.name));DB.blocks.push(n);return n}
 function copyName(n,all){let k=2,base=n.replace(/ \d+$/,'');let m=`${base} ${k}`;while(all.includes(m))m=`${base} ${++k}`;return m}
-function chainPop(id){const c=chn(id);if(!c)return;const card=openPop(cardChain(c,'','style="cursor:default"')+`<button class="big fx-act" id="pE">Edit</button><button class="big fx-ch" id="pD">Duplicate</button>`);
+function chainPop(id){const c=chn(id);if(!c)return;const card=openPop(cardChain(c,'','style="cursor:default"')+`<button class="big fx-act" id="pE">Edit</button><button class="big fx-ch" id="pD">Duplicate</button><button class="big fx-ch del" id="pX">Delete</button>`);
+ card.querySelector('#pX').onclick=()=>askDelete(cardChain(c,'','style="cursor:default"'),()=>{
+  if(DB.loaded===c.id)unloadChain();if(opts.store&&opts.store.dropChain)opts.store.dropChain(DB.chains.indexOf(c));drop(DB.chains,c);DB.chains.forEach(x=>x.items=x.items.filter(it=>!(it.t==='chain'&&it.id===c.id)));DB.slots=DB.slots.map(s=>s===c.id?null:s);UI.chain=null;save();render()});
  card.querySelector('#pE').onclick=()=>{UI.chain=id;render()};
  card.querySelector('#pD').onclick=()=>{const n=JSON.parse(JSON.stringify(c));n.id=uid('c');n.created=Date.now();n.name=copyName(c.name,DB.chains.map(x=>x.name));DB.chains.push(n);save();render();toast(`Made “${n.name}”`)}}
 
@@ -334,7 +342,7 @@ function blockEditor(id,after){const src=id?blk(id):null;const e=src?JSON.parse(
      <div class="fx-box"><button class="fx-x" id="eX" aria-label="Remove end tempo">✕</button><span class="fx-lab">END</span><b data-v="b">${e.b}</b><div class="pm"><button class="fx-act" data-k="b" data-d="-1">−</button><button class="fx-act" data-k="b" data-d="1">+</button></div></div></div>`
    :`<div class="fx-box fx-tbox"><span class="fx-lab">TEMPO</span><div class="fx-stp"><button class="fx-act" data-k="ab" data-d="-1">−</button><b data-v="a">${e.a}</b><button class="fx-act" data-k="ab" data-d="1">+</button></div><button class="fx-ch fx-addon" id="eEnd">+ END TEMPO</button></div>`}
    <div class="fx-box"><span class="fx-lab">BARS</span><div class="fx-stp"><button class="fx-act" data-k="bars" data-d="-1">−</button><b data-v="bars">${e.bars}</b><button class="fx-act" data-k="bars" data-d="1">+</button></div></div>
-   <div class="fx-edb">${tile()}<div class="btns">${two?`<div class="fx-cv">${CRVK.map(k=>`<button data-crv="${k}" class="${(e.crv||'lin')===k?'on':''}" aria-label="${k}">${crvIcon(k,e.b>e.a)}</button>`).join('')}</div>`:''}<button class="fx-act" id="eS">Save</button>${src?'<button class="fx-ch del" id="eD">Delete</button>':''}</div></div></div>`;
+   <div class="fx-edb">${tile()}<div class="btns">${two?`<div class="fx-cv">${CRVK.map(k=>`<button data-crv="${k}" class="${(e.crv||'lin')===k?'on':''}" aria-label="${k}">${crvIcon(k,e.b>e.a)}</button>`).join('')}</div>`:''}<button class="fx-act" id="eS">Save</button></div></div></div>`;
   const nm=card.querySelector('#eN');nm.oninput=()=>{e.name=nm.value;const t=card.querySelector('.fx-edb .fx-t b');if(t)t.textContent=e.name||'Name'};
   const ml=card.querySelector('#eM');ml.style.scrollBehavior='auto';const on=ml.querySelector('.on');if(on)ml.scrollLeft=Math.max(0,on.offsetLeft-ml.offsetLeft-on.offsetWidth);ml.style.scrollBehavior='';
   card.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{ml.scrollLeft+= +b.dataset.sc*ml.clientWidth*0.6});
@@ -349,9 +357,7 @@ function blockEditor(id,after){const src=id?blk(id):null;const e=src?JSON.parse(
   const en=card.querySelector('#eEnd');if(en)en.onclick=()=>{two=true;e.b=Math.min(300,e.a+20);draw()};
   const ex=card.querySelector('#eX');if(ex)ex.onclick=()=>{two=false;e.b=e.a;draw()};
   card.querySelector('#eS').onclick=()=>{e.name=(e.name||'').trim()||'Block';if(src){Object.assign(src,{name:e.name,ts:e.ts,a:e.a,b:e.b,bars:e.bars,crv:e.crv||'lin'})}else{e.id=uid('b');e.created=Date.now();DB.blocks.push(e)}
-   save();const a=after;pop.onClose=null;closePop(true);render();if(a)a()};
-  const dl=card.querySelector('#eD');if(dl)dl.onclick=()=>{const card2=openPop(tileBlock(src,null,'hero')+`<button class="big yes" id="pY">Yes, delete</button>`);card2.querySelector('#pY').onclick=()=>{
-   DB.blocks=DB.blocks.filter(x=>x!==src);DB.chains.forEach(c=>c.items=c.items.filter(it=>!(it.t==='ref'&&it.id===src.id)));save();render()}};};
+   save();const a=after;pop.onClose=null;closePop(true);render();if(a)a()};};
  draw()}
 function hold(btn,fn){let t1=0,t2=0;const end=()=>{clearTimeout(t1);clearInterval(t2)};
  btn.onpointerdown=ev=>{ev.preventDefault();fn();t1=setTimeout(()=>{t2=setInterval(()=>{const b=document.body.contains(btn);if(!b){end();return}fn()},80)},420)};
@@ -365,22 +371,20 @@ function bindBuilder(){const c=chn(UI.chain),grid=$('#fxBGrid');
  grid.querySelectorAll('[data-i]').forEach(el=>{el.onclick=()=>{if(drag.moved)return;itemPop(c,+el.dataset.i,el)};dragHook(el,c)})}
 function itemPop(c,i,el){const it=c.items[i];if(!it)return;const r=el.getBoundingClientRect(),rr=root.getBoundingClientRect();const lower=(r.top+r.height/2-rr.top)>rr.height*0.5;
  const canEdit=it.t==='ref'||it.t==='div'||it.t==='chain';
- const card=openPop(`<button class="big fx-act" id="pI">Insert after</button>${canEdit?'<button class="big fx-ch" id="pE">Edit</button>':''}<button class="big fx-ch" id="pD">Duplicate</button><button class="big fx-ch del" id="pR">Remove</button>`,{pos:lower?'top':'bot',lit:el,style:'padding:10px 20px 20px'});
+ const card=openPop(`<button class="big fx-ch" id="pI">Insert after</button>${canEdit?'<button class="big fx-act" id="pE">Edit</button>':''}<button class="big fx-ch" id="pD">Duplicate</button><button class="big fx-ch del" id="pR">Remove</button>`,{pos:lower?'top':'bot',lit:el,style:'padding:10px 20px 20px'});
  card.querySelector('#pI').onclick=()=>addPop(c,i);
  if(canEdit)card.querySelector('#pE').onclick=()=>{if(it.t==='ref')blockEditor(it.id);else if(it.t==='div')markerName(c,i);else{UI.chain=it.id;render()}};
  card.querySelector('#pD').onclick=()=>{c.items.splice(i+1,0,JSON.parse(JSON.stringify(it)));save();render()};
  card.querySelector('#pR').onclick=()=>{const hero=it.t==='div'?`<div class="fx-mk hero">⚑ ${esc(it.name||'Marker')}</div>`:tileItem(it,numOf(c,i),'hero');
-  const c2=openPop(hero+`<button class="big yes" id="pY">Yes, remove</button>`);c2.querySelector('#pY').onclick=()=>{c.items.splice(i,1);save();render()}}}
+  askDelete(hero,()=>{c.items.splice(i,1);save();render()},'Yes, remove')}}
 function numOf(c,i){let n=0;for(let k=0;k<=i;k++)if(c.items[k].t!=='div')n++;return c.items[i].t==='div'?null:n}
 function markerName(c,i){const it=c.items[i];const lit=$(`#fxBGrid [data-i="${i}"]`);const r=lit&&lit.getBoundingClientRect(),rr=root.getBoundingClientRect();const lower=r&&(r.top-rr.top)>rr.height*0.5;
  const card=openPop(`<div class="fx-nm"><span>⚑</span><input id="mN" maxlength="30" value="${esc(it.name||'Marker')}"></div><button class="big fx-act" id="mS">Save</button>`,{pos:lower?'top':'bot',lit});
  const inp=card.querySelector('#mN');inp.focus();inp.select();
  const ok=()=>{it.name=inp.value.trim()||'Marker';save();render()};card.querySelector('#mS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()}}
-function chainName(id,isNew){const c=chn(id);const card=openPop(`<div class="fx-nm">${ICON.chains}<input id="cN" maxlength="30" value="${esc(c.name)}"></div><button class="big fx-act" id="cS">Save</button><button class="big fx-ch del" id="cD">Delete chain</button>`,{pos:'top'});
+function chainName(id,isNew){const c=chn(id);const card=openPop(`<div class="fx-nm">${ICON.chains}<input id="cN" maxlength="30" value="${esc(c.name)}"></div><button class="big fx-act" id="cS">Save</button>`,{pos:'top'});
  const inp=card.querySelector('#cN');inp.focus();inp.select();
- const ok=()=>{c.name=inp.value.trim()||'Chain';save();render()};card.querySelector('#cS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};
- card.querySelector('#cD').onclick=()=>{const c2=openPop(cardChain(c,'','style="cursor:default"')+`<button class="big yes" id="pY">Yes, delete</button>`);c2.querySelector('#pY').onclick=()=>{
-  if(DB.loaded===c.id)unloadChain();DB.chains=DB.chains.filter(x=>x!==c);DB.chains.forEach(x=>x.items=x.items.filter(it=>!(it.t==='chain'&&it.id===c.id)));DB.slots=DB.slots.map(s=>s===c.id?null:s);UI.chain=null;save();render()}}}
+ const ok=()=>{c.name=inp.value.trim()||'Chain';save();render()};card.querySelector('#cS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};}
 /* + ADD popup. at=null: tap adds to the end. at=i: Insert after item i (strip + INSERT). */
 function addPop(c,at){const st={side:'blocks',src:'user',pick:null};const ins=at!=null;
  const card=openPop('',{cls:'wide',pos:'bot',style:`height:${Math.min(600,root.clientHeight-70)}px;padding:14px;gap:10px`});
