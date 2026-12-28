@@ -1813,7 +1813,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=84" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=86" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2132,7 +2132,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=84"></script>
+<script src="/fc-look.js?v=86"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -4770,7 +4770,7 @@ const _freePages4=freePages; freePages=function(){ _freePages4(); try{ localStor
 /* ================= v24: FIELD | PROGRAM ================= */
 // Field = rehearsal: Drill · Met · Chain, nothing else.  Program = set up ahead: Chains (build/blocks) · Sounds (pattern/mixer) · Settings.
 var FC={mode:'field',metChain:false,drawer:false};
-try{ const m=localStorage.getItem('rm_fcmode'); if(m==='prog'||m==='field') FC.mode=m; FC.metChain=localStorage.getItem('rm_metchain')==='1'&&!METONLY; }catch(e){}   // the free version always opens as a plain metronome, no chain loaded (v83)
+try{ const m=localStorage.getItem('rm_fcmode'); if(m==='prog'||m==='field') FC.mode=m; }catch(e){}   // the app always opens as a plain metronome, no chain or run loaded (free v83, paid v84)
 const FCSCR={field:[['met','Met'],['drill','Drill']],prog:[['blocks','Blocks'],['chains','Chains'],['sounds','Sounds']]};
 function fcScreen(){ if(FC.mode==='field') return !freeOn?'drill':'met'; return !freeOn?'':fPage==='chain'?'chains':(fPage==='pat'||fPage==='mix'||fMix)?'sounds':''; }
 function fcGo(k){ const met=()=>{ if(view!=='met') setView('met'); if(!freeOn) setFree(true); };
@@ -5039,7 +5039,7 @@ const _fcGo31=fcGo; fcGo=function(k){
   if(k==='met'&&RUN.id&&playing&&prefs.run===RUN.id&&FC.mode==='field'){ const pos=drillNextBeat(); stop(); FC.metChain=true; fcSaveMC(); _fcGo31(k); if(pos) chainAt(pos); return; }
   _fcGo31(k); nudgeUI(); };
 const _fcUI31=fcUI; fcUI=function(){ _fcUI31(); nudgeUI(); };
-setTimeout(()=>{ try{ const id=localStorage.getItem('rm_run'); if(id&&FC.metChain&&!METONLY){ const c=CHF; metLoadRun(id,true); setCHF(c||1); } }catch(e){} nudgeUI(); },0);
+setTimeout(nudgeUI,0);
 
 
 /* ================= v32: MUSIC | SETS view of a run, marching-feet icon, voices, voice timing ================= */
@@ -5751,8 +5751,9 @@ const MP={pick:null,a:null,prev:null};
     const used=new Set(sections.map(s=>s.name)); let n=1; while(used.has(String(n))) n++;
     MP.prev=RUN.id||null; sections.push({name:String(n),a:lo-1,b:hi,c:RUNC[sections.length%RUNC.length]}); prefs.run='s:'+(sections.length-1);
     try{ runChips(); drawLoopZone(); }catch(x){} save(); try{ metLoadRun(prefs.run); }catch(x){} mABUI(); },true); })();
-function mABUI(){ const b=$('mAB'), bar=$('mcBar'); if(!b) return; const show=!!(bar&&!bar.hidden&&RUN.id&&FC.metChain); b.hidden=!show;
-  const on=!MP.pick&&!!v57Run()&&RUN.id===prefs.run; b.classList.toggle('on',on); b.classList.toggle('pick',!!MP.pick); b.innerHTML=v57Lab(MP.pick,MP.a,on);
+function mABUI(){ const b=$('mAB'), bar=$('mcBar'); if(!b) return; const on=!MP.pick&&!!v57Run()&&RUN.id===prefs.run;
+  const show=!!(bar&&!bar.hidden&&RUN.id&&FC.metChain&&(on||fPage==='chain')); b.hidden=!show;   // the metronome side has no sets to pick from: there it only shows to clear a run that is set
+  b.classList.toggle('on',on); b.classList.toggle('pick',!!MP.pick); b.innerHTML=v57Lab(MP.pick,MP.a,on);
   const g=$('setGrid'); if(g){ g.classList.toggle('pick',!!MP.pick); g.querySelectorAll('.sbk').forEach(e=>e.classList.toggle('pickA',MP.pick==='B'&&+e.dataset.i===MP.a)); } }
 const _mcUI57=mcUI; mcUI=function(){ _mcUI57(); mABUI(); };
 const _setGridUI57=setGridUI; setGridUI=function(){ _setGridUI57(); try{ mABUI(); }catch(e){} };
@@ -5953,7 +5954,7 @@ html body.mottl #mcLine:not(#zz){top:71px}`; document.head.appendChild(st);
   setTimeout(()=>{ ttlUI(); tcUI(); },0); })();
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=84;
+const APP_V=86;
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
