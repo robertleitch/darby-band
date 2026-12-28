@@ -5526,7 +5526,7 @@ const _iwD=Object.getOwnPropertyDescriptor(window,'innerWidth'), _ihD=Object.get
 const nIW=()=>(_iwD&&_iwD.get)?_iwD.get.call(window):document.documentElement.clientWidth;
 const nIH=()=>(_ihD&&_ihD.get)?_ihD.get.call(window):document.documentElement.clientHeight;
 const isPhoneDev=()=>Math.min(screen.width,screen.height)<600&&matchMedia('(pointer:coarse)').matches;
-const onDrill=()=>FC.mode==='field'&&view==='drill'&&!freeOn;
+const onDrill=()=>FC.mode==='field'&&view==='drill'&&!freeOn&&!document.body.classList.contains('mobuild');
 function rotAng(){ let a=(screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(+window.orientation||0); a=((a%360)+360)%360; return a===270?90:-90; }
 function v2l(X,Y){ return ROT.a===-90?[ROT.W-Y,X]:[Y,ROT.H-X]; }
 function l2v(x,y){ return ROT.a===-90?[y,ROT.W-x]:[ROT.H-y,x]; }
@@ -5615,15 +5615,17 @@ function dlActive(){ return document.body.classList.contains('lay-phoneL')&&onDr
 function dlApply(){ const on=dlActive(); if(on===DL.on) return; DL.on=on; const stg=$('stage'), f=$('dLf');
   if(on){ DL.home=stg.parentNode; DL.next=stg.nextSibling; f.insertBefore(stg,f.firstChild); }
   else if(DL.home){ DL.home.insertBefore(stg,DL.next); DL.fol=false; Z.s=1; try{ applyZoom(); }catch(e){} }
-  document.body.classList.toggle('dLon',on); requestAnimationFrame(()=>{ try{ layoutField(); }catch(e){} try{ render(); }catch(e){} }); }
+  document.body.classList.toggle('dLon',on); try{ layoutField(); }catch(e){} requestAnimationFrame(()=>{ try{ layoutField(); }catch(e){} try{ render(); }catch(e){} }); }
 (function dlTick(){ requestAnimationFrame(dlTick); dlApply(); if(!DL.on) return;
   const tx=(id,v)=>{ const e=$(id); if(e&&e.textContent!==v) e.textContent=v; };
-  tx('dLs',$('hSet').textContent); tx('dLc',$('hCount').textContent.replace(/\s/g,'')); tx('dLm2',$('hMeas').textContent);
+  const st=dlState(), sho=st==='show', hv=q=>{ const e=document.querySelector('#hud '+q+' .v'); return e?e.textContent.trim():''; };
+  tx('dLs',sho?$('hSet').textContent:'–'); tx('dLc',sho?$('hCount').textContent.replace(/\s/g,''):'–'); tx('dLm2',sho?$('hMeas').textContent:'–');
+  tx('dLts',sho?[...$('hTs').children].map(e=>e.textContent).join('/')||'–':'–'); tx('dLbp',sho?hv('.hbpm'):'–'); tx('dLpt',sho?hv('.hpart'):'–'); tx('dLnt',sho?hv('.hnext').replace(/\s*in.*$/,''):'–');
   const g=$('fGo2'); if(g){ const pl=/STOP/i.test(g.textContent); tx('dLgo',pl?'■ STOP':g.classList.contains('tap')?'GO':'▶ PLAY'); $('dLgo').classList.toggle('on',pl); }
   tx('dLsp',$('tVal').textContent); $('dLmu').classList.toggle('on',$('bMusic').classList.contains('on')); $('dLzo').classList.toggle('on',DL.fol);
-  const uc=$('upCard'); tx('dLnx',uc?['ucHead','ucInstr','ucNote'].map(id=>($(id)||{}).textContent||'').filter(Boolean).join(' · '):'');
+  const uc=$('upCard'); tx('dLnx',st==='none'?'No chain loaded · tap CHAINS':st==='own'?'This chain has no drill':uc?['ucHead','ucInstr','ucNote'].map(id=>($(id)||{}).textContent||'').filter(Boolean).join(' · '):'');
   const me2=$('dLme'); const k=me+'|'+cur+'|'+(typeof dlProp==='function'?dlProp():'');
-  if(me2.dataset.k!==k){ me2.dataset.k=k; me2.innerHTML=me>=0?`<em>${c2Esc(P[me].l)}</em>${c2Esc(P[me].t[cur]||'')}${typeof dlProp==='function'&&dlProp()?' · <span class="pr">'+c2Esc(dlProp())+'</span>':''}`:'Tap your dot to pick your spot'; }
+  if(me2.dataset.k!==k){ me2.dataset.k=k; me2.innerHTML=me>=0?`<em>${c2Esc(P[me].l)}</em>${c2Esc(P[me].t[cur]||'')}${typeof dlProp==='function'&&dlProp()?' · <span class="pr">'+c2Esc(dlProp())+'</span>':''}`:''; }
   if(!DL.drag){ const [a,b]=dlRange(); const f=b>a?Math.max(0,Math.min(1,(count-a)/(b-a))):0; $('dLst').querySelector('i').style.height=(f*100)+'%'; }
   { const ti=targetIdx(count), a=ti>0?SETS[ti-1].s:0, b=SETS[ti].s; $('dLbar').querySelector('i').style.width=(b>a?Math.max(0,Math.min(1,(count-a)/(b-a)))*100:0)+'%'; }
   if(DL.fol&&me>=0&&P[me]){ const [x,y]=posAt(P[me],count); Z.s=2.4; Z.cx=flipped?-x:x; Z.cy=flipped?2*CY+y:-y; try{ applyZoom(); }catch(e){} } })();
@@ -5997,6 +5999,7 @@ html body.lay-phoneP.infohide:not(.met) #fieldWrap>#hud:not(#a#b#c){display:none
   let at=prefs.run;
   const mine=()=>{ const c=FC.metChain&&!RUN.id&&!C2UI.unl&&prefs.run===at?c2Cur():null; return c&&c.items.length?c:null; };
   const name=()=>{ const c=mine(); if(c) return c.name; return runName(String(prefs.run||'show')); };
+  window.fcChainName=name; window.fcChainMine=mine;
   const label=()=>{ const t='CHAINS · '+name(), e=$('tlGrabT'); if(e.textContent!==t) e.textContent=t; $('tlGrabC').textContent='⌃'; };
   const _load=metLoadChain; metLoadChain=function(i){ at=prefs.run; _load(i); label(); };
   const _set=setRun; setRun=function(id){ if(drillChain()) c2Stop(); at=null; _set(id); label(); };
@@ -6020,6 +6023,130 @@ html body.lay-phoneP.infohide:not(.met) #fieldWrap>#hud:not(#a#b#c){display:none
     const tap=c2Waiting(); bp.dataset.ch=1; bp.textContent=tap?'GO':'■ Stop'; C2.waitUI=tap;
     g.classList.add('on'); g.classList.toggle('tap',tap); g.textContent=tap?'GO':'■  STOP'; };
   applyUI(); })();
+
+/* ================= vNEW: on a phone the Met is upright and the Drill is sideways; turning the phone is the switch =================
+   The Drill's look when sideways is the style below. One layout for every state: with no chain loaded the same boxes stay, faded and empty, so nothing moves when one loads. */
+// what the Drill shows: 'show' = the show or a part of it, 'own' = a chain of your own (no sets), 'none' = nothing loaded
+function dlState(){ if(drillChain()||(window.fcChainMine&&fcChainMine())) return 'own'; return FC.metChain||playing||metLive()?'show':'none'; }
+const turnPhone=()=>!METONLY&&isPhoneDev();
+(function(){ if(METONLY) return;
+  const css=document.createElement('style'); css.textContent=`/* ===== the sideways Drill (phones) ===== */
+html body.dLon #dL:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){grid-template-columns:minmax(0,1fr) 22px 74px!important;grid-template-rows:minmax(0,1fr) calc(58px + max(10px,env(safe-area-inset-bottom,0px)))!important;background:var(--k-main)!important;padding-left:env(safe-area-inset-left,0px)!important;padding-right:0!important}
+html body.dLon.camR #dL:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){padding-left:min(14px,env(safe-area-inset-left,0px))!important;padding-right:env(safe-area-inset-right,0px)!important}
+html body.dLon #dLf #stage:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){inset:0 var(--vpL,0px) 0 0!important}
+html body.dLon #dLf #field:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){margin:0 auto!important}
+html body.dLon.dLnone #dLf #noteChip:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLown #dLf #noteChip:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){display:none!important}
+html body.dLon #dLbot:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){display:grid!important;grid-template-columns:66px minmax(0,1fr) 66px 42px 62px 42px 112px!important;grid-template-rows:52px!important;gap:6px!important;padding:6px 8px 0!important;align-items:stretch!important}
+html body.dLon #dLbot>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-size:18px!important;width:auto!important;min-width:0!important;padding:0 0 5px!important;overflow:hidden!important}
+html body.dLon #dLbot>#dLgo:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-size:23px!important}
+html body.dLon #dLinfo:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){padding:3px 6px 5px!important;overflow:hidden!important;min-width:0!important}
+html body.dLon #dLinfo .r1:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){display:grid!important;grid-template-columns:44fr 50fr 72fr 46fr 42fr 38fr 44fr!important;gap:0!important;width:100%!important}
+html body.dLon #dLinfo .r1>div:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){min-width:0!important;display:flex!important;flex-direction:column!important;align-items:center!important}
+html body.dLon #dLinfo .r1 span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-size:11px!important;letter-spacing:.4px!important;line-height:14px!important;height:14px!important}
+html body.dLon #dLinfo .r1 b:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-size:19px!important;letter-spacing:0!important;line-height:22px!important;height:22px!important;white-space:nowrap!important}
+html body.dLon #dLname:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){position:absolute!important;left:12px;top:10px;width:270px;height:30px;font:italic 800 26px/30px "FC Head"!important;letter-spacing:.3px!important;text-transform:uppercase!important;color:#fff!important;display:flex!important;align-items:center;gap:7px;z-index:3;pointer-events:none}
+html body.dLon #dLname span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font:inherit!important;color:inherit!important;letter-spacing:inherit!important;min-width:0;padding-right:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body.dLon #dLname svg:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){width:24px!important;height:24px!important;flex:none!important;color:#fff!important}
+html body.dLon #dLnx:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){width:340px!important;height:28px!important;display:block!important}
+html body.dLon #dLf #dLme:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){position:absolute!important;left:356px;right:8px;bottom:12px;height:28px;box-sizing:border-box;background:rgba(0,0,0,.55)!important;color:#fff!important;padding:5px 10px;font-size:13px!important;line-height:18px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:3;pointer-events:none;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)}
+html body.dLon #dLf #dLme:empty:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){display:none!important}
+html body.dLon #dLme em:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-style:normal!important;font-weight:700!important;margin-right:6px}
+html body.dLon #dLvp:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){position:absolute!important;right:6px;top:8px;width:82px;z-index:4;display:flex!important;flex-direction:column!important;gap:8px!important}
+html body.dLon #dLvp>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){width:82px!important;height:44px!important;flex:none!important;margin:0!important;padding:0 0 4px!important;box-sizing:border-box!important;min-width:0!important;min-height:0!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:5px!important;background:none!important;border:1px solid transparent!important;border-radius:0!important;box-shadow:none!important;border-image:var(--k-ch) 14 fill / 14px!important;color:var(--k-main)!important;font:italic 800 18px/1 "FC Head"!important;letter-spacing:.4px!important;touch-action:manipulation}
+html body.dLon #dLvp>#dLv:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){border-image:var(--k-sec) 14 fill / 14px!important;color:#fff!important}
+html body.dLon #dLvp>button svg:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){width:18px!important;height:18px!important;flex:none!important}
+html body.dLon #dLvp>button.ic:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-size:25px!important}
+html body.dLon #dLvp>button.ic svg:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){width:23px!important;height:23px!important}
+html body.dLon #dLvp>button.ic.on:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){border-image:var(--k-sec) 14 fill / 14px!important;color:#fff!important}
+html body.dLon #dLvp>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){outline:0!important}
+html body.dLon #dLic:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){display:none!important}
+html body.dLon #dLrail:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){padding:20px 14px 84px 6px!important}
+html body.dLon #dLsu:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){margin:0!important;width:54px!important}
+html body.dLon #dLf #noteChip:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){left:auto!important;right:calc(94px - var(--vpL,0px))!important;top:6px!important;transform:none!important}
+html body.dLon.dLnone .dLd:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLown .dLd:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){visibility:hidden!important}
+html body.dLon.dLnone #dLbar i:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLown #dLbar i:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLnone #dLst i:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLown #dLst i:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){visibility:hidden!important}
+html body.dLon.dLnone #dLinfo:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLown #dLinfo:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){opacity:.45!important}
+html body.dLon.dLnone #dLbot>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLnone #dLsu:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLown #dLp:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLown #dLn:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLown #dLsu:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){opacity:.38!important;pointer-events:none!important}
+@media (max-width:900px){
+html body.dLon #dLbot:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){grid-template-columns:58px minmax(0,1fr) 58px 34px 50px 34px 96px!important;gap:5px!important;padding-left:6px!important;padding-right:6px!important}
+html body.dLon #dLbot>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-size:16px!important}
+html body.dLon #dLbot>#dLgo:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-size:20px!important}
+html body.dLon #dLinfo:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){padding:3px 3px 5px!important}
+html body.dLon #dLinfo .r1 span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-size:10px!important;letter-spacing:0!important}
+html body.dLon #dLinfo .r1 b:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-size:17px!important}
+html body.dLon #dLname:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){width:240px}
+html body.dLon #dLvp:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){gap:6px!important;top:6px}}
+@media (min-width:701px) and (max-height:384px){
+html body.dLon #dLvp:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){gap:5px!important}
+html body.dLon #dLvp>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){height:42px!important}}
+@media (max-width:700px){
+html body.dLon #dL:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){grid-template-rows:minmax(0,1fr) 108px!important}
+html body.dLon #dLbot:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){grid-template-columns:66px 66px 42px 62px 42px minmax(0,1fr)!important;grid-template-rows:40px 46px!important}
+html body.dLon #dLinfo:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){grid-column:1/-1!important;grid-row:1!important;padding:1px 6px 3px!important}
+html body.dLon #dLname:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){width:185px;font-size:20px!important;line-height:22px!important;height:22px;top:6px}
+html body.dLon #dLvp:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){gap:4px!important;top:5px}
+html body.dLon #dLvp>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){height:39px!important}
+html body.dLon #dLrail:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){padding-bottom:120px!important}}
+html body.turnPhone #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){display:none!important}`; document.head.appendChild(css);
+  document.querySelector('#dLinfo .r1').insertAdjacentHTML('beforeend',[['METER','dLts'],['BPM','dLbp'],['PART','dLpt'],['NEXT','dLnt']].map(([l,id])=>'<div><span>'+l+'</span><b id="'+id+'">–</b></div>').join(''));
+  [propG,dotG,pathG,meG].forEach(g=>g.classList.add('dLd'));
+  const mk=(tag,id,html)=>{ const e=document.createElement(tag); e.id=id; if(html) e.innerHTML=html; return e; };
+  const nm=mk('div','dLname'), vp=mk('div','dLvp');
+  const pl=mk('button','dLplan','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M3 6l1.4 1.4L7 4.8M3 12l1.4 1.4L7 10.8M3 18l1.4 1.4L7 16.8"/></svg>PLAN'), ch=mk('button','dLch','CHAINS');
+  vp.append($('dLv'),pl,ch,$('dLmu'),$('dLzo'),$('dLg')); $('dLf').append(nm,$('dLme'),vp);
+  pl.onclick=()=>window.fcPlanOpen?fcPlanOpen():fcOpenBuild('plan'); ch.onclick=()=>moSheetOpen();
+  // room for the buttons beside the field: it depends on the screen only, never on what is loaded
+  const _lay=layoutField; layoutField=function(){ if(document.body.classList.contains('dLon')){ const f=$('dLf'), W=f.clientWidth, H=f.clientHeight, vb=$('field').viewBox.baseVal, fw=H*vb.width/vb.height, need=84;
+    if(W&&H) f.style.setProperty('--vpL',Math.round(Math.max(0,W-need>=fw?2*need-(W-fw):need))+'px'); } _lay(); };
+  // with nothing loaded, picking a set or a part (voice, the SHOW drawer) loads the show first
+  let busy=false; const load=id=>{ busy=true; try{ metLoadRun(id,true); }finally{ busy=false; } };
+  let asked=false; const upNow=()=>turnPhone()&&nIH()>nIW();   // asked = voice picked a set or a part on an upright phone: the Met loads it
+  const _goSet=goSet; goSet=function(i){ if(!busy&&upNow()) asked=true; if(DL.on&&!busy&&dlState()==='none') load('show'); _goSet(i); };
+  const _set=setRun; setRun=function(id){ if(!busy&&upNow()) asked=true; const none=DL.on&&!busy&&dlState()==='none', b0=busy; if(none) busy=true; try{ _set(id); }finally{ busy=b0; } if(none&&!FC.metChain) load(prefs.run||'show'); };
+  // voice on an upright phone: "set 22", then "play", starts at set 22
+  let pick=null; const _load=metLoadRun; metLoadRun=function(id,q){ pick=null; return _load(id,q); }; const _loadC=metLoadChain; metLoadChain=function(i){ pick=null; return _loadC(i); };
+  const _un=metUnload; metUnload=function(){ pick=null; return _un(); };
+  const _vS=vStart; vStart=function(){ if(pick==null||!upNow()||FC.mode!=='field'||testing||playing) return _vS();
+    const go=(at=>()=>{ cur=at; drillPlayOnMet(); fcGo('met'); })(pick); pick=null; if(VQ.on) VQ.q.push(go); else go(); return 'Play'; };
+  // the DRILL button (or voice) on an upright phone
+  const TURN='Turn your phone sideways', say=()=>vShow(TURN,'The Drill shows when the phone is on its side',true);
+  const _go=fcGo; fcGo=function(k){ if(k==='drill'&&turnPhone()&&FC.mode==='field'&&nIH()>nIW()){ say(); return; } return _go(k); };
+  if(turnPhone()) document.body.classList.add('turnPhone');   // no MET | DRILL row on phones: turning does that
+  // turning: due = just turned sideways, so the Drill comes up as soon as nothing is open over it
+  let up=nIH()>nIW(), due=!up, turned=0, ready=false, built=false; setTimeout(()=>{ ready=true; },150);
+  const covered=()=>!!(window.fcPlanIsOpen&&fcPlanIsOpen())||document.body.classList.contains('mobuild')||!!document.querySelector('dialog[open]')||(window.moSheetBusy&&moSheetBusy())||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
+  (function tick(){ requestAnimationFrame(tick);
+    const b=document.body, st=dlState(); b.classList.toggle('dLnone',st==='none'); b.classList.toggle('dLown',st==='own');
+    if(DL.on){ const t=st==='none'?'':fcChainName(); if(nm.dataset.t!==t){ nm.dataset.t=t; nm.innerHTML=t?CHAINI+'<span>'+c2Esc(t)+'</span>':''; } }
+    const bl=b.classList.contains('mobuild'); if(bl!==built){ built=bl; rotApply(); }
+    if(!ready||!turnPhone()) return;
+    const u=nIH()>nIW(); if(u!==up){ up=u; due=!u; turned=Date.now(); if(!u&&$('vHeard').textContent===TURN) $('vBan').hidden=true; }
+    b.classList.toggle('camR',!u&&rotAng()===90);   // the camera end is on the right: the margin goes there
+    if(FC.mode!=='field'||covered()) return;
+    if(u){ if(view==='met'&&freeOn){ asked=false; return; }
+      const id=prefs.run||'show'; if(asked&&Date.now()-turned>400&&!metLive()&&(playing||RUN.id!==id||!FC.metChain)){ const at=cur, pos=playing?drillNextBeat():null; load(id); fcGo('met'); if(pos) chainAt(pos); else{ _goSet(at); pick=at; } }
+      else if(asked&&!playing&&!metLive()){ const at=cur; if(at<RUN.a||at>RUN.z) load('show'); fcGo('met'); _goSet(at); pick=at; }
+      else { const v=!asked&&Date.now()-turned>2500; fcGo('met'); if(v&&!playing&&!metLive()) say(); }
+      asked=false; return; }
+    if(!freeOn&&view!=='drill'){ fcGo('drill'); return; }
+    if(!due) return; due=false;
+    if(testing&&!metLive()&&!chainLive()) return;   // the plain metronome is clicking: stay on it
+    if(!onDrill()) fcGo('drill'); })();
+})();
+
+/* ================= the page sits in its place on the iPhone home-screen app =================
+   After turning the phone sideways and back, iOS can leave the page one status bar too high (buttons under the clock, an empty band at the bottom),
+   while fixed parts sit right. A 2px scroll down and back makes iOS put the page back at the top. The page itself never scrolls, so when it is already right nothing changes. */
+let ptT=0;
+function pageTop(){ if(!(navigator.standalone||matchMedia('(display-mode: standalone)').matches)||!matchMedia('(orientation: portrait)').matches||ROT.on||ptT) return;
+  if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')) return;   // the keyboard moves the page on purpose
+  const h=document.documentElement, b=document.body; [h,b].forEach(e=>e.style.setProperty('overflow','visible','important')); b.style.setProperty('min-height','calc(100% + 4px)','important');
+  void b.offsetHeight; scrollTo(0,2);
+  ptT=setTimeout(()=>{ ptT=0; scrollTo(0,0); [h,b].forEach(e=>{ e.style.removeProperty('overflow'); e.style.removeProperty('min-height'); }); },60); }
+const pageTopSoon=()=>[250,800,1700].forEach(t=>setTimeout(pageTop,t));
+pageTopSoon(); addEventListener('pageshow',pageTopSoon); addEventListener('orientationchange',pageTopSoon);
+matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
 const APP_V=93;
@@ -6225,7 +6352,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
       if($('moUnl')) $('moUnl').onclick=()=>{ metUnload(); close(); }; }
     function open(){ render(); isOpen=true; sh.classList.add('open'); put(0,true); }
     function close(){ isOpen=false; sh.classList.remove('open'); put(full(),true); }
-    window.moSheetOpen=open; window.moSheetClose=close;
+    window.moSheetOpen=open; window.moSheetClose=close; window.moSheetBusy=()=>isOpen;
     dim.onclick=close;
     // drag: from the CHAINS bar on the dial (closed) or the sheet's bar / handle (open)
     let drag=null, dragged=false;
@@ -6386,6 +6513,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
       ...(METONLY?{}:{voice:$('bMic').innerHTML,onVoice(b){ b.onpointerdown=e=>{ e.preventDefault(); micStart(); }; b.onpointerup=b.onpointercancel=b.onpointerleave=()=>micStop(); }}),
       onPlay(id){ const i=CHS.list.findIndex(c=>c.id===id); closeBuild(); if(i<0) return; if(playing) stop(); if(view!=='met'||!freeOn) fcGo('met'); metLoadChain(i); setTimeout(()=>{ try{ c2Start(0); }catch(e){ console.warn(e); } },0); }}); if(then) then(); };
     if(window.FCMet) mount(); else { const s=document.createElement('script'); s.src='/fc-met.js?v='+APP_V; s.onload=mount; document.head.appendChild(s); } }
+  window.fcOpenBuild=openBuild;
   function closeBuild(){ if(!layer) return; layer.remove(); layer=null; document.body.classList.remove('mobuild'); try{ c2Render(); c2RenderTray(); }catch(e){} try{ metDrawer(); fGoUI(); }catch(e){} }
   const _fcMode=fcMode; fcMode=function(m){ closeSet(); if(m==='prog'){ if(FC.mode!=='prog') openBuild(); return; } closeBuild(); return _fcMode(m); };
   if(!METONLY){ const _fcGo=fcGo; fcGo=function(k){ if(FC.mode==='prog'&&(k==='blocks'||k==='chains'||k==='plan')){ _fcMode('field'); openBuild(k); return; } return _fcGo(k); };
