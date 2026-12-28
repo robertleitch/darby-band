@@ -5752,8 +5752,9 @@ const MP={pick:null,a:null,prev:null};
     const used=new Set(sections.map(s=>s.name)); let n=1; while(used.has(String(n))) n++;
     MP.prev=RUN.id||null; sections.push({name:String(n),a:lo-1,b:hi,c:RUNC[sections.length%RUNC.length]}); prefs.run='s:'+(sections.length-1);
     try{ runChips(); drawLoopZone(); }catch(x){} save(); try{ metLoadRun(prefs.run); }catch(x){} mABUI(); },true); })();
-function mABUI(){ const b=$('mAB'), bar=$('mcBar'); if(!b) return; const show=!!(bar&&!bar.hidden&&RUN.id&&FC.metChain); b.hidden=!show;
-  const on=!MP.pick&&!!v57Run()&&RUN.id===prefs.run; b.classList.toggle('on',on); b.classList.toggle('pick',!!MP.pick); b.innerHTML=v57Lab(MP.pick,MP.a,on);
+function mABUI(){ const b=$('mAB'), bar=$('mcBar'); if(!b) return; const on=!MP.pick&&!!v57Run()&&RUN.id===prefs.run;
+  const show=!!(bar&&!bar.hidden&&RUN.id&&FC.metChain&&(on||fPage==='chain')); b.hidden=!show;   // the metronome side has no sets to pick from: there it only shows to clear a run that is set
+  b.classList.toggle('on',on); b.classList.toggle('pick',!!MP.pick); b.innerHTML=v57Lab(MP.pick,MP.a,on);
   const g=$('setGrid'); if(g){ g.classList.toggle('pick',!!MP.pick); g.querySelectorAll('.sbk').forEach(e=>e.classList.toggle('pickA',MP.pick==='B'&&+e.dataset.i===MP.a)); } }
 const _mcUI57=mcUI; mcUI=function(){ _mcUI57(); mABUI(); };
 const _setGridUI57=setGridUI; setGridUI=function(){ _setGridUI57(); try{ mABUI(); }catch(e){} };
