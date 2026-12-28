@@ -5958,7 +5958,7 @@ html body.mottl #fpTempo:not(#zz#yy#xx#ww){padding-top:70px!important}
 html body.mottl #mcLine:not(#zz){top:71px}`; document.head.appendChild(st);
   setTimeout(()=>{ ttlUI(); tcUI(); },0); })();
 
-/* ================= v87: the Drill picks what to play with the Met's CHAINS drawer =================
+/* ================= v88: the Drill picks what to play with the Met's CHAINS drawer =================
    The CHAINS bar takes the place of the old RUN panel (Part 1-5 strip, Whole show / This move / Part buttons, Go to m.).
    That panel is still in the page, only hidden. To bring it back, delete this block. */
 // a chain of your own (not one from the show) is playing: it has no sets, so the dots stay where they are
@@ -5999,7 +5999,7 @@ html body.lay-phoneP.infohide:not(.met) #fieldWrap>#hud:not(#a#b#c){display:none
   applyUI(); })();
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=87;
+const APP_V=88;
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
