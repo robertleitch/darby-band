@@ -181,7 +181,7 @@ body.real{background:#f4f5f2}
 .real .desk{width:100%;max-width:none;border-radius:0;box-shadow:none;min-height:100vh}
 .real .chrome{display:none}
 .real .dmain{min-height:calc(100vh - 72px)}
-body.real.sbx .phone{height:calc(100dvh - 44px - env(safe-area-inset-top,0px))}body.sbx .wv{padding-top:6px}body.sbx .wv .wlogo{width:56px;height:56px;border-radius:13px}body.sbx .wv .wbox{margin-top:10px}
+body.real.sbx .phone{height:calc(100dvh - 44px - env(safe-area-inset-top,0px))}body.sbx .logo-box{flex:none}body.sbx .wv{padding-top:6px}body.sbx .wv .wlogo{width:56px;height:56px;border-radius:13px}body.sbx .wv .wbox{margin-top:10px}
 @media (min-width:700px){.real .phone{max-width:520px;margin:0 auto}}
 @media (max-width:820px){.real .dmain{flex-direction:column}.real .side{width:auto;border-right:0;border-bottom:1px solid var(--line)}.real .center{padding:20px 16px}.real .right{width:auto;padding:0 16px 20px}.real .row2{flex-direction:column}.real .dhdr{flex-wrap:wrap;padding:12px 16px}.real .meter{width:140px}.real .dhdr h1{font-size:18px}.real .btns{flex-wrap:wrap}}
 </style></head><body>
@@ -220,12 +220,11 @@ const TEST=/test/i.test(location.hash+location.search);
 if(!TEST)document.body.classList.add('real');
 const LS=(()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');return localStorage}catch(e){const m={};return {getItem:k=>m[k]??null,setItem:(k,v)=>m[k]=String(v),removeItem:k=>delete m[k]}}})();
 const DEF={screen:'p_welcome',name:'Robert Leitch',title:'Director of Bands',sees:'Mr. Leitch',school:'Hilliard Darby High School',band:'Hilliard Darby Marching Band',city:'Hilliard',state:'Ohio',season:'2026',email:'rleitch@school.org',paid:false,tokens:25,used:0,main:'#253d56',accent:'#8ab8e8',logo:'',folder:null,fcFolders:null,files:[],saved:false};
-// the Sandbox starts as a made-up band with every answer filled in, so each page only needs NEXT. A real director's own setup is not touched by this.
-if(SBX.on) Object.assign(DEF,{filled:true,name:'Pat Morgan',sees:'Director Morgan',school:'Maple Ridge High School',band:'Maple Ridge Marching Band',city:'Maple Ridge',state:'Ohio',email:'pmorgan@mapleridge.example',main:'#7A1F2B',accent:'#F2B632',
- logo:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256"><rect width="64" height="64" fill="#7A1F2B"/><circle cx="44" cy="19" r="7" fill="#F2B632"/><path d="M4 50L23 20l11 16 6-8 20 22z" fill="#fff"/></svg>')});
+// the Sandbox starts blank, like a new director's; only the logo is ready-made (tap the square)
+if(SBX.on) Object.assign(DEF,{name:'',sees:'',school:'',band:'',city:'',state:'',email:''});
+const TEST_LOGO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256"><rect width="64" height="64" fill="#7A1F2B"/><circle cx="44" cy="19" r="7" fill="#F2B632"/><path d="M4 50L23 20l11 16 6-8 20 22z" fill="#fff"/></svg>');
 let S=Object.assign({},DEF,{files:[]},JSON.parse(LS.getItem('fcSetupTest')||'{}'));
-// a Sandbox begun before it came filled in: fill what was left empty, once
-if(SBX.on&&!JSON.parse(LS.getItem('fcSetupTest')||'{"filled":1}').filled){['name','sees','school','band','city','state','email','logo'].forEach(k=>{if(!S[k])S[k]=DEF[k]});if(S.main==='#253d56'&&S.accent==='#8ab8e8'){S.main=DEF.main;S.accent=DEF.accent}S.filled=true;LS.setItem('fcSetupTest',JSON.stringify(S))}
+if(S.filled&&!S.saved&&S.school==='Maple Ridge High School')S=Object.assign({},DEF,{files:[]});   // v80 filled a Sandbox in with a made-up band: one left unfinished starts blank
 if(SBX.on&&LS.getItem('fc_sbdone')&&LS.getItem('fc_testver')!=='free'&&!/[?&]home=1/.test(location.search))location.replace('/Rehearsal.html');   // the Sandbox's band is set up: open the app
 if(/[?&]home=1/.test(location.search)||S.screen==='p_metro'){S.screen='p_welcome';try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}
 const save=()=>LS.setItem('fcSetupTest',JSON.stringify(S));
@@ -341,7 +340,7 @@ function hex(a){return '#'+a.map(v=>Math.max(0,Math.min(255,v|0)).toString(16).p
 function colorCard(key,label){const [r,g,b]=rgb(S[key]);const sl=(c,v,col)=>`<div class="sl"><b style="width:14px">${c}</b><input type="range" min="0" max="255" value="${v}" data-rgb="${key}" data-c="${c}" style="accent-color:${col}"><input class="num" value="${v}" data-rgbn="${key}" data-c="${c}"></div>`;
  return `<div class="card" style="flex:1;margin:0"><b>${label}</b><div class="swatch" id="sw_${key}" style="background:${S[key]}"></div>${sl('R',r,'#d00')}${sl('G',g,'#0a0')}${sl('B',b,'#00d')}<div class="sl"><b style="width:40px">HEX</b><input class="field" data-hex="${key}" value="${S[key].toUpperCase()}"></div></div>`}
 V.c_colors=()=>desk(3,`<h2 class="t">Colors and logo</h2><div class="lab" style="margin-top:0">LOGO</div>
- <div style="display:flex;gap:18px;align-items:center"><label class="logo-box">${S.logo?`<img src="${S.logo}">`:'LOGO'}<input type="file" accept="image/*" id="logofile" hidden></label><div><b>Drag your logo onto the square, or click it to choose a file</b><div class="muted">PNG or JPG. Square works best.</div>${S.logo?'<button class="link" data-act="clearlogo">Remove logo</button>':''}</div></div>
+ <div style="display:flex;gap:18px;align-items:center"><label class="logo-box">${S.logo?`<img src="${S.logo}">`:'LOGO'}<input type="file" accept="image/*" id="logofile" hidden></label><div>${SBX.on?'<div><b>Tap the square and a test logo fills in</b></div>':'<b>Drag your logo onto the square, or click it to choose a file</b><div class="muted">PNG or JPG. Square works best.</div>'}${S.logo?'<button class="link" data-act="clearlogo">Remove logo</button>':''}</div></div>
  <div class="lab">BAND COLORS</div><div class="row2">${colorCard('main','Main color')}${colorCard('accent','Accent color')}</div>
  <div class="btns"><button class="btn out" data-go="p_handoff">BACK</button><button class="btn" data-go="c_folder">NEXT</button><button class="skip" data-go="c_folder">Skip for now</button></div>`);
 
@@ -415,7 +414,8 @@ function bind(){
  document.querySelectorAll('[data-rgb],[data-rgbn]').forEach(i=>i.oninput=()=>{const k=i.dataset.rgb||i.dataset.rgbn;const a=rgb(S[k]);a['RGB'.indexOf(i.dataset.c)]=+i.value||0;S[k]=hex(a);save();
    document.querySelectorAll(`[data-rgb="${k}"],[data-rgbn="${k}"]`).forEach(x=>{if(x!==i)x.value=a['RGB'.indexOf(x.dataset.c)]});$(`[data-hex="${k}"]`).value=S[k];$('#sw_'+k).style.background=S[k]});
  document.querySelectorAll('[data-hex]').forEach(i=>i.onchange=()=>{const v=i.value.trim();if(/^#?[0-9a-f]{6}$/i.test(v)){S[i.dataset.hex]=hex(rgb(v.startsWith('#')?v:'#'+v));save();render()}else toast('Use a 6-digit hex like #253D56')});
- const lf=$('#logofile');if(lf){lf.onchange=()=>readLogo(lf.files[0]);const box=lf.parentElement;box.ondragover=e=>{e.preventDefault()};box.ondrop=e=>{e.preventDefault();readLogo(e.dataTransfer.files[0])}}
+ const lf=$('#logofile');if(lf){lf.onchange=()=>readLogo(lf.files[0]);const box=lf.parentElement;box.ondragover=e=>{e.preventDefault()};box.ondrop=e=>{e.preventDefault();readLogo(e.dataTransfer.files[0])};
+  if(SBX.on)box.onclick=e=>{e.preventDefault();S.logo=TEST_LOGO;save();render()}}
  const d=$('#drop');if(d){d.ondragover=e=>{e.preventDefault();d.classList.add('hot')};d.ondragleave=()=>d.classList.remove('hot');d.ondrop=e=>{e.preventDefault();d.classList.remove('hot');addLocal([...e.dataTransfer.files])}}
  const fp=$('#fpick');if(fp)fp.onchange=()=>addLocal([...fp.files]);
  if(S.screen==='c_folder'&&S.folder&&!S.fcFolders) ensureFC();
