@@ -1965,7 +1965,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
       </div>
       <div class="sbwrap" id="sbWrap"><div class="htabrow"><button class="htab" id="sbTab"><span class="chev" id="sbTabC">⌄</span><span id="sbTabT">HIDE SUBSETS</span><i></i></button></div><span id="sbMini" hidden></span><span id="sbSum" hidden></span><div id="subBars" aria-label="Who is holding and moving in this set"></div><div class="sbarrows" id="sbArrows" hidden><button id="sbUp" aria-label="Scroll bars up">▲</button><small id="sbMore"></small><button id="sbDn" aria-label="Scroll bars down">▼</button></div></div>
       <div class="upcard" id="upCard"><b id="ucHead"></b><span id="ucInstr"></span><span class="ucnote" id="ucNote"></span></div>
-      <div class="htabrow"><button class="htab" id="tlGrab"><span class="chev" id="tlGrabC">⌃</span><span id="tlGrabT">RUN</span><i></i></button></div><div class="tlwrap"><div id="timeline" title="Tap to jump to a set"></div><button class="tltab" id="runTab" aria-expanded="false">Chains ▾</button></div>
+      <div class="htabrow"><button class="htab" id="tlGrab"><span class="chev" id="tlGrabC">⌃</span><span id="tlGrabT">CHAINS</span><i></i></button></div><div class="tlwrap"><div id="timeline" title="Tap to jump to a set"></div><button class="tltab" id="runTab" aria-expanded="false">Chains ▾</button></div>
       <div class="transport opts runsplit">
         <div class="runleft"><button class="sarrow" id="rL" aria-label="Scroll left">‹</button><div class="runscroll" id="runScroll"><div class="runchips" id="runChips"></div></div><button class="sarrow" id="rR" aria-label="Scroll right">›</button></div>
         <div class="runright"><span class="goto" title="Start from any measure">
@@ -4908,7 +4908,7 @@ const _metDrawer28=metDrawer; metDrawer=function(){ _metDrawer28(); drawerRuns()
 window.addEventListener('resize',()=>requestAnimationFrame(metDrawerPlace));
 // Drill gets the same 1 2 3 4 beat boxes as the Met
 const _c2Bars28=c2Bars; c2Bars=function(){ _c2Bars28(); const bt=$('c2Beats'); if(bt&&FC.mode==='field'&&!freeOn) bt.hidden=false; };
-(function drillBeats(){ requestAnimationFrame(drillBeats); if(FC.mode!=='field'||freeOn) return;
+(function drillBeats(){ requestAnimationFrame(drillBeats); if(FC.mode!=='field'||freeOn||drillChain()) return;
   let n=4, col=-1; try{ const mu=musicAt(count); n=(mu&&mu.bar)||meterAt(Math.max(0,cur||0))||4;
     if(playing&&preroll>0){ const ci=curCI||4, dt=curCIdt||beatAt(count)/speed(), k=Math.max(1,Math.min(ci,ci+1-Math.ceil(preroll/dt-1e-6))); col=(k-1)%n; }
     else if(playing&&mu) col=(mu.b-1)%n; }catch(e){}
@@ -5342,7 +5342,7 @@ function ssuHistWire(){ const d=$('ssu');
 const metLive=()=>!!(C2.on&&testing&&RUN.id&&FC.mode==='field');
 function keepMet(fn){ const was=testing; testing=false; try{ fn(); } finally{ testing=was; } }
 const _fcGo43=fcGo; fcGo=function(k){
-  if(metLive()&&(k==='drill'||k==='met')){
+  if((metLive()||chainLive())&&(k==='drill'||k==='met')){
     keepMet(()=>{ _fcGo31(k); });               // switch screens without touching the click
     if(k==='met'){ FC.side='chain'; if(freeOn){ fPage='chain'; fMix=false; freePages(); } }
     fcUI(); try{ mcUI(); }catch(e){} try{ fGoUI(); }catch(e){} return; }
@@ -5438,8 +5438,8 @@ const liveDrill=()=>metLive()&&view==='drill'&&!freeOn;
   n.onclick=e=>{ if(liveDrill()){ metJumpSet(metSetIdx()+1); return; } return np.call(n,e); };
   const d=$('tDown'), u=$('tUp'), dp=d.onclick, up=u.onclick;
   const live=k=>{ const v=Math.max(40,Math.min(150,Math.round(CHF*100/5)*5+k)); setCHF(v/100); const sp=$('speed'); sp.max=250; sp.value=v; $('tVal').textContent=v+'%'; };
-  d.onclick=e=>{ if(liveDrill()){ live(-5); return; } return dp.call(d,e); };
-  u.onclick=e=>{ if(liveDrill()){ live(5); return; } return up.call(u,e); };
+  d.onclick=e=>{ if(liveDrill()||drillChain()){ live(-5); return; } return dp.call(d,e); };
+  u.onclick=e=>{ if(liveDrill()||drillChain()){ live(5); return; } return up.call(u,e); };
   const sp=$('speed'), so=sp.oninput; sp.oninput=e=>{ if(liveDrill()){ const v=+sp.value; setCHF(v/100); $('tVal').textContent=v+'%'; return; } return so.call(sp,e); };
   // Go to m.: jump the Met there (count-in first); outside the run it stops
   const g=$('gGo'), gp=g.onclick; const after=live0=>{ if(!live0) return; const j=BT.findIndex(b=>b.p>count+1e-6); if(j>=0&&RUN.btMap[j]) runFromBeat(j); else { c2Stop(); try{ fGoUI(); }catch(x){} } };
@@ -5449,7 +5449,7 @@ const liveDrill=()=>metLive()&&view==='drill'&&!freeOn;
 // space bar and voice "play" start on the Met's clock from the Drill
 document.addEventListener('keydown',e=>{ if(e.code!=='Space'||(typeof dlg!=='undefined'&&dlg.open)||/SELECT|INPUT|TEXTAREA/.test(e.target.tagName)) return;
   if(FC.mode!=='field'||view!=='drill'||freeOn) return; e.preventDefault(); e.stopImmediatePropagation();
-  if(metLive()){ c2Stop(); } else { if(playing) stop(); drillPlayOnMet(); } try{ fGoUI(); }catch(x){} },true);
+  if(metLive()||drillChain()){ c2Stop(); } else { if(playing) stop(); drillPlayOnMet(); } try{ fGoUI(); }catch(x){} },true);
 const _vStart48=vStart; vStart=function(){ if(FC.mode==='field'&&view==='drill'&&!freeOn){ if(!metLive()){ if(playing) stop(); if(VQ.on) VQ.q.push(()=>drillPlayOnMet()); else drillPlayOnMet(); } return 'Play'; } return _vStart48(); };
 const _vStop48=vStop; vStop=function(){ if(C2.on){ c2Stop(); playLabel(); try{ fGoUI(); }catch(e){} return 'Stop'; } return _vStop48(); };
 
@@ -5596,7 +5596,7 @@ function dlApply(){ const on=dlActive(); if(on===DL.on) return; DL.on=on; const 
 (function dlTick(){ requestAnimationFrame(dlTick); dlApply(); if(!DL.on) return;
   const tx=(id,v)=>{ const e=$(id); if(e&&e.textContent!==v) e.textContent=v; };
   tx('dLs',$('hSet').textContent); tx('dLc',$('hCount').textContent.replace(/\s/g,'')); tx('dLm2',$('hMeas').textContent);
-  const g=$('fGo2'); if(g){ const pl=/STOP/i.test(g.textContent); tx('dLgo',pl?'■ STOP':'▶ PLAY'); $('dLgo').classList.toggle('on',pl); }
+  const g=$('fGo2'); if(g){ const pl=/STOP/i.test(g.textContent); tx('dLgo',pl?'■ STOP':g.classList.contains('tap')?'GO':'▶ PLAY'); $('dLgo').classList.toggle('on',pl); }
   tx('dLsp',$('tVal').textContent); $('dLmu').classList.toggle('on',$('bMusic').classList.contains('on')); $('dLzo').classList.toggle('on',DL.fol);
   const uc=$('upCard'); tx('dLnx',uc?['ucHead','ucInstr','ucNote'].map(id=>($(id)||{}).textContent||'').filter(Boolean).join(' · '):'');
   const me2=$('dLme'); const k=me+'|'+cur+'|'+(typeof dlProp==='function'?dlProp():'');
@@ -5958,8 +5958,48 @@ html body.mottl #fpTempo:not(#zz#yy#xx#ww){padding-top:70px!important}
 html body.mottl #mcLine:not(#zz){top:71px}`; document.head.appendChild(st);
   setTimeout(()=>{ ttlUI(); tcUI(); },0); })();
 
+/* ================= v88: the Drill picks what to play with the Met's CHAINS drawer =================
+   The CHAINS bar takes the place of the old RUN panel (Part 1-5 strip, Whole show / This move / Part buttons, Go to m.).
+   That panel is still in the page, only hidden. To bring it back, delete this block. */
+// a chain of your own (not one from the show) is playing: it has no sets, so the dots stay where they are
+function chainLive(){ return !!(C2.on&&testing&&!RUN.id&&FC.metChain&&FC.mode==='field'); }
+function drillChain(){ return chainLive()&&view==='drill'&&!freeOn; }
+(function(){ if(METONLY) return;
+  const bar=$('tlGrab'), g=$('fGo2'); if(!bar||!g) return;
+  const st=document.createElement('style'); st.textContent=`
+html body .tlwrap:not(#a#b#c){display:none!important}
+html body #tlGrab #tlGrabT:not(#a#b#c){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 3px}
+html body.lay-phoneP.infohide:not(.met) #fieldWrap>#hud:not(#a#b#c){display:none!important}`; document.head.appendChild(st);
+  // which one is loaded: your own chain, until a part of the show is picked anywhere else (voice, A-B)
+  let at=prefs.run;
+  const mine=()=>{ const c=FC.metChain&&!RUN.id&&!C2UI.unl&&prefs.run===at?c2Cur():null; return c&&c.items.length?c:null; };
+  const name=()=>{ const c=mine(); if(c) return c.name; return runName(String(prefs.run||'show')); };
+  const label=()=>{ const t='CHAINS · '+name(), e=$('tlGrabT'); if(e.textContent!==t) e.textContent=t; $('tlGrabC').textContent='⌃'; };
+  const _load=metLoadChain; metLoadChain=function(i){ at=prefs.run; _load(i); label(); };
+  const _set=setRun; setRun=function(id){ if(drillChain()) c2Stop(); at=null; _set(id); label(); };
+  const _chips=runChips; runChips=function(){ _chips(); label(); };
+  // tap or swipe up opens the drawer; the old panel stays closed
+  ui.run=false; uiSave();
+  const _apply=applyUI; applyUI=function(){ const up=ui.run; if(up){ ui.run=false; uiSave(); } _apply(); label(); if(up&&window.moSheetOpen) moSheetOpen(); };
+  // PLAY, the space bar and voice: your own chain plays on the same clock as on the Met
+  const _play=drillPlayOnMet; drillPlayOnMet=function(){ if(!mine()) return _play();
+    if(drillChain()) return true; const from=C2.resume!=null&&C2.chain===CHS.sel?C2.resume:0; setCHF(speed()); c2Start(from); return true; };
+  let was=false; g.addEventListener('pointerdown',()=>{ was=drillChain(); });   // holding GO stops the chain; letting go must not start it again
+  const tapPlay=()=>{ if(!drillChain()) drillPlayOnMet(); else if(c2Waiting()) c2Next(); else c2Stop(); fGoUI(); };
+  const _go=g.onclick; g.onclick=e=>{ const held=was&&!C2.on; was=false;
+    if(held&&view==='drill'&&!freeOn) return;
+    if(drillChain()){ tapPlay(); return; }
+    return _go&&_go.call(g,e); };
+  // the iPad's own Play button in the row under the field
+  const bp=$('bPlay'), _bp=bp.onclick; bp.onclick=e=>{ if(view==='drill'&&!freeOn&&FC.mode==='field'&&!playing&&(drillChain()||mine())){ tapPlay(); return; } return _bp.call(bp,e); };
+  const _ui=fGoUI; fGoUI=function(){ _ui(); label();
+    if(!drillChain()){ if(bp.dataset.ch){ delete bp.dataset.ch; if(!playing) bp.textContent='▶ Play'; } return; }
+    const tap=c2Waiting(); bp.dataset.ch=1; bp.textContent=tap?'GO':'■ Stop'; C2.waitUI=tap;
+    g.classList.add('on'); g.classList.toggle('tap',tap); g.textContent=tap?'GO':'■  STOP'; };
+  applyUI(); })();
+
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=87;
+const APP_V=88;
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
