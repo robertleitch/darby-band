@@ -25,6 +25,7 @@ function theme(main,sec,panel){ const W='#ffffff', soft=mix(main,W,.68), line=mi
     actl:shape(main,main,soft,7,1.5,'','tl bl'),actr:shape(main,main,soft,7,1.5,'','tr br'),actm:shape(main,main,soft,7,1.5,'','none'),sheet:shape(panel,line,'',9,1.5,'','tl tr'),slot:shape(panel,main,'',7,1.5,'5 4')};
   for(const k in TILE){ const [f,l]=TILE[k]; v['t-'+k]=shape(f,l||(k==='chain'||k==='mark'?main:line),soft,7,1.5,k==='fol'?'4 3':'');
     v['on-'+k]=shape(f,sec,mix(sec,'#000000',.35),7,3); v['cue-'+k]=shape(f,'#e8a317','#a8730a',7,3); v['rm-'+k]=shape(f,'#2e8b57','#1c5e39',7,3); }
+  v.thumb=uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 28"><path d="M5 1h8l4 4v18l-4 4H5l-4-4V5z" fill="${W}" stroke="${main}" stroke-width="2"/></svg>`);
   v.bg=lines(mix(sec,W,.78));
   const st=document.documentElement.style; keep.length=0;
   for(const k in v){ st.setProperty('--k-'+k,v[k]); const im=new Image(); im.src=v[k].slice(5,-2); if(im.decode) im.decode().catch(()=>{}); keep.push(im); }
@@ -100,6 +101,65 @@ function icons(){ if(window.fcIconsOn) return; window.fcIconsOn=true; add('fcIco
   // runs right after each change and before the next paint, so a text symbol is never seen
   new MutationObserver(l=>{ for(const m of l){ if(m.type==='characterData') draw(m.target); else m.addedNodes.forEach(n=>{ if(n.nodeName!=='FC-X') drawIn(n); }); } }).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
   if(document.body) drawIn(document.body); }
+
+/* ---------------- questions, lists and sliders. The browser's own prompt/confirm/alert boxes, dropdown lists, color picker and sliders look
+   different on every computer, so the app draws its own (v90). One popup, the standard card: dimmed screen, tap outside closes it.
+   FCLook.ask(label,value,{num,del}) gives the typed text, or null (closed); with del, '' means Delete was pressed.
+   FCLook.yes(text,button) gives true or false. FCLook.tell(text) just says it. ---------------- */
+function popup(html,done){ const old=document.getElementById('fcPop'); if(old) old.fcEnd(null);
+  const o=document.createElement('div'), from=document.activeElement, tops=[...document.querySelectorAll('dialog[open]')]; o.id='fcPop'; o.innerHTML=`<div class="cd" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;
+  let over=false, down=false; const end=o.fcEnd=v=>{ if(over) return; over=true; o.remove(); try{ if(from&&from.isConnected) from.focus({preventScroll:true}); }catch(e){} done(v); };
+  o.addEventListener('pointerdown',e=>{ down=e.target===o; }); o.addEventListener('click',e=>{ e.stopPropagation(); if(e.target===o&&down) end(null); });
+  o.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Escape'){ e.preventDefault(); end(null); } });   // keys stay in the popup: Space must not start the metronome
+  (tops.pop()||document.body).appendChild(o); o.firstElementChild.focus({preventScroll:true}); return o; }
+const ask=(label,value,x)=>new Promise(ok=>{ x=x||{}; const o=popup(`<div class="lb">${esc(String(label))}</div><input ${x.num?'inputmode="decimal"':''} autocomplete="off" aria-label="${esc(String(label)).replace(/"/g,'&quot;')}"><button class="go">OK</button>${x.del?`<button class="del">${ico('🗑','')} ${x.del}</button>`:''}`,ok), i=o.querySelector('input');
+  i.value=value==null?'':value; i.focus(); i.select(); const go=()=>{ if(x.del&&!i.value.trim()) return i.focus(); o.fcEnd(i.value); };
+  o.querySelector('.go').onclick=go; i.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } }; if(x.del) o.querySelector('.del').onclick=()=>o.fcEnd(''); });
+const yes=(text,button)=>new Promise(ok=>{ const o=popup(`<p>${esc(text)}</p><button class="yes">${button||'Yes, delete'}</button>`,v=>ok(!!v)); o.querySelector('.yes').onclick=()=>o.fcEnd(true); });
+const tell=text=>new Promise(ok=>{ const o=popup(`<p>${esc(text)}</p><button class="go">OK</button>`,ok); o.querySelector('.go').onclick=()=>o.fcEnd(null); });
+const fire=(e,...n)=>n.forEach(t=>e.dispatchEvent(new Event(t,{bubbles:true})));
+// a dropdown's list, as buttons
+function pick(s){ if(s.disabled) return; let h=''; [...s.children].forEach(c=>{ const one=x=>{ const on=x.index===s.selectedIndex; return x.hidden?'':`<button data-i="${x.index}" class="${on?'on':''}" ${x.disabled?'disabled':''}>${on?ico('✓','')+' ':''}${esc(x.textContent)||'–'}</button>`; };
+    h+=c.nodeName==='OPTGROUP'?`<div class="lb">${esc(c.label)}</div>`+[...c.children].map(one).join(''):one(c); });
+  const o=popup(`<div class="ls">${h}</div>`,()=>{}); o.querySelectorAll('.ls button').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i, ch=i!==s.selectedIndex; o.fcEnd(null); if(ch){ s.selectedIndex=i; fire(s,'input','change'); } });
+  const on=o.querySelector('.on'); if(on){ on.scrollIntoView({block:'center'}); on.focus({preventScroll:true}); } }
+// a color field: red, green and blue sliders, the same as on the sign-up pages
+function color(f){ const v=hex(f.value), o=popup(`<div class="sw"></div>${['R','G','B'].map((n,i)=>`<label>${n}<input type="range" min="0" max="255" value="${v[i]}" style="--c:${['#dd0000','#00aa00','#0000dd'][i]}" aria-label="${['Red','Green','Blue'][i]}"></label>`).join('')}<button class="go">OK</button>`,()=>{});
+  const r=[...o.querySelectorAll('input')], w=o.querySelector('.sw'), show=()=>{ w.style.setProperty('background',f.value,'important'); }; show();
+  r.forEach(i=>i.oninput=()=>{ f.value='#'+r.map(x=>(+x.value).toString(16).padStart(2,'0')).join(''); show(); fire(f,'input'); }); o.querySelector('.go').onclick=()=>{ o.fcEnd(null); fire(f,'change'); }; }
+const THUMB=`-webkit-appearance:none!important;appearance:none!important;box-sizing:border-box!important;width:18px!important;height:28px!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:var(--k-thumb) center/18px 28px no-repeat!important;border-image:linear-gradient(90deg,var(--c,var(--k-second)) 50%,var(--k-pale) 0) 0 1/10px 100vw/0 calc(100vw + 3px)!important;`;
+const POPCSS=`
+#fcPop{position:fixed!important;inset:0!important;z-index:99990!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:20px!important;margin:0!important;background:rgba(28,39,51,.45)!important}
+#fcPop .cd{${box('card')}${TEXT}box-sizing:border-box!important;width:100%!important;max-width:360px!important;max-height:100%!important;padding:18px 20px 21px!important;margin:0!important;display:flex!important;flex-direction:column!important;gap:10px!important;color:#1c2733!important;text-align:center!important;filter:drop-shadow(0 10px 14px rgba(15,32,56,.35))}
+#fcPop p{${TEXT}margin:2px 0 6px!important;font-size:17px!important;line-height:1.35!important;font-weight:600!important;color:#1c2733!important}
+#fcPop .lb{${HEAD}font-size:18px!important;line-height:1.15!important;letter-spacing:.3px!important;color:var(--k-main)!important;text-align:left!important}
+#fcPop .cd>input{${box('field')}${TEXT}box-sizing:border-box!important;width:100%!important;height:54px!important;padding:0 14px 3px!important;margin:0!important;font-size:22px!important;font-weight:600!important;color:#1c2733!important;text-align:left!important}
+#fcPop button{${box('ch')}${HEAD}box-sizing:border-box!important;flex:none!important;width:100%!important;height:56px!important;min-height:0!important;margin:0!important;padding:0 12px 4px!important;font-size:25px!important;line-height:1!important;letter-spacing:.6px!important;color:var(--k-main)!important;cursor:pointer}
+#fcPop button.go.go.go.go.go{${box('act')}color:#fff!important}
+#fcPop button.yes.yes.yes.yes.yes{${box('stop')}color:#fff!important}
+#fcPop button.del.del.del.del.del{${box('del')}color:#b3261e!important}
+#fcPop .ls{display:flex!important;flex-direction:column!important;gap:6px!important;overflow-y:auto!important;min-height:0!important;margin:0 -8px!important;padding:0 8px!important}
+#fcPop .ls .lb{padding:8px 0 0!important}
+#fcPop .ls button{height:auto!important;min-height:46px!important;padding:8px 12px 11px!important;font-size:19px!important;letter-spacing:.3px!important;overflow-wrap:anywhere!important}
+#fcPop .ls button.on.on.on.on.on{${box('act')}color:#fff!important}
+#fcPop .ls button:disabled{opacity:.45!important}
+#fcPop .sw{height:64px!important;clip-path:${CUT(8)}}
+#fcPop label{${HEAD}display:flex!important;align-items:center!important;gap:12px!important;font-size:20px!important;color:var(--k-main)!important}
+#fcPop label input{flex:1!important;min-width:0!important}
+select,input[type=color]{pointer-events:none!important}
+input[type=number]{-webkit-appearance:none!important;appearance:textfield!important}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none!important;margin:0!important}
+input[type=range]{-webkit-appearance:none!important;appearance:none!important;background:none!important;border:0!important;box-shadow:none!important;height:28px!important;padding:0!important;overflow:hidden!important;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{-webkit-appearance:none!important;background:none!important;height:28px!important}
+input[type=range]::-webkit-slider-thumb{${THUMB}}
+input[type=range]::-moz-range-track{background:none!important}
+input[type=range]::-moz-range-thumb{${THUMB}}
+`;
+function controls(){ if(window.fcCtlOn) return; window.fcCtlOn=true; add('fcCtl',POPCSS);
+  // dropdowns and color fields let the tap through to what is behind them, so the browser never opens its own list; the app's opens here instead
+  document.addEventListener('click',e=>{ if(!e.isTrusted||!e.target.querySelectorAll) return; const hit=[...e.target.querySelectorAll('select,input[type=color]')].find(s=>{ const r=s.getBoundingClientRect(); return r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom; });
+    if(hit){ e.preventDefault(); e.stopPropagation(); hit.nodeName==='SELECT'?pick(hit):color(hit); } },true);
+  document.addEventListener('keydown',e=>{ const t=e.target; if(!/^(Enter| |ArrowDown|ArrowUp)$/.test(e.key)||!t.matches||!t.matches('select,input[type=color]')) return; e.preventDefault(); e.stopPropagation(); t.nodeName==='SELECT'?pick(t):color(t); },true); }
 
 const MET=`
 /* page */
@@ -489,7 +549,7 @@ body.fc-prog #stage{margin-top:4px!important}
 #settings .aoline{gap:8px!important;flex-wrap:wrap!important}
 #settings .aoline span,#settings .mvol span{font-weight:500!important}
 #settings #vsV{${HEAD}font-size:19px!important;color:var(--k-main)!important}
-#settings input[type=range],#settings input[type=checkbox]{accent-color:var(--k-second)!important}
+#settings input[type=checkbox]{accent-color:var(--k-second)!important}
 #settings input[type=number]{${box('field')}}
 #settings .sfoot{background:linear-gradient(transparent,#e9eef3 32%)!important;padding:14px 12px 16px!important}
 #settings .sfoot button{height:52px!important;font-size:22px!important;letter-spacing:.6px!important;padding-bottom:8px!important}
@@ -733,7 +793,7 @@ select.field{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .drop.hot{${box('t-acc')}}
 `;
 window.FCLook={theme,
-  icon:c=>ico(c,''),
+  icon:c=>ico(c,''),ask,yes,tell,
   setup(){ theme('#253d56','#406a96','#ecf3fb'); add('fcLookS',SETUP); },
   met(){ add('fcLook',MET); },
   full(){ add('fcLook',MET+FULL); },
@@ -741,5 +801,5 @@ window.FCLook={theme,
     set('bg',lines('#2f5178')); set('panel',shape(WP,WL,'',9)); set('act',shape(WN,'#4f8fd6','#1a3a60'));
     set('wmet',shape(W,W,we,9)); set('wsign',shape(W,W,we)); set('wopen',shape(WG,'#d6ecdc',gd)); set('wgreen',shape(WG,WG,gd)); set('wcard',shape(WP,WL,'#0b1826',9));
     add('fcLookW',WELCOME); }};
-icons();
+icons(); controls();
 })();
