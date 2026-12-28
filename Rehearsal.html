@@ -4774,7 +4774,7 @@ const _freePages4=freePages; freePages=function(){ _freePages4(); try{ localStor
 /* ================= v24: FIELD | PROGRAM ================= */
 // Field = rehearsal: Drill · Met · Chain, nothing else.  Program = set up ahead: Chains (build/blocks) · Sounds (pattern/mixer) · Settings.
 var FC={mode:'field',metChain:false,drawer:false};
-try{ const m=localStorage.getItem('rm_fcmode'); if(m==='prog'||m==='field') FC.mode=m; FC.metChain=localStorage.getItem('rm_metchain')==='1'&&!METONLY; }catch(e){}   // the free version always opens as a plain metronome, no chain loaded (v83)
+try{ const m=localStorage.getItem('rm_fcmode'); if(m==='prog'||m==='field') FC.mode=m; }catch(e){}   // the app always opens as a plain metronome, no chain or run loaded (free v83, paid v84)
 const FCSCR={field:[['met','Met'],['drill','Drill']],prog:[['blocks','Blocks'],['chains','Chains'],['sounds','Sounds']]};
 function fcScreen(){ if(FC.mode==='field') return !freeOn?'drill':'met'; return !freeOn?'':fPage==='chain'?'chains':(fPage==='pat'||fPage==='mix'||fMix)?'sounds':''; }
 function fcGo(k){ const met=()=>{ if(view!=='met') setView('met'); if(!freeOn) setFree(true); };
@@ -5043,7 +5043,7 @@ const _fcGo31=fcGo; fcGo=function(k){
   if(k==='met'&&RUN.id&&playing&&prefs.run===RUN.id&&FC.mode==='field'){ const pos=drillNextBeat(); stop(); FC.metChain=true; fcSaveMC(); _fcGo31(k); if(pos) chainAt(pos); return; }
   _fcGo31(k); nudgeUI(); };
 const _fcUI31=fcUI; fcUI=function(){ _fcUI31(); nudgeUI(); };
-setTimeout(()=>{ try{ const id=localStorage.getItem('rm_run'); if(id&&FC.metChain&&!METONLY){ const c=CHF; metLoadRun(id,true); setCHF(c||1); } }catch(e){} nudgeUI(); },0);
+setTimeout(nudgeUI,0);
 
 
 /* ================= v32: MUSIC | SETS view of a run, marching-feet icon, voices, voice timing ================= */
