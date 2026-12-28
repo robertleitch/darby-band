@@ -1,6 +1,7 @@
 /* Field Commander: the look (cut corners, raised edges, slanted headings). Colors and lettering only; no timing or behavior lives here.
    Used by the whole rehearsal app (Rehearsal.html: Met Only and the full app), its BUILD screens (fc-met.js) and the opening screen (admin/index.html).
    Use: FCLook.met() once in Met Only, FCLook.full() once in the full app (the same look plus the parts only it has) · FCLook.theme(main, second, panel) on every color theme change · FCLook.welcome() on the opening screen, FCLook.setup() on the setup and join pages behind it.
+   Text symbols are swapped for drawn icons here too (DRAW).
    Fonts: Barlow Condensed 800 italic (fc-head) and Kanit (fc-text), both SIL Open Font License 1.1. */
 (function(){
 /* ---------------- shapes: one drawing (cut corners + thin line + optional raised edge) stretched over any box ---------------- */
@@ -19,7 +20,7 @@ const keep=[]; // the drawings, decoded ahead of time so a button never blinks t
 function theme(main,sec,panel){ const W='#ffffff', soft=mix(main,W,.68), line=mix(sec,W,.5), pale=mix(sec,W,.72);
   const v={act:shape(main,main,soft),sec:shape(sec,sec,mix(sec,'#000000',.35)),ch:shape(W,main,soft),chs:shape(W,main,'',5),acts:shape(main,main,'',5),x:shape(W,line,'',5),
     panel:shape(panel,line,'',9),field:shape(panel,line,''),box:shape(W,line,pale,8),card:shape(W,main,soft,9),mark:shape('#e8eef5',line,'',6),off:shape(W,line,''),
-    go:shape('#2e8b57','#1c5e39','#1c5e39'),stop:shape('#b3261e','#7c1f18','#7c1f18'),tap:shape('#0f8a8a','#0a5c5c','#0a5c5c'),armed:shape('#0b6b6d','#9be3e4','#0a4a4c',7,3),del:shape(W,'#b3261e','#e3b7b3'),
+    go:shape('#2e8b57','#1c5e39','#1c5e39'),stop:shape('#b3261e','#7c1f18','#7c1f18'),tap:shape('#0f8a8a','#0a5c5c','#0a5c5c'),armed:shape('#0b6b6d','#9be3e4','#0a4a4c',7,3),del:shape(W,'#b3261e','#e3b7b3'),warn:shape('#fffaf0','#a86a00','#ead3a6',8),
     loopon:shape('#2e8b57','#1c5e39','#1c5e39'),
     actl:shape(main,main,soft,7,1.5,'','tl bl'),actr:shape(main,main,soft,7,1.5,'','tr br'),actm:shape(main,main,soft,7,1.5,'','none'),sheet:shape(panel,line,'',9,1.5,'','tl tr'),slot:shape(panel,main,'',7,1.5,'5 4')};
   for(const k in TILE){ const [f,l]=TILE[k]; v['t-'+k]=shape(f,l||(k==='chain'||k==='mark'?main:line),soft,7,1.5,k==='fol'?'4 3':'');
@@ -41,6 +42,64 @@ const strong=css=>css.replace(/\/\*[^]*?\*\//g,'').replace(/(^|\})\s*([^{}]+)\{/
 const FONTS=`@font-face{font-family:"FC Head";src:url(/fc-head.woff2) format("woff2");font-weight:800;font-style:italic;font-display:swap}`+
   [['400','400'],['500','500'],['600','600 900']].map(([f,w])=>`@font-face{font-family:"FC Text";src:url(/fc-text-${f}.woff2) format("woff2");font-weight:${w};font-display:swap}`).join('');
 function add(id,css){ if(document.getElementById(id)) return; const s=document.createElement('style'); s.id=id; s.textContent=FONTS+strong(css); document.head.appendChild(s); }
+
+/* ---------------- drawn icons. RULE (Robert, Dec 28, 2026): no text icons. Every icon is a drawing, never a text symbol or an emoji.
+   A symbol such as ⚙ or ▶ is not in the app's own fonts, so each computer drew it in its own way (small and slanted on a Mac).
+   Here any such symbol is swapped for a drawing before the screen is painted. The symbol itself stays behind in a hidden tag, because the app reads its own button text back.
+   New icon: add its drawing to DRAW. ---------------- */
+const F=d=>`<path style="fill:currentColor!important;stroke:none!important" fill-rule="evenodd" d="${d}"/>`;
+const L=(d,w)=>`<path style="fill:none!important;stroke:currentColor!important;stroke-width:${w||2.2}!important;stroke-linecap:round;stroke-linejoin:round" d="${d}"/>`;
+const ring=(r,f)=>{ const d=`M${12-r} 12a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0z`; return f?F(d):L(d); };
+// a gear with 8 square teeth and a hole
+const COG=(()=>{ const p=(r,a)=>`${(12+r*Math.sin(a)).toFixed(2)} ${(12-r*Math.cos(a)).toFixed(2)}`, s=Math.PI/4; let d='';
+  for(let i=0;i<8;i++){ const a=i*s; d+=(i?'L':'M')+p(7.7,a-.25)+'L'+p(10.6,a-.17)+'L'+p(10.6,a+.17)+'L'+p(7.7,a+.25); }
+  return d+'zM12 7.9a4.1 4.1 0 1 0 0 8.2a4.1 4.1 0 1 0 0-8.2z'; })();
+const NOTE='M9 17.5a3 2.4 0 1 1-6 0a3 2.4 0 1 1 6 0z', ARR='M4 12h15M13 6l6 6-6 6', PAGE='M6 3h8l4.5 4.5V21H6zM14 3v4.5h4.5', FOLD='M3 19.5v-14h6l2 2.8h10v11.2z', turn=(deg,x)=>`<g transform="rotate(${deg} 12 12)">${x}</g>`;
+const PEN=L('M3.5 20.5l1.1-4.4L16.3 4.4a2.1 2.1 0 0 1 3 0l.3.3a2.1 2.1 0 0 1 0 3L7.9 19.4zM14.3 6.4l3.3 3.3'), PAUSE=F('M5.5 4h4.5v16H5.5zM14 4h4.5v16H14z'), REL=L('M19.5 12a7.5 7.5 0 1 1-2.4-5.5M19.8 3v5h-5');
+const EIGHTH=F('M12.5 17.8a3.6 2.9 0 1 1-7.2 0a3.6 2.9 0 1 1 7.2 0z')+L('M11.8 17.5V3.8c.6 3.3 5.4 3.6 5.2 8.2',1.8), BEAM=F(NOTE+'M21 15.5a3 2.4 0 1 1-6 0a3 2.4 0 1 1 6 0z')+L('M8.3 17.3V5.5l12-2v11.8',1.8);
+const DRAW={
+ '▶':F('M6 4l14 8-14 8z'),'▸':F('M8 5l9 7-9 7z'),'◀':F('M18 4L4 12l14 8z'),'▲':F('M12 5l8 14H4z'),'▼':F('M12 19L4 5h16z'),
+ '⌄':L('M5 9l7 7 7-7',2.8),'▾':L('M5 9l7 7 7-7',2.8),'⌃':L('M5 15.5l7-7 7 7',2.8),'‹':L('M15 5l-7 7 7 7',2.8),'›':L('M9 5l7 7-7 7',2.8),
+ '■':F('M4.5 4.5h15v15h-15z'),'❚❚':PAUSE,'⏸':PAUSE,'‖':PAUSE,'⏮':F('M4 4.5h3.2v15H4zM20 4.5v15L8.5 12z'),'⏏':F('M12 4l8.5 10h-17zM3.5 17h17v3h-17z'),
+ '⟲':L('M4 11a7 7 0 0 1 12-5l2 2M18 3v5h-5M20 13a7 7 0 0 1-12 5l-2-2M6 21v-5h5'),'↻':REL,'⟳':REL,'⛶':L('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'),'⤡':L('M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'),
+ '⚙':F(COG),'✕':L('M5.5 5.5l13 13M18.5 5.5l-13 13',2.8),'✗':L('M5.5 5.5l13 13M18.5 5.5l-13 13',2.8),'×':L('M5.5 5.5l13 13M18.5 5.5l-13 13',2.8),'✓':L('M4.5 12.5l5 5.5L19.5 6.5',2.8),
+ '✎':PEN,'⧉':L('M8.5 8.5h12v12h-12zM15.5 8.5v-5h-12v12h5'),'🗑':L('M4 6.5h16M9 6.5v-3h6v3M6 6.5l1 14h10l1-14M10 10.5v6M14 10.5v6'),'💾':L('M4 4h12.5L20 7.5V20H4zM8 4v5h7V4M7.5 20v-7h9v7'),
+ '🎤':L('M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3'),'🎚':L('M5 3v18M12 3v18M19 3v18',2)+F('M2.5 13h5v3.6h-5zM9.5 6h5v3.6h-5zM16.5 10h5v3.6h-5z'),
+ '♩':F('M14.8 17.8a4 3.1 0 1 1-8 0a4 3.1 0 1 1 8 0z')+L('M14 17.3V3.5',1.8),'♪':EIGHTH,'♬':BEAM+L('M8.3 9.5l12-2',1.8),'🎵':BEAM,'🎼':BEAM,
+ '🗣':F('M12.5 7.5a4 4 0 1 1-8 0a4 4 0 1 1 8 0zM2 20.5c0-5 2.5-7 6.5-7s6.5 2 6.5 7z')+L('M16 5.5a4 4 0 0 1 0 5M19 3.2a8 8 0 0 1 0 9.6',2),'🎯':ring(9)+ring(5)+ring(1.6,1),'◎':ring(8.5)+ring(3.6,1),'●':ring(7,1),'○':ring(6.5),
+ '⚠':L('M12 3.8L21.5 20h-19zM12 10v4.5')+F('M10.7 17a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0z'),'⚑':F('M7.5 4h12l-3 4.2 3 4.3h-12z')+L('M6 3.5v17.5'),'▦':L('M4 4h16v16H4zM9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16',1.8),
+ '∞':L('M12 12c-2-3-3.6-4.4-5.6-4.4a4.4 4.4 0 0 0 0 8.8c2 0 3.6-1.4 5.6-4.4s3.6-4.4 5.6-4.4a4.4 4.4 0 0 1 0 8.8c-2 0-3.6-1.4-5.6-4.4z',2.4),
+ '→':L(ARR),'←':turn(180,L(ARR)),'↑':turn(-90,L(ARR)),'↓':turn(90,L(ARR)),'↗':L('M6 18L18 6M9 6h9v9'),'↘':L('M6 6l12 12M9 18h9V9'),'↳':L('M5 4v10h14M14 9l5 5-5 5'),
+ '✦':F('M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z'),'🔒':L('M5 11h14v9.5H5zM8 11V7.5a4 4 0 0 1 8 0V11'),'✉':L('M3 5.5h18v13H3zM3.5 6l8.5 7 8.5-7'),'🔑':L('M12 8.5a4.5 4.5 0 1 1-9 0a4.5 4.5 0 1 1 9 0zM11 11.5l9 9M16 16.5l2.5-2.5'),
+ '💻':L('M5 5h14v10.5H5zM2 19.5h20',1.8),'📁':L(FOLD),'📂':L(FOLD+'M3 11h18'),'📐':L('M2 6h20v12H2zM7 6v12M12 6v12M17 6v12',1.8),'🎬':L('M2.5 6h12.5v12H2.5zM15 10.5l6.5-3.5v10l-6.5-3.5z'),'📄':L(PAGE),'📝':L(PAGE+'M9 12h6.5M9 16h6.5'),
+ '⬆':L('M12 15.5V4M7 8.5L12 3.5l5 5M4 15v5.5h16V15',1.8),'🔍':L('M16 10a6 6 0 1 1-12 0a6 6 0 1 1 12 0zM14.5 14.5L20.5 20.5'),'⏱':L('M20 13.5a8 8 0 1 1-16 0a8 8 0 1 1 16 0zM12 13.5V9M12 5.5V2.5M9.5 2.5h5'),
+ '🎺':L('M2.5 9.5H16c2.5 0 4-1.5 5.5-3.5v11c-1.5-2-3-3.5-5.5-3.5H8a3 3 0 0 0 0 5h6a3 3 0 0 0 3-3M8 9.5V6M11 9.5V6M14 9.5V6',1.8),'𝄐':L('M3 16.5a9 9 0 0 1 18 0',2.4)+F('M10 15.5a2 2 0 1 0 4 0a2 2 0 1 0-4 0z'),'⌫':L('M8.5 5.5H21v13H8.5L3 12zM12 9.5l5 5M17 9.5l-5 5'),
+ '+':L('M12 5v14M5 12h14',2.8),'−':L('M5 12h14',2.8)};
+DRAW['＋']=DRAW['+'];
+const SYM=new RegExp('(❚❚|['+Object.keys(DRAW).filter(k=>k!=='❚❚'&&!'+−×‹›'.includes(k)).join('')+'])\\uFE0F?','gu');
+const EDGE=/^(\s*)([‹›×+−])(?=\s*$|\s+[^\d\s])|([‹›])(?=\s*$)/gu;   // these five are in the app's fonts too: an icon only when alone in a button or leading its label, never in "+10" or "‹2›"
+const SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,OPTION:1,TITLE:1,'FC-T':1,text:1};
+const ico=(c,raw)=>`<fc-i aria-hidden="true"><svg viewBox="0 0 24 24">${DRAW[c]}</svg><fc-t>${raw}</fc-t></fc-i>`, esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function draw(n){ const t=n.data; if(!t||!/[^\x20-\x7e]|[+]/.test(t)) return; const p=n.parentNode; if(!p||SKIP[p.nodeName]) return;
+  let edge=false; if(/[‹›×+−]/.test(t)){ const b=p.closest&&p.closest('button,.fx-t.plus,.c2sq.add,label.filebtn,#edge,.go,.gdgo'); edge=!!b&&(!/^\s*[+−]\s*$/.test(t)||!/\d/.test(b.textContent)); }
+  // one pass over the text: keep the words, swap the symbols
+  let h='',i=0,m; const hits=[]; SYM.lastIndex=0; while((m=SYM.exec(t))) hits.push([m.index,m[0],m[1]]);
+  if(edge){ EDGE.lastIndex=0; while((m=EDGE.exec(t))){ const c=m[2]||m[3]; hits.push([m.index+(m[1]?m[1].length:0),c,c]); if(!m[0]) EDGE.lastIndex++; } hits.sort((a,b)=>a[0]-b[0]); }
+  if(!hits.length) return;
+  for(const [at,raw,c] of hits){ if(at<i) continue; h+=esc(t.slice(i,at))+ico(c,raw); i=at+raw.length; } h+=esc(t.slice(i));
+  const x=document.createElement('fc-x'); x.innerHTML=h; p.replaceChild(x,n); }
+function drawIn(r){ if(r.nodeType===3) return draw(r); if(r.nodeType!==1||SKIP[r.nodeName]) return; const w=document.createTreeWalker(r,4), a=[]; while(w.nextNode()) if(w.currentNode.data.length) a.push(w.currentNode); a.forEach(draw); }
+const ICONCSS=`
+fc-x:not(#z1#z2#z3#z4),fc-i:not(#z1#z2#z3#z4){font-family:inherit!important;font-size:inherit!important;font-style:inherit!important;font-weight:inherit!important;letter-spacing:inherit!important;text-transform:inherit!important;color:inherit!important;opacity:1!important;background:none!important;border:0!important;padding:0!important;margin:0!important;position:static!important}
+fc-x{display:inline!important;line-height:inherit!important}
+fc-t{display:none!important}
+fc-i{display:inline-block!important;width:1em!important;height:1em!important;line-height:0!important;vertical-align:-.13em!important;flex:none!important;font-style:normal!important;transform:none!important}
+fc-i>svg{display:block!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;position:static!important;transform:none!important;overflow:visible!important;max-width:none!important;max-height:none!important}
+`;
+function icons(){ if(window.fcIconsOn) return; window.fcIconsOn=true; add('fcIcons',ICONCSS);
+  // runs right after each change and before the next paint, so a text symbol is never seen
+  new MutationObserver(l=>{ for(const m of l){ if(m.type==='characterData') draw(m.target); else m.addedNodes.forEach(n=>{ if(n.nodeName!=='FC-X') drawIn(n); }); } }).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+  if(document.body) drawIn(document.body); }
 
 const MET=`
 /* page */
@@ -486,6 +545,57 @@ body.met.freem #hud,body.met.freem #infoRow{display:none!important}
 #scoreView #svPlayer .seg button.sel{${box('sec')}color:#fff!important}
 #scoreView .svlist button{justify-content:center!important;text-align:center!important}
 #scoreView .svprog{flex:1 1 0!important;min-width:0!important}
+/* v89: the last pieces that still had the old look */
+/* dot card in Drill */
+.dotcard,.dotcard *{${TEXT}}
+.dotcard{${box('card')}padding:11px 14px 14px!important;filter:drop-shadow(0 8px 12px rgba(15,32,56,.3))}
+.dotcard .dcl{${HEAD}font-size:18px!important;border-radius:0!important;clip-path:${CUT(5)};box-shadow:none!important}
+.dotcard .dcn{${HEAD}font-size:21px!important;line-height:1.1!important;color:var(--k-main)!important}
+.dotcard .dcs{${HEAD}font-size:14px!important;letter-spacing:.7px!important;color:var(--k-second)!important}
+.dotcard button{${box('ch')}${HEAD}color:var(--k-main)!important;font-size:15px!important;letter-spacing:.3px!important;height:32px!important;padding:0 9px 3px!important;min-width:34px!important}
+.dotcard .dcf.on{${box('act')}color:#fff!important}
+/* block editor in Show setup */
+#edPop,#edPop *{${TEXT}}
+#edPop{${box('card')}}
+#c2Ed{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+#edTitle{${HEAD}font-size:27px!important;line-height:1!important;color:var(--k-main)!important}
+#edPop button{${box('ch')}${HEAD}color:var(--k-main)!important;font-size:17px!important;letter-spacing:.3px!important;height:36px!important;min-height:0!important;padding:0 10px 4px!important}
+#edPop button.sel,#edPop button.on,#edPop .sv{${box('act')}color:#fff!important}
+#edPop .est button{${box('act')}color:#fff!important;width:44px!important;height:44px!important;padding:0 0 4px!important;font-size:22px!important}
+#edPop .ecrv button{height:auto!important;padding:3px 2px 6px!important}
+#edPop .ecrv button svg polyline,#edPop .ecrv button svg path{stroke:currentColor!important}
+#edPop .ebtns button{height:46px!important;font-size:20px!important}
+#edPop .ebtns .dl{${box('del')}color:#b3261e!important}
+#edPop .el{${HEAD}font-size:17px!important;color:var(--k-main)!important}
+#edPop .est b{${HEAD}font-size:26px!important;color:#1c2733!important}
+#edPop input{${box('field')}}
+#edPop .egraph{${box('panel')}}
+/* count-in card on the field */
+#ciPop,#ciPop *{${HEAD}}
+#ciPop{border-radius:0!important;clip-path:${CUT(14)};box-shadow:none!important}
+#ciPop .cl{font-size:24px!important;letter-spacing:.08em!important}
+#ciPop .cs{${TEXT}font-style:normal!important;text-transform:none!important;font-weight:500!important}
+#ciPop .cd i{border-radius:0!important;clip-path:${CUT(4)}}
+/* Score setup, Sync recording, Show setup */
+.svit,.syrow{${box('box')}padding:11px 14px 14px!important}
+.svit.need{${box('warn')}}
+.svit.cur,.syrow.next{${box('on-st')}}
+#svRows .pbar,.svprog .pbar,.svprog .pbar i,.svtrack,#svDone{border-radius:0!important}
+.svit .dots i{border-radius:0!important;clip-path:${CUT(3)}}
+#ssu .q{${box('warn')}clip-path:none!important}
+#syncView select,#fileRows select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23253d56' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center/15px!important;border-image:var(--k-off) 14 / 14px!important;border-radius:0!important;clip-path:${CUT(7)};padding-right:28px!important;-webkit-appearance:none!important;appearance:none!important}
+/* Settings > Program */
+#adName,#adShort,#adColor,#adDrive,#gdCid,#gdKey{${box('field')}min-height:38px!important}
+#adLogo,#adSw i,#adColorPick,#fileRows .fs,#settings .about img{border-radius:0!important;clip-path:${CUT(4)}}
+#settings .gdfi .bx,#settings .gdfi .nw{border-radius:0!important}
+.secrow input,.secrow select{${box('field')}}
+#runCopy{${box('ch')}${HEAD}color:var(--k-main)!important;font-size:14px!important;letter-spacing:.3px!important;height:30px!important;padding:0 10px 3px!important}
+#mAB small{color:#fff!important;border-radius:0!important}
+#settings .gdbox{${box('panel')}}
+#settings .checks input[type=checkbox]{-webkit-appearance:none!important;appearance:none!important;width:22px!important;height:22px!important;flex:none!important;vertical-align:-6px!important;margin:0 4px 0 0!important;${box('chs')}border-image-width:8px!important}
+#settings .checks input[type=checkbox]:checked{border-image:none!important;border:0!important;clip-path:${CUT(4)};background:var(--k-main) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5l5 5.5L19.5 6.5'/%3E%3C/svg%3E") center/16px no-repeat!important}
+.c2sq .cfb,#sideHide,#dLtab{border-radius:0!important}
+.dhdr .blogo{border-radius:0!important}
 /* sideways phone, Drill */
 #dL,#dL *{${TEXT}}
 #dLbot{background:linear-gradient(#f4f5f2,#e9eef3)!important}
@@ -618,10 +728,12 @@ select.field{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .tag{border-radius:0!important;clip-path:${CUT(4)}}
 .meter .bar,.meter .bar div,.prog div{border-radius:0!important}
 .logo-box{${box('slot')}${HEAD}font-size:22px!important}
+.dhdr .blogo,.logo-box img{border-radius:0!important;clip-path:${CUT(6)}}
 .drop{${box('panel')}}
 .drop.hot{${box('t-acc')}}
 `;
 window.FCLook={theme,
+  icon:c=>ico(c,''),
   setup(){ theme('#253d56','#406a96','#ecf3fb'); add('fcLookS',SETUP); },
   met(){ add('fcLook',MET); },
   full(){ add('fcLook',MET+FULL); },
@@ -629,4 +741,5 @@ window.FCLook={theme,
     set('bg',lines('#2f5178')); set('panel',shape(WP,WL,'',9)); set('act',shape(WN,'#4f8fd6','#1a3a60'));
     set('wmet',shape(W,W,we,9)); set('wsign',shape(W,W,we)); set('wopen',shape(WG,'#d6ecdc',gd)); set('wgreen',shape(WG,WG,gd)); set('wcard',shape(WP,WL,'#0b1826',9));
     add('fcLookW',WELCOME); }};
+icons();
 })();
