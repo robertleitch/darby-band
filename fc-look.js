@@ -1,6 +1,6 @@
 /* Field Commander: the look (cut corners, raised edges, slanted headings). Colors and lettering only; no timing or behavior lives here.
    Used by the whole rehearsal app (Rehearsal.html: Met Only and the full app), its BUILD screens (fc-met.js) and the opening screen (admin/index.html).
-   Use: FCLook.met() once in Met Only, FCLook.full() once in the full app (the same look plus the parts only it has) · FCLook.theme(main, second, panel) on every color theme change · FCLook.welcome() on the opening screen.
+   Use: FCLook.met() once in Met Only, FCLook.full() once in the full app (the same look plus the parts only it has) · FCLook.theme(main, second, panel) on every color theme change · FCLook.welcome() on the opening screen, FCLook.setup() on the setup and join pages behind it.
    Fonts: Barlow Condensed 800 italic (fc-head) and Kanit (fc-text), both SIL Open Font License 1.1. */
 (function(){
 /* ---------------- shapes: one drawing (cut corners + thin line + optional raised edge) stretched over any box ---------------- */
@@ -371,7 +371,13 @@ aside #mus .ts,aside #mus .ts span{font-size:12.5px!important;line-height:1!impo
 #moBuild .fx-tabs button svg{width:20px!important;height:20px!important}
 #moBuild .fx-tabs button{flex:1 1 0!important}
 body.fc-prog #fcNav button{font-size:18px!important}
-body.fc-prog #fcNav button span{font-size:18px!important;letter-spacing:.3px!important}
+/* four across (BLOCKS, CHAINS, PLAN, SOUNDS), here and on the Build screens */
+body.fc-prog #fcNav button{flex:1 1 0!important;width:auto!important;min-width:0!important;padding-left:2px!important;padding-right:2px!important;gap:5px!important}
+#moBuild .fx-tabs,body.fc-prog #fcNav{gap:min(8px,1.8vw)!important}
+#moBuild .fx-tabs button,body.fc-prog #fcNav button{gap:min(5px,1vw)!important}
+#moBuild .fx-tabs button,body.fc-prog #fcNav button,body.fc-prog #fcNav button span{font-size:min(18px,4.1vw)!important}
+#moBuild .fx-tabs button svg,body.fc-prog #fcNav button svg{width:min(20px,4.5vw)!important;height:min(20px,4.5vw)!important}
+body.fc-prog #fcNav button span{letter-spacing:.3px!important}
 body.fc-prog #hud,body.fc-prog #infoRow{display:none!important}
 body.fc-prog #stage{margin-top:4px!important}
 .ftabs{gap:0!important;width:230px!important;height:34px!important;${box('ch')}padding:0!important}
@@ -585,7 +591,38 @@ html:has(.real .wv),body.real:has(.wv){background:#101e2e!important}
 .wv .wsign button{color:#8bbcf0!important}
 .wv .wlogo{box-shadow:0 0 0 1.5px ${WL}!important}
 `;
+// the director setup and join pages (admin/index.html): the light look, in the app's own navy
+const SETUP=`
+body.real,.real .desk{background:var(--k-bg) 0 0/100% 100% no-repeat,linear-gradient(#f4f5f2,#e9eef3)!important}
+.real .phone{background:none!important}
+body.real::after{${STRIPE('var(--k-main)','var(--k-second)')}}
+.phone,.phone *,.desk,.desk *,.mbox,.mbox *,.toast{${TEXT}}
+h2.t{${HEAD}font-size:32px!important;line-height:1!important;letter-spacing:.3px!important}
+.phdr h1,.dhdr h1{${HEAD}font-size:27px!important;line-height:1!important;letter-spacing:.3px!important}
+.phdr .sub,.dhdr .sub,.lab,.side h4{${HEAD}font-size:15px!important;letter-spacing:.8px!important}
+.btn{${box('act')}${HEAD}font-size:21px!important;letter-spacing:.8px!important;padding-top:9px!important;padding-bottom:12px!important}
+.btn.out{${box('ch')}color:var(--k-main)!important}
+.btn.green{${box('go')}}
+.small-met{${box('ch')}${HEAD}font-size:16px!important;letter-spacing:.4px!important;padding:5px 14px 8px!important}
+.chip{${box('ch')}${HEAD}font-size:17px!important;letter-spacing:.3px!important;padding:0 13px 3px!important}
+.chip.sel{${box('act')}color:#fff!important}
+.sso{${box('ch')}padding:11px 13px 14px!important}
+.sso.apple{border-image:none!important;background:#000!important;clip-path:${CUT(7)}}
+.field,.sl .num{${box('off')}}
+select.field{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23253d56' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center/16px!important;border-image:var(--k-off) 14 / 14px!important;clip-path:${CUT(7)}}
+.field:focus{border-image-source:var(--k-chs)!important}
+.card,.mbox{${box('box')}}
+.fee{${box('act')}}
+.fee .big{${HEAD}font-size:68px!important}
+.fee .tk,.swatch,.log,.toast,#fcbox{border-radius:0!important;clip-path:${CUT(7)}}
+.tag{border-radius:0!important;clip-path:${CUT(4)}}
+.meter .bar,.meter .bar div,.prog div{border-radius:0!important}
+.logo-box{${box('slot')}${HEAD}font-size:22px!important}
+.drop{${box('panel')}}
+.drop.hot{${box('t-acc')}}
+`;
 window.FCLook={theme,
+  setup(){ theme('#253d56','#406a96','#ecf3fb'); add('fcLookS',SETUP); },
   met(){ add('fcLook',MET); },
   full(){ add('fcLook',MET+FULL); },
   welcome(){ theme(WN,'#4f8fd6','#ecf1f8'); const gd='#2b5c39', W='#ffffff', we='#9fb6d0', set=(k,v)=>document.documentElement.style.setProperty('--k-'+k,v);

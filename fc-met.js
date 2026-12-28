@@ -13,6 +13,7 @@ const ICON={
  build:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 20.5l1.1-4.4L16.3 4.4a2.1 2.1 0 0 1 3 0l.3.3a2.1 2.1 0 0 1 0 3L7.9 19.4z"/><path d="M14.3 6.4l3.3 3.3"/></svg>',
  blocks:'<svg viewBox="0 0 24 24" class="fx-ic"><rect x="2.5" y="5" width="8.5" height="14" rx="2"/><rect x="13" y="5" width="8.5" height="14" rx="2"/><path d="M2.5 12h8.5M13 12h8.5"/></svg>',
  chains:'<svg viewBox="0 0 24 24" class="fx-ic"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>',
+ plan:'<svg viewBox="0 0 24 24" class="fx-ic"><path d="M10 6h11M10 12h11M10 18h11M3 6l1.4 1.4L7 4.8M3 12l1.4 1.4L7 10.8M3 18l1.4 1.4L7 16.8"/></svg>',
  sounds:'<svg viewBox="0 0 24 24" class="fx-ic"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
  sort:'<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l7 7.5H5z M12 21l-7-7.5h14z" fill="#1c2733"/></svg>',
  up:'<svg viewBox="0 0 10 7" width="11" height="8"><path d="M1 6 L5 2 L9 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>'};
@@ -52,7 +53,7 @@ function save(){if(opts.store){try{localStorage.setItem(KEY+'.ui',JSON.stringify
  try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
 /* main app mode: Blocks and Chains are the main app's own lists (same objects), only the screen comes from here */
 function loadStore(){let ui={};try{ui=JSON.parse(localStorage.getItem(KEY+'.ui')||'{}')||{}}catch(e){}
- DB={v:1,blocks:opts.store.blocks,chains:opts.store.chains,slots:[],bpm:120,ts:'4/4',mode:'build',tab:(opts.tab||ui.tab)==='blocks'?'blocks':'chains',sortB:ui.sortB||'created',sortC:ui.sortC||'created',loaded:null}}
+ DB={v:1,blocks:opts.store.blocks,chains:opts.store.chains,slots:[],bpm:120,ts:'4/4',mode:'build',tab:['blocks','plan'].includes(opts.tab||ui.tab)?opts.tab||ui.tab:'chains',sortB:ui.sortB||'created',sortC:ui.sortC||'created',loaded:null}}
 const blk=id=>DB.blocks.find(x=>x.id===id);
 const chn=id=>DB.chains.find(x=>x.id===id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -132,6 +133,7 @@ const CSS=`
 .fx-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin:0 -10px -10px;padding:2px 10px 34px;-webkit-overflow-scrolling:touch;
  -webkit-mask-image:linear-gradient(#000 calc(100% - 30px),transparent);mask-image:linear-gradient(#000 calc(100% - 30px),transparent)}
 .fx-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+@media (min-width:1000px){.fx-scroll>.fx-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}   /* a wide window: more tiles across, not bigger ones */
 .fx-gl{grid-column:1/-1;font-size:11px;font-weight:800;letter-spacing:2px;color:var(--muted);margin:6px 0 0}
 .fx-t{position:relative;aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1px;padding:3px;min-width:0;cursor:pointer;color:var(--text)}
 .fx-t b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -160,6 +162,12 @@ const CSS=`
 .fx-go{flex:none;width:100%;height:56px!important;background:var(--go);color:#fff;border:1px solid var(--go);font-size:17px!important;letter-spacing:3px!important;display:flex;align-items:center;justify-content:center;gap:10px}
 .fx-go.on{background:var(--main);border-color:var(--main)}
 .fx-go svg{width:22px;height:22px}
+.fx-cc.fx-pl{flex-direction:row;align-items:center;gap:0;flex:none;padding:0!important}
+.fx-pl .ck{flex:none;align-self:stretch;min-height:44px;width:54px;display:grid;place-items:center;cursor:pointer}
+.fx-pl .ck svg{width:30px;height:30px;display:block;color:var(--main)}
+.fx-pl p{flex:1;min-width:0;margin:0;padding:10px 12px 10px 0;font-size:16px;line-height:1.3;font-weight:500;overflow-wrap:anywhere}
+.fx-pl.dn p{text-decoration:line-through;opacity:.5}
+.fx-card .fx-pl{cursor:default}.fx-card .fx-pl p{padding-left:14px;max-height:30vh;overflow-y:auto}
 .fx-empty{color:var(--muted);font-size:14px;text-align:center;padding:30px 10px}
 /* run view */
 .fx-metp{align-items:center;justify-content:space-between}
@@ -191,6 +199,7 @@ const CSS=`
 .fx-ov.top{align-items:flex-start;padding-top:calc(14px + var(--sat,0px))}.fx-ov.bot{align-items:flex-end;padding-bottom:40px}
 .fx-card{position:relative;z-index:70;background:#fff;border-radius:12px;padding:20px;width:100%;max-width:360px;box-shadow:0 12px 32px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:10px;max-height:100%}
 .fx-card.wide{max-width:none;padding:14px}
+@media (min-width:1000px){.fx-card.wide{max-width:520px}}   /* a wide window: popups keep their size, so they fit on the screen */
 .fx-card .big .bi{width:22px;height:22px;vertical-align:-3px;margin-right:6px}
 .fx-from{text-align:center;line-height:1.15!important;white-space:normal!important;margin:0 0 4px;overflow-wrap:anywhere}
 .fx-qr{background:#fff;padding:12px 0 4px}.fx-qr svg{display:block;width:100%;height:auto}
@@ -284,9 +293,10 @@ function render(){if(!root)return;closePop(true);
 
 /* ======== BUILD ======== */
 function buildHTML(){const tab=DB.tab||'blocks';
- const tabs=`<div class="fx-tabs">${[['blocks','BLOCKS'],['chains','CHAINS'],...(opts.onSounds?[['sounds','SOUNDS']]:[])].map(([k,l])=>`<button data-tab="${k}" class="fx-ch ${tab===k?'on':''}">${ICON[k]}${l}</button>`).join('')}</div>`;
+ const tabs=`<div class="fx-tabs">${[['blocks','BLOCKS'],['chains','CHAINS'],['plan','PLAN'],...(opts.onSounds?[['sounds','SOUNDS']]:[])].map(([k,l])=>`<button data-tab="${k}" class="fx-ch ${tab===k?'on':''}">${ICON[k]}${l}</button>`).join('')}</div>`;
  if(tab==='chains'&&UI.chain&&chn(UI.chain))return tabs+builderHTML();
  if(tab==='chains')return tabs+chainsHTML();
+ if(tab==='plan')return tabs+planHTML();
  return tabs+blocksHTML()}
 function blockSections(list,tileFn){const st=list.filter(b=>b.a===b.b),tc=list.filter(b=>b.a!==b.b);let h='';
  if(st.length)h+=`<div class="fx-gl">STEADY</div>`+st.map(tileFn).join('');
@@ -303,6 +313,28 @@ function builderHTML(){const c=chn(UI.chain),f=info(c);let num=0,prevBpm=null;co
  return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl" id="fxCName" style="cursor:pointer">${ICON.chains}<span class="fx-ttl">${esc(c.name)}</span></div><span class="fx-sum">${f.n} block${f.n===1?'':'s'} · ${f.wait?'~':''}${fmt(f.t)}</span></div>
  <div class="fx-scroll" id="fxBScroll"><div class="fx-grid" id="fxBGrid">${cells}<div class="fx-t plus" id="fxAddEnd"><span>+</span><small>ADD</small></div></div></div></div>
  <button class="fx-go" id="fxBPlay">${ICON.run.replace('16','22').replace('16','22')}PLAY</button>`}
+/* PLAN: things to cover at rehearsal, written ahead of time. Its own saved list (localStorage "fc_plan"), apart from blocks and chains.
+   Item: {id,text,done}. Tap the box to check it off, tap the words for Edit / Duplicate / Delete. */
+const PLANK='fc_plan';let PLAN=[];
+function planLoad(){try{const a=JSON.parse(localStorage.getItem(PLANK)||'[]');PLAN=Array.isArray(a)?a.filter(x=>x&&x.id&&typeof x.text==='string'):[]}catch(e){PLAN=[]}}
+function planSave(){let ok=true;try{localStorage.setItem(PLANK,JSON.stringify(PLAN))}catch(e){ok=false}render();if(!ok)toast('Couldn’t save. This phone is out of space.')}
+const ckBox=on=>`<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 2h16l5 5v16l-5 5H7l-5-5V7z" fill="${on?'currentColor':'#fff'}"/>${on?'<path d="M8.5 15.5l4.5 4.5 9-10" stroke="#fff" stroke-width="3"/>':''}</svg>`;
+function planHTML(){planLoad();
+ return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${ICON.plan}<span class="fx-ttl">Plan</span></div><button class="fx-act fx-new" id="fxNewP">+ NEW ITEM</button></div>
+ <div class="fx-scroll"><div class="fx-cards">${PLAN.length?PLAN.map(x=>`<div class="fx-cc fx-pl ${x.done?'dn':''}" data-p="${esc(x.id)}"><span class="ck" role="checkbox" tabindex="0" aria-checked="${!!x.done}" aria-label="${esc(x.text)}">${ckBox(x.done)}</span><p>${esc(x.text)}</p></div>`).join(''):'<div class="fx-empty">Things to cover at rehearsal. Tap + NEW ITEM.</div>'}</div></div></div>`}
+function planEdit(x){const card=openPop(`<div class="fx-nm">${ICON.plan}<input id="lN" style="font-size:17px" maxlength="200" placeholder="Thing to cover" autocomplete="off" value="${esc(x?x.text:'')}"></div><button class="big fx-act" id="lS">Save</button>`,{pos:'top'}),inp=card.querySelector('#lN');inp.focus();
+ const ok=()=>{const t=inp.value.trim();if(!t){inp.focus();return}if(x)x.text=t;else PLAN.push({id:uid('p'),text:t,done:false});planSave()};
+ card.querySelector('#lS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()}}
+function planPop(x){const hero=`<div class="fx-cc fx-pl"><p>${esc(x.text)}</p></div>`;
+ const card=openPop(hero+`<button class="big fx-act" id="pE">${BI.edit}Edit</button><button class="big fx-ch" id="pD">${BI.dup}Duplicate</button><button class="big fx-ch del" id="pX">${BI.del}Delete</button>`);
+ card.querySelector('#pE').onclick=()=>planEdit(x);
+ card.querySelector('#pD').onclick=()=>{PLAN.splice(PLAN.indexOf(x)+1,0,{id:uid('p'),text:x.text,done:false});planSave()};
+ card.querySelector('#pX').onclick=()=>askDelete(hero,()=>{drop(PLAN,x);planSave()})}
+function bindPlan(){$('#fxNewP').onclick=()=>planEdit(null);
+ $$('[data-p]').forEach(el=>{const x=PLAN.find(y=>y.id===el.dataset.p),ck=el.querySelector('.ck');
+  const flip=()=>{x.done=!x.done;const top=$('.fx-scroll').scrollTop;planSave();$('.fx-scroll').scrollTop=top};
+  ck.onclick=flip;ck.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}};
+  el.querySelector('p').onclick=()=>planPop(x)})}
 function bindBuild(){
  $$('[data-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.tab==='sounds'){opts.onSounds();return}DB.tab=b.dataset.tab;UI.chain=null;save();render()});
  $$('[data-sort]').forEach(b=>b.onclick=()=>sortPop(b.dataset.sort));
@@ -310,6 +342,7 @@ function bindBuild(){
  $$('[data-b]').forEach(el=>el.onclick=()=>blockPop(el.dataset.b));
  if($('#fxNewC'))$('#fxNewC').onclick=()=>opts.share?newChainPop():newChain();
  $$('[data-c]').forEach(el=>el.onclick=()=>chainPop(el.dataset.c));
+ if($('#fxNewP'))bindPlan();
  if($('#fxBGrid'))bindBuilder();}
 
 /* --- popups (shared) --- */
