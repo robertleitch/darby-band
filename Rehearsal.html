@@ -1813,7 +1813,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=92" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=93" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2132,7 +2132,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=92"></script>
+<script src="/fc-look.js?v=93"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -4297,7 +4297,7 @@ const FCPack=(()=>{
     const base=n=>n.replace(/ \(\d+\)$/,''), nameFor=(n,list)=>{ if(!list.some(x=>x.name===n)) return n; let i=2; while(list.some(x=>x.name===`${base(n)} (${i})`)) i++; return `${base(n)} (${i})`; };
     const bk=b=>JSON.stringify([b.ts,b.a,b.b,b.bars,b.a===b.b?0:[b.crv||'lin',b.chg||'smooth']]), ik=it=>JSON.stringify([it.t,it.id||'',it.t==='stop'?(it.n==null?4:it.n):it.n||0,it.sec||0,it.name||'',it.bars||0]);
     const map={}; let added=0;
-    const put=(x,list,key)=>{ const was=list.find(y=>base(y.name)===base(x.name)&&key(y)===key(x)); if(was) return was; x.name=nameFor(x.name,list); x.created=now+k; list.push(x); added++; return x; };
+    const put=(x,list,key)=>{ const was=list.find(y=>!y.reh&&!y.sub&&base(y.name)===base(x.name)&&key(y)===key(x)); if(was) return was; x.name=nameFor(x.name,list); x.created=now+k; list.push(x); added++; return x; };
     d.blocks.forEach(b=>{ const was=b.id; map[was]=put(Object.assign({},b,{id:id('b')}),blocks,bk).id; });
     let last=null; d.chains.forEach(c=>{ const x={id:id('c'),name:c.name,items:c.items.map(it=>it.id?Object.assign({},it,{id:map[it.id]}):Object.assign({},it)),v2:1};
       last=put(x,chains,y=>y.items.map(ik).join()); map[c.id]=last.id; });
@@ -4339,6 +4339,31 @@ try{ const s=localStorage.getItem('rm_c2sub'); if(s) C2UI.sub=s; }catch(e){}
 function libWrite(){ try{ localStorage.setItem('rm_lib',FCPack.libOut(LIB.blocks,CHS.list,CHS.sel)); }catch(e){ console.warn(e); } }
 function libSave(){ libWrite(); }
 function c2Save(){ libWrite(); try{ localStorage.setItem('rm_c2sub',C2UI.sub); }catch(e){} }
+/* REHEARSAL: the chains picked for one day. They empty themselves after it; PRACTICE (every other chain) is never touched.
+   A copy of a saved chain sits in CHS.list with reh = when it was added. What was changed inside it (blocks, chains in chains) are copies marked sub, which no list shows.
+   Chains from the show are only their names, kept with the day in "fc_reh": {day:'2026-12-31', shows:[{s:'p:Part 2',k:when added}]}. */
+const REH=(()=>{ try{ const r=JSON.parse(localStorage.getItem('fc_reh')||'null'); if(r&&Array.isArray(r.shows)) return {day:String(r.day||''),shows:r.shows.filter(x=>x&&typeof x.s==='string')}; }catch(e){} return {day:'',shows:[]}; })();
+const rehRemote=()=>!!(window.fcRemote&&fcRemote.isRemote());
+function rehSave(){ if(rehRemote()) return; try{ localStorage.setItem('fc_reh',JSON.stringify(REH)); }catch(e){ console.warn(e); } }
+const rehDay=(add,t)=>{ const d=new Date(t||Date.now()); d.setDate(d.getDate()+(add||0)); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+function rehLabel(day){ if(day===rehDay()) return 'Today'; if(day===rehDay(1)) return 'Tomorrow'; const [y,m,d]=String(day).split('-').map(Number); if(!d) return 'Today';
+  const x=new Date(y,m-1,d); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][x.getDay()]+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]+' '+d; }
+// a show chain's name that lasts: an A-B goes by its sets, because its number can change
+const rehShowId=id=>{ if(!String(id).startsWith('s:')) return id; const [a,z]=rangeOf(id); return `v:${a}:${z}`; };
+const rehShowOk=id=>{ if(id==='show') return true; if(id.startsWith('p:')) return PARTS.includes(id.slice(2)); const m=id.match(/^v:(\d+):(\d+)$/); return !!(m&&SETS[+m[1]]&&SETS[+m[2]]); };
+// the day's list in the order it was put together: {k,c} is a copy of a saved chain, {k,s} one from the show
+const rehList=()=>CHS.list.filter(c=>c.reh).map(c=>({k:c.reh,c})).concat(METONLY?[]:REH.shows.filter(x=>rehShowOk(x.s)).map(x=>({k:x.k,s:x.s}))).sort((a,b)=>a.k-b.k);
+// call just before chain i leaves the list: unload it if it's on the metronome, and keep the loaded chain pointing at the same one
+function chLeaves(i){ if(i===CHS.sel){ if(FC.metChain&&!RUN.id) metUnload(); C2.resume=null; CHS.sel=0; } else if(i<CHS.sel){ CHS.sel--; if(C2.chain>i) C2.chain--; } }
+// hidden copies nothing uses any more
+function rehTidy(){ for(let again=true;again;){ again=false; const used=new Set(); CHS.list.forEach(c=>c.items.forEach(it=>{ if(it.id) used.add(it.id); }));
+    for(let i=CHS.list.length-1;i>=0;i--) if(CHS.list[i].sub&&!used.has(CHS.list[i].id)){ chLeaves(i); CHS.list.splice(i,1); again=true; }
+    if(!again) for(let i=LIB.blocks.length-1;i>=0;i--) if(LIB.blocks[i].sub&&!used.has(LIB.blocks[i].id)) LIB.blocks.splice(i,1); } }
+// the day is over at 4 in the morning, so a late rehearsal keeps its list. Never while something plays.
+function rehPurge(){ if(rehRemote()) return; if(!REH.shows.length&&!CHS.list.some(c=>c.reh)) return; if(!REH.day){ REH.day=rehDay(); rehSave(); return; }
+  if(REH.day>=rehDay(0,Date.now()-4*3600e3)||C2.on||playing||testing) return;
+  for(let i=CHS.list.length-1;i>=0;i--) if(CHS.list[i].reh){ chLeaves(i); CHS.list.splice(i,1); }
+  REH.day=''; REH.shows.length=0; rehTidy(); rehSave(); libSave(); }
 const c2Cur=()=>(typeof RUN!=='undefined'&&RUN.id&&RUN.chain&&FC.mode==='field'&&FC.metChain)?RUN.chain:CHS.list[Math.min(CHS.sel,CHS.list.length-1)];
 const libGet=id=>(typeof RUN!=='undefined'&&RUN.blocks&&RUN.blocks[id])||LIB.blocks.find(b=>b.id===id);
 const chGet=id=>CHS.list.find(c=>c.id===id);
@@ -4648,7 +4673,7 @@ const _fGoUI2=fGoUI; fGoUI=function(){ _fGoUI2(); const g2=$('fGo2'), st=$('fSto
 /* ---- voice: "start chain warm-up", "next", "next block", "back a block", "repeat block" ---- */
 const _runVoice3=runVoice; runVoice=function(raw){ const s=' '+String(raw).toLowerCase().replace(/[.,!?]/g,' ').replace(/\s+/g,' ')+' ';
   let m=s.match(/\b(?:start|run|play|go) (?:the )?chain(?: (.+?))? $/);
-  if(m){ let k=CHS.sel; if(m[1]){ const q=m[1].trim(); const f=CHS.list.findIndex(c=>c.name.toLowerCase().replace(/[^a-z0-9 ]/g,'').includes(q.replace(/[^a-z0-9 ]/g,''))); if(f<0){ const id=METONLY?null:['show',...PARTS.map(p=>'p:'+p),...sections.map((x,i)=>'s:'+i)].find(id=>[q,'chain '+q].includes(runName(id).toLowerCase())); if(!id) return `No chain ${q}`;
+  if(m){ let k=CHS.sel; if(m[1]){ const q=m[1].trim(), hit=c=>!c.sub&&c.name.toLowerCase().replace(/[^a-z0-9 ]/g,'').includes(q.replace(/[^a-z0-9 ]/g,'')); let f=CHS.list.findIndex(c=>c.reh&&hit(c)); if(f<0) f=CHS.list.findIndex(hit); if(f<0){ const id=METONLY?null:['show',...PARTS.map(p=>'p:'+p),...sections.map((x,i)=>'s:'+i)].find(id=>[q,'chain '+q].includes(runName(id).toLowerCase())); if(!id) return `No chain ${q}`;
         if(!freeOn||view!=='met'){ setView('met'); setFree(true); } metLoadRun(id); c2Start(0); return runName(id).replace(/^(?!chain\b)/i,'Chain '); } k=f; RUN.id=null; }
     else if(RUN.id&&FC.metChain) k=-1;
     if(!freeOn||view!=='met'){ setView('met'); setFree(true); } fPage='chain'; if(C2UI.sub==='quick'||C2UI.sub==='blocks') C2UI.sub='run'; if(k>=0) CHS.sel=k; C2UI.unl=false; c2Save(); freePages(); c2Start(0); return c2Cur().name.replace(/^(?!chain\b)/i,'Chain '); }
@@ -6032,7 +6057,7 @@ html body.lay-phoneP.infohide:not(.met) #fieldWrap>#hud:not(#a#b#c){display:none
   applyUI(); })();
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=92;
+const APP_V=93;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6193,6 +6218,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
      #moSheet .cs{display:flex;gap:3px}#moSheet .cs i{flex:1;height:10px;border-radius:3px;background:#9fb0c3}
      html body #moSheet #moUnl:not(#q1#q2#q3#q4#q5#q6){flex:none;height:44px!important;width:100%;background:#fff!important;color:#b3261e!important;border:1px solid #b3261e!important;border-radius:8px!important;box-shadow:none!important;font:700 14px system-ui!important}
      #moSheet .hint{flex:none;text-align:center;color:#5d6773;font:600 12px system-ui;padding-top:4px}
+     #moSheet .gl{flex:none;display:flex;justify-content:space-between;align-items:center;padding:4px 2px 0;color:#5d6773}#moSheet .gl small{font:500 13px Kanit,system-ui,sans-serif}
      #moSheet .none{padding:34px 12px;text-align:center;font:500 16px/1.4 Kanit,system-ui,sans-serif;color:#5d6773}
      #metDrBtn{touch-action:none}
      html body #metDrPan:not(#zz#yy#xx){display:none!important}`;
@@ -6220,10 +6246,15 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
         const o=look(r.chain,T(SETS[r.z].s)-T(SETS[r.a].s)); if(id.startsWith('s:')) o.sub='sets '+SETS[r.a].l+'–'+SETS[r.z].l+' · '+o.sub.split(' · ').pop(); return o; }
       catch(e){ return {sub:'',strip:''}; } finally{ RUN.blocks=keep; } }
     const card=(attr,sel,name,o)=>'<div class="cc'+(sel?' sel':'')+'" '+attr+'><div class="r"><b>'+c2Esc(name)+'</b><span>'+c2Esc(o.sub)+'</span></div><div class="cs">'+(o.strip||'<i></i>')+'</div></div>';
-    function render(){ sbar.innerHTML='<i>'+DDN+'</i> CHAINS <i>'+DDN+'</i>';
-      list.innerHTML=(METONLY?'':runs().map(id=>card('data-r="'+c2Esc(id)+'"',FC.metChain&&RUN.id===id,runName(id),runLook(id))).join(''))
-        +CHS.list.map((ch,i)=>card('data-i="'+i+'"',FC.metChain&&!RUN.id&&i===CHS.sel,ch.name,look(ch))).join('')
-        +(METONLY&&!CHS.list.length?'<div class="none">No chains yet. Make one in BUILD.</div>':'')
+    window.showChains=runs; window.showLook=runLook;   // BUILD lists them too
+    const gl=(t,x)=>'<div class="gl"><span>'+t+'</span>'+(x?'<small>'+x+'</small>':'')+'</div>';
+    function render(){ rehPurge(); sbar.innerHTML='<i>'+DDN+'</i> CHAINS <i>'+DDN+'</i>';
+      const show=id=>card('data-r="'+c2Esc(id)+'"',FC.metChain&&RUN.id===id,runName(id),runLook(id)), own=(ch,i)=>card('data-i="'+i+'"',FC.metChain&&!RUN.id&&i===CHS.sel,ch.name,look(ch));
+      const day=rehList(), mine=CHS.list.some(c=>!c.reh&&!c.sub);
+      list.innerHTML=(day.length?gl('REHEARSAL',rehLabel(REH.day))+day.map(x=>x.s?show(x.s):own(x.c,CHS.list.indexOf(x.c))).join(''):'')
+        +(METONLY?'':gl('SHOW')+runs().map(show).join(''))
+        +(mine&&(!METONLY||day.length)?gl('PRACTICE'):'')+CHS.list.map((ch,i)=>ch.reh||ch.sub?'':own(ch,i)).join('')
+        +(METONLY&&!mine&&!day.length?'<div class="none">No chains yet. Make one in BUILD.</div>':'')
         +(FC.metChain?'<button id="moUnl">⏏ Unload · back to the dial</button>':'');
       list.querySelectorAll('.cc').forEach(r=>r.onclick=()=>{ if(r.dataset.r) metLoadRun(r.dataset.r); else metLoadChain(+r.dataset.i); close(); });
       if($('moUnl')) $('moUnl').onclick=()=>{ metUnload(); close(); }; }
@@ -6383,8 +6414,8 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   addEventListener('resize',()=>requestAnimationFrame(layFit));
   function openBuild(tab,then){ if(layer){ if(then) then(); return; } layer=document.createElement('div'); layer.id='moBuild'; document.body.appendChild(layer); layFit(); document.body.classList.add('mobuild');
     const mount=()=>{ FCMet.mount(layer,{logo:MO_LOGO,tab,share:METONLY,store:{blocks:LIB.blocks,chains:CHS.list,save(){ libSave(); c2Save(); },
-        // called just before chain i leaves the list: unload it if it's on the metronome, and keep the loaded chain pointing at the same one
-        dropChain(i){ if(i===CHS.sel){ if(FC.metChain&&!RUN.id) metUnload(); C2.resume=null; CHS.sel=0; } else if(i<CHS.sel){ CHS.sel--; if(C2.chain>i) C2.chain--; } }},
+        dropChain:chLeaves},
+      reh:{d:REH,save:rehSave,purge:rehPurge,tidy:rehTidy,list:rehList,day:rehDay,label:rehLabel,showId:rehShowId,shows:()=>METONLY?[]:showChains(),look:id=>Object.assign({name:runName(id)},showLook(id))},
       onRun:()=>{ closeSet(); closeBuild(); },onHome:()=>home&&home.onclick(),onGear:METONLY?openSet:()=>{ openSettings(); setTab('prog'); },
       // the full app: hold-to-talk where the free version has its Field Commander button
       ...(METONLY?{}:{voice:$('bMic').innerHTML,onVoice(b){ b.onpointerdown=e=>{ e.preventDefault(); micStart(); }; b.onpointerup=b.onpointercancel=b.onpointerleave=()=>micStop(); }}),
@@ -6512,7 +6543,7 @@ function strip(){ let s=document.getElementById('rmStrip');
 function pubState(){ if(RM.role!=='main'||!RM.linked) return;
   const g=document.getElementById('fGo2'), st={bpm:(document.getElementById('dVal')||{}).textContent||'',go:g?g.textContent.trim():'',gc:g?g.className:'',ts:freeTs(),mc:!!FC.metChain,run:METONLY?'':runId(RUN.id),chf:CHF,sel:CHS.sel,on:!!C2.on,cur:C2.on?C2.cur:-1,cue:C2.cueI==null?-1:C2.cueI,ttl:(document.getElementById('metTitle')||{}).textContent||''};
   const j=JSON.stringify(st); if(j!==RM.last){ RM.last=j; api(RM.code,'/state','PUT',st).catch(()=>{}); }
-  const lj=JSON.stringify({blocks:LIB.blocks,chains:CHS.list}); if(lj!==RM.lib){ RM.lib=lj; api(RM.code,'/lib','PUT',{j:lj}).catch(()=>{}); } }
+  const lj=JSON.stringify({blocks:LIB.blocks,chains:CHS.list,reh:REH}); if(lj!==RM.lib){ RM.lib=lj; api(RM.code,'/lib','PUT',{j:lj}).catch(()=>{}); } }
 const q=s=>document.querySelector(s);
 function press(el){ if(el) el.click(); }
 function runCmd(c){ if(!c||!c.k) return; const v=c.v;
@@ -6533,7 +6564,7 @@ function runCmd(c){ if(!c||!c.k) return; const v=c.v;
   pubState(); }
 // ---------- REMOTE: show the main phone, send presses instead of playing ----------
 function applyLib(l){ let d; try{ d=JSON.parse(l.j); }catch(e){ return; } if(!d||!Array.isArray(d.chains)) return;
-  LIB.blocks.splice(0,LIB.blocks.length,...d.blocks); CHS.list.splice(0,CHS.list.length,...d.chains); try{ c2RenderGrid(); }catch(e){} }
+  LIB.blocks.splice(0,LIB.blocks.length,...d.blocks); CHS.list.splice(0,CHS.list.length,...d.chains); REH.day=d.reh&&d.reh.day||''; REH.shows=d.reh&&Array.isArray(d.reh.shows)?d.reh.shows:[]; try{ c2RenderGrid(); }catch(e){} }
 function applyState(st){ RM.st=st;
   if(st.mc&&st.run&&!METONLY){ if(runId(RUN.id)!==st.run||!FC.metChain) try{ metLoadRun(st.run,true); }catch(e){} }
   else if(st.mc&&(!FC.metChain||RUN.id||CHS.sel!==st.sel)&&CHS.list[st.sel]) metLoadChain(st.sel);

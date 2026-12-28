@@ -25,6 +25,7 @@ const BI=(sv=>({
  plus:sv('<path d="M12 5v14M5 12h14"/>'),
  link:sv('<path d="M10 14a4 4 0 0 0 5.7 0l3.6-3.6a4 4 0 0 0-5.7-5.7L12 6.3"/><path d="M14 10a4 4 0 0 0-5.7 0l-3.6 3.6a4 4 0 0 0 5.7 5.7L12 17.7"/>'),
  qr:sv('<path d="M3.5 3.5h6.5v6.5H3.5zM14 3.5h6.5v6.5H14zM3.5 14h6.5v6.5H3.5zM14 14h2.5v2.5H14zM20.5 14v2.5M17.5 20.5h3v-1M14 20.5v-.5"/>'),
+ cal:sv('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/>'),
  paste:sv('<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5a3 3 0 0 1 6 0V7H9zM9 12h6M9 16h4"/>')}))(v=>`<svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${v}</svg>`);
 const PRE={
  loop:{n:'Loop',sym:'∞',c:'#0f8a8a',bg:'#e3f4f4',sub:'until tap'},
@@ -133,6 +134,7 @@ const CSS=`
  -webkit-mask-image:linear-gradient(#000 calc(100% - 30px),transparent);mask-image:linear-gradient(#000 calc(100% - 30px),transparent)}
 .fx-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
 @media (min-width:1000px){.fx-scroll>.fx-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}   /* a wide window: more tiles across, not bigger ones */
+.fx-gh{display:flex;justify-content:space-between;align-items:center;min-height:20px}.fxm .fx-gh .fx-day{flex:none;width:auto!important;height:32px!important;min-height:0!important;padding:0 12px 3px!important;font-size:15px!important;display:flex;align-items:center;gap:6px}.fxm .fx-gh .fx-day svg{width:16px;height:16px;margin:0}
 .fx-gl{grid-column:1/-1;font-size:11px;font-weight:800;letter-spacing:2px;color:var(--muted);margin:6px 0 0}
 .fx-t{position:relative;aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1px;padding:3px;min-width:0;cursor:pointer;color:var(--text)}
 .fx-t b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -300,12 +302,18 @@ function buildHTML(){const tab=DB.tab||'blocks';
 function blockSections(list,tileFn){const st=list.filter(b=>b.a===b.b),tc=list.filter(b=>b.a!==b.b);let h='';
  if(st.length)h+=`<div class="fx-gl">STEADY</div>`+st.map(tileFn).join('');
  if(tc.length)h+=`<div class="fx-gl">TEMPO CHANGE</div>`+tc.map(tileFn).join('');return h}
-function blocksHTML(){const list=sorted(DB.blocks,DB.sortB,b=>b.a);
+function blocksHTML(){const list=sorted(saved(DB.blocks),DB.sortB,b=>b.a);
  return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${ICON.blocks}<span class="fx-ttl">Blocks</span><button class="fx-sortb" data-sort="B" aria-label="Sort">${ICON.sort}</button></div><button class="fx-act fx-new" id="fxNewB">+ NEW BLOCK</button></div>
  <div class="fx-scroll"><div class="fx-grid">${list.length?blockSections(list,b=>tileBlock(b,null,'" data-b="'+b.id)):'<div class="fx-gl">No blocks yet. Tap + NEW BLOCK.</div>'}</div></div></div>`}
-function chainsHTML(){const list=sorted(DB.chains,DB.sortC,c=>{const s=resolve(flat(c.items).map(x=>x.it)).find(x=>x.k==='play');return s?s.a:0});
+/* a chain from the show, drawn like any other (opts.reh.look reads it from the show) */
+function cardShow(id,extra){const o=opts.reh.look(id);return `<div class="fx-cc" ${extra||''}><div class="r1"><b>${esc(o.name)}</b><small>${esc(o.sub)}</small></div><div class="fx-strip">${o.strip||'<i></i>'}</div></div>`}
+/* saved chains and blocks: not the day's copies (reh) and not what was changed inside them (sub) */
+const saved=l=>l.filter(x=>!x.reh&&!x.sub);
+function chainsHTML(){const R=opts.reh;if(R)R.purge();const day=R?R.list():[],shows=R?R.shows():[],heads=day.length||shows.length;
+ const gl=(t,x)=>`<div class="fx-gl fx-gh"><span>${t}</span>${x||''}</div>`;
+ const list=sorted(saved(DB.chains),DB.sortC,c=>{const s=resolve(flat(c.items).map(x=>x.it)).find(x=>x.k==='play');return s?s.a:0});
  return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${ICON.chains}<span class="fx-ttl">Chains</span><button class="fx-sortb" data-sort="C" aria-label="Sort">${ICON.sort}</button></div><button class="fx-act fx-new" id="fxNewC">+ NEW CHAIN</button></div>
- <div class="fx-scroll"><div class="fx-cards">${list.length?list.map(c=>cardChain(c,'',`data-c="${c.id}"`)).join(''):'<div class="fx-empty">No chains yet. Tap + NEW CHAIN.</div>'}</div></div></div>`}
+ <div class="fx-scroll"><div class="fx-cards">${day.length?gl('REHEARSAL',`<button class="fx-ch fx-day" id="fxDay">${BI.cal}${esc(R.label(R.d.day).toUpperCase())}</button>`)+day.map(x=>x.s?cardShow(x.s,`data-rs="${esc(x.s)}"`):cardChain(x.c,'',`data-c="${x.c.id}"`)).join(''):''}${shows.length?gl('SHOW')+shows.map(s=>cardShow(s,`data-s="${esc(s)}"`)).join(''):''}${list.length?(heads?gl('PRACTICE'):'')+list.map(c=>cardChain(c,'',`data-c="${c.id}"`)).join(''):'<div class="fx-empty">No chains yet. Tap + NEW CHAIN.</div>'}</div></div></div>`}
 function builderHTML(){const c=chn(UI.chain),f=info(c);let num=0,prevBpm=null;const segsTop=resolve(c.items.map(x=>x));
  const cells=c.items.map((it,i)=>{if(it.t==='div')return `<div class="fx-mk" data-i="${i}">⚑ ${esc(it.name||'Marker')}</div>`;num++;
    const s=segsTop[i];const pb=s&&(s.k==='loop'||it.t==='follow')?s.a:null;return tileItem(it,num,'" data-i="'+i,pb)}).join('');
@@ -341,6 +349,9 @@ function bindBuild(){
  $$('[data-b]').forEach(el=>el.onclick=()=>blockPop(el.dataset.b));
  if($('#fxNewC'))$('#fxNewC').onclick=()=>opts.share?newChainPop():newChain();
  $$('[data-c]').forEach(el=>el.onclick=()=>chainPop(el.dataset.c));
+ $$('[data-s]').forEach(el=>el.onclick=()=>showPop(el.dataset.s));
+ $$('[data-rs]').forEach(el=>el.onclick=()=>rehShowPop(el.dataset.rs));
+ if($('#fxDay'))$('#fxDay').onclick=dayPop;
  if($('#fxNewP'))bindPlan();
  if($('#fxBGrid'))bindBuilder();}
 
@@ -360,14 +371,49 @@ function blockPop(id){const b=blk(id);if(!b)return;const card=openPop(tileBlock(
   drop(DB.blocks,b);DB.chains.forEach(c=>c.items=c.items.filter(it=>!(it.t==='ref'&&it.id===b.id)));save();render()});
  card.querySelector('#pE').onclick=()=>blockEditor(id);
  card.querySelector('#pD').onclick=()=>{const n=dupBlock(b);save();render();toast(`Made “${n.name}”`)}}
-function dupBlock(b){const n=JSON.parse(JSON.stringify(b));n.id=uid('b');n.created=Date.now();n.name=copyName(b.name,DB.blocks.map(x=>x.name));DB.blocks.push(n);return n}
+function dupBlock(b){const n=JSON.parse(JSON.stringify(b));n.id=uid('b');n.created=Date.now();n.name=copyName(b.name,saved(DB.blocks).map(x=>x.name));DB.blocks.push(n);return n}
 function copyName(n,all){let k=2,base=n.replace(/ \d+$/,'');let m=`${base} ${k}`;while(all.includes(m))m=`${base} ${++k}`;return m}
-function chainPop(id){const c=chn(id);if(!c)return;const card=openPop(cardChain(c,'','style="cursor:default"')+`<button class="big fx-act" id="pE">${BI.edit}Edit</button><button class="big fx-ch" id="pD">${BI.dup}Duplicate</button>${opts.share?`<button class="big fx-ch" id="pS">${BI.share}Share</button>`:''}<button class="big fx-ch del" id="pX">${BI.del}Delete</button>`);
+function chainPop(id){const c=chn(id);if(!c)return;if(c.reh)return rehPop(c);const card=openPop(cardChain(c,'','style="cursor:default"')+`<button class="big fx-act" id="pE">${BI.edit}Edit</button>${opts.reh?`<button class="big fx-ch" id="pH">${BI.plus}Add to Rehearsal</button>`:''}<button class="big fx-ch" id="pD">${BI.dup}Duplicate</button>${opts.share?`<button class="big fx-ch" id="pS">${BI.share}Share</button>`:''}<button class="big fx-ch del" id="pX">${BI.del}Delete</button>`);
  if(opts.share)card.querySelector('#pS').onclick=()=>shareChain(c);
+ if(opts.reh)card.querySelector('#pH').onclick=()=>rehAdd(c);
  card.querySelector('#pX').onclick=()=>askDelete(cardChain(c,'','style="cursor:default"'),()=>{
   if(DB.loaded===c.id)unloadChain();if(opts.store&&opts.store.dropChain)opts.store.dropChain(DB.chains.indexOf(c));drop(DB.chains,c);DB.chains.forEach(x=>x.items=x.items.filter(it=>!(it.t==='chain'&&it.id===c.id)));DB.slots=DB.slots.map(s=>s===c.id?null:s);UI.chain=null;save();render()});
  card.querySelector('#pE').onclick=()=>{UI.chain=id;render()};
- card.querySelector('#pD').onclick=()=>{const n=JSON.parse(JSON.stringify(c));n.id=uid('c');n.created=Date.now();n.name=copyName(c.name,DB.chains.map(x=>x.name));DB.chains.push(n);save();render();toast(`Made “${n.name}”`)}}
+ card.querySelector('#pD').onclick=()=>{const n=JSON.parse(JSON.stringify(c));n.id=uid('c');n.created=Date.now();n.name=copyName(c.name,saved(DB.chains).map(x=>x.name));DB.chains.push(n);save();render();toast(`Made “${n.name}”`)}}
+
+/* --- REHEARSAL: chains picked for one day (opts.reh; the list and the day live in Rehearsal.html, see REH there).
+   A saved chain goes in as a copy. The copy uses the saved blocks until one is changed; then it gets its own (sub), so nothing saved is ever changed from here. --- */
+const isDay=c=>!!(c.reh||c.sub);
+/* everything that would differ from the saved chain it came from */
+function daySig(c){return JSON.stringify([c.name,c.items.map(it=>{
+ if(it.t==='ref'){const b=blk(it.id);return b&&b.sub?['b',b.name,b.ts,b.a,b.b,b.bars,b.crv||'lin']:['r',it.id]}
+ if(it.t==='chain'){const n=chn(it.id);return n&&n.sub?(daySig(n)===n.sig?['c',n.src]:['n',daySig(n)]):['c',it.id]}
+ return it})])}
+function rehNew(){const R=opts.reh;if(!R.list().length)R.d.day=R.day()}
+function rehAdd(c){const R=opts.reh;R.purge();if(DB.chains.some(x=>x.reh&&x.src===c.id&&daySig(x)===daySig(c))){closePop();toast('Already in Rehearsal');return}
+ rehNew();const n=JSON.parse(JSON.stringify(c));n.id=uid('c');n.reh=Date.now();n.src=c.id;n.sig=daySig(n);DB.chains.push(n);R.save();save();render();toast('Added to Rehearsal')}
+function showPop(id){const R=opts.reh,card=openPop(cardShow(id,'style="cursor:default"')+`<button class="big fx-act" id="pH">${BI.plus}Add to Rehearsal</button>`);
+ card.querySelector('#pH').onclick=()=>{R.purge();const s=R.showId(id);if(R.d.shows.some(x=>x.s===s)){closePop();toast('Already in Rehearsal');return}
+  rehNew();R.d.shows.push({s,k:Date.now()});R.save();render();toast('Added to Rehearsal')}}
+function rehShowPop(s){const R=opts.reh,hero=cardShow(s,'style="cursor:default"');
+ openPop(hero+`<button class="big fx-ch del" id="pX">${BI.del}Remove</button>`).querySelector('#pX').onclick=()=>askDelete(hero,()=>{const i=R.d.shows.findIndex(x=>x.s===s);if(i>=0)R.d.shows.splice(i,1);R.save();render()},'Yes, remove')}
+function rehPop(c){const R=opts.reh,hero=cardChain(c,'','style="cursor:default"'),chg=daySig(c)!==c.sig;
+ const card=openPop(hero+`<button class="big fx-act" id="pE">${BI.edit}Edit</button>${chg?`<button class="big fx-ch" id="pV">${BI.plus}Save to Practice</button>`:''}<button class="big fx-ch del" id="pX">${BI.del}Remove</button>`);
+ card.querySelector('#pE').onclick=()=>{UI.chain=c.id;render()};
+ if(chg)card.querySelector('#pV').onclick=()=>{const n=rehKeep(c);c.sig=daySig(c);save();render();toast(`Saved “${n.name}” to Practice`)};
+ card.querySelector('#pX').onclick=()=>askDelete(hero,()=>{opts.store.dropChain(DB.chains.indexOf(c));drop(DB.chains,c);R.tidy();save();render()},'Yes, remove')}
+/* a saved chain made from the day's copy, with saved blocks and chains of its own for whatever was changed */
+function rehKeep(c){const made={},free=(n,l)=>{const all=saved(l).map(x=>x.name),base=n.replace(/ \(\d+\)$/,'');let m=n,k=2;while(all.includes(m))m=`${base} (${k++})`;return m};
+ const items=c.items.map(it=>{const o=JSON.parse(JSON.stringify(it));if(!it.id)return o;if(made[it.id]){o.id=made[it.id];return o}
+  if(it.t==='ref'){const b=blk(it.id);if(b&&b.sub){const n=JSON.parse(JSON.stringify(b));delete n.sub;n.id=uid('b');n.created=Date.now();n.name=free(b.name,DB.blocks);DB.blocks.push(n);o.id=n.id}}
+  else{const x=chn(it.id);if(x&&x.sub)o.id=daySig(x)===x.sig&&chn(x.src)?x.src:rehKeep(x).id}
+  made[it.id]=o.id;return o});
+ const n={id:uid('c'),name:free(c.name,DB.chains),created:Date.now(),items,v2:1};DB.chains.push(n);return n}
+/* changing something inside a day's chain: point the chain at its own copy of it */
+function dayOwn(c,was,id){c.items.forEach(it=>{if(it.id===was)it.id=id})}
+function dayChain(c,id){const x=chn(id);if(!x||x.sub||!isDay(c))return id;const n=JSON.parse(JSON.stringify(x));n.id=uid('c');n.sub=1;n.src=x.id;n.sig=daySig(n);DB.chains.push(n);dayOwn(c,id,n.id);save();return n.id}
+function dayPop(){const R=opts.reh,D=[0,1,2,3,4,5,6].map(k=>R.day(k)),card=openPop(D.map(d=>`<button class="big ${d===R.d.day?'fx-act':'fx-ch'}" data-d="${d}">${d===R.d.day?'✓ ':''}${R.label(d)}</button>`).join(''));
+ card.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{R.d.day=b.dataset.d;R.save();render()})}
 
 function newChain(){const c={id:uid('c'),name:'New chain',created:Date.now(),items:[],v2:1};DB.chains.push(c);save();UI.chain=c.id;render();chainName(c.id,true)}
 
@@ -418,7 +464,8 @@ function numPad(lab,cur,lo,hi,unit,done){let v='';const ov=document.createElemen
  ov.querySelector('[data-c]').onclick=()=>{v='';show()};ov.querySelector('[data-bk]').onclick=()=>{v=v.slice(0,-1);show()};
  const close=()=>ov.remove();ov.querySelector('.cn').onclick=close;ov.addEventListener('click',e=>{if(e.target===ov)close()});
  ov.querySelector('.ok').onclick=()=>{close();if(v!=='')done(Math.max(lo,Math.min(hi,+v)))}}
-function blockEditor(id,after){const src=id?blk(id):null;const e=src?JSON.parse(JSON.stringify(src)):{id:null,name:'',ts:[4,4],a:120,b:120,bars:4,chg:'smooth',crv:'lin'};let two=e.a!==e.b;
+/* day: the REHEARSAL chain it was opened from; a saved block then stays as it is and the chain gets its own */
+function blockEditor(id,after,day){const src=id?blk(id):null;const e=src?JSON.parse(JSON.stringify(src)):{id:null,name:'',ts:[4,4],a:120,b:120,bars:4,chg:'smooth',crv:'lin'};let two=e.a!==e.b;
  const tile=()=>tileBlock(Object.assign({},e,{name:e.name||'Name'}));
  const card=openPop('',{cls:'wide fx-ed',onClose:after});
  const draw=()=>{const tsI=TSL.indexOf(e.ts.join('/'));
@@ -442,7 +489,7 @@ function blockEditor(id,after){const src=id?blk(id):null;const e=src?JSON.parse(
    numPad(isB?'BARS':!two?'TEMPO':k==='a'?'START':'END',e[k],isB?1:30,isB?64:300,isB?'bars':'BPM',n=>{if(isB)e.bars=n;else if(!two)e.a=e.b=n;else e[k]=n;draw()})});
   const en=card.querySelector('#eEnd');if(en)en.onclick=()=>{two=true;e.b=Math.min(300,e.a+20);draw()};
   const ex=card.querySelector('#eX');if(ex)ex.onclick=()=>{two=false;e.b=e.a;draw()};
-  card.querySelector('#eS').onclick=()=>{e.name=(e.name||'').trim()||'Block';if(src){Object.assign(src,{name:e.name,ts:e.ts,a:e.a,b:e.b,bars:e.bars,crv:e.crv||'lin'})}else{e.id=uid('b');e.created=Date.now();DB.blocks.push(e)}
+  card.querySelector('#eS').onclick=()=>{e.name=(e.name||'').trim()||'Block';const v={name:e.name,ts:e.ts,a:e.a,b:e.b,bars:e.bars,crv:e.crv||'lin'};if(src&&day&&!src.sub){if(Object.keys(v).some(k=>JSON.stringify(v[k])!==JSON.stringify(k==='crv'?src.crv||'lin':src[k]))){const n=Object.assign(JSON.parse(JSON.stringify(src)),v,{id:uid('b'),sub:1});DB.blocks.push(n);dayOwn(day,src.id,n.id)}}else if(src){Object.assign(src,v)}else{e.id=uid('b');e.created=Date.now();DB.blocks.push(e)}
    save();const a=after;pop.onClose=null;closePop(true);render();if(a)a()};};
  draw()}
 function hold(btn,fn){let t1=0,t2=0;const end=()=>{clearTimeout(t1);clearInterval(t2)};
@@ -459,7 +506,7 @@ function itemPop(c,i,el){const it=c.items[i];if(!it)return;const r=el.getBoundin
  const canEdit=it.t==='ref'||it.t==='div'||it.t==='chain';
  const card=openPop(`<button class="big fx-ch" id="pI">${BI.plus}Insert after</button>${canEdit?`<button class="big fx-act" id="pE">${BI.edit}Edit</button>`:''}<button class="big fx-ch" id="pD">${BI.dup}Duplicate</button><button class="big fx-ch del" id="pR">${BI.del}Remove</button>`,{pos:lower?'top':'bot',lit:el,style:'padding:10px 20px 20px'});
  card.querySelector('#pI').onclick=()=>addPop(c,i);
- if(canEdit)card.querySelector('#pE').onclick=()=>{if(it.t==='ref')blockEditor(it.id);else if(it.t==='div')markerName(c,i);else{UI.chain=it.id;render()}};
+ if(canEdit)card.querySelector('#pE').onclick=()=>{if(it.t==='ref')blockEditor(it.id,undefined,isDay(c)?c:null);else if(it.t==='div')markerName(c,i);else{UI.chain=dayChain(c,it.id);render()}};
  card.querySelector('#pD').onclick=()=>{c.items.splice(i+1,0,JSON.parse(JSON.stringify(it)));save();render()};
  card.querySelector('#pR').onclick=()=>{const hero=it.t==='div'?`<div class="fx-mk hero">⚑ ${esc(it.name||'Marker')}</div>`:tileItem(it,numOf(c,i),'hero');
   askDelete(hero,()=>{c.items.splice(i,1);save();render()},'Yes, remove')}}
@@ -480,10 +527,10 @@ function addPop(c,at){const st={side:'blocks',src:'user',pick:null};const ins=at
    strip=`<div class="fx-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));padding:0 12%;flex:none">${t(cur)}${pickTile()}${nx?t(nx):'<div></div>'}</div>
     <button class="fx-act fx-insb" id="aIns" ${st.pick?'':'disabled'}>INSERT</button><div class="fx-sep"></div>`}
   let body='';
-  if(st.side==='blocks'&&st.src==='user'){const list=sorted(DB.blocks,DB.sortB,b=>b.a);
+  if(st.side==='blocks'&&st.src==='user'){const list=sorted(saved(DB.blocks),DB.sortB,b=>b.a);
    body=`<div class="fx-grid">${blockSections(list,b=>{const pk=st.pick&&st.pick.t==='ref'&&st.pick.id===b.id;return tileBlock(b,null,(pk?'pk':'')+'" data-ab="'+b.id).replace('<b>',pk?'<i class="ck">✓</i><b>':'<b>')})}</div>`}
   else if(st.side==='blocks'){body=`<div class="fx-grid">${['loop','stop','hold','div'].map(k=>{const pk=st.pick&&st.pick.t===k;return tilePreset(k,PRE[k].sub,null,(pk?'pk':'')+'" data-ap="'+k).replace('<b>',pk?'<i class="ck">✓</i><b>':'<b>')}).join('')}</div>`}
-  else{body=`<div class="fx-grid">${sorted(DB.chains,DB.sortC,()=>0).map(x=>{const bad=has(x.id,c.id);const pk=st.pick&&st.pick.t==='chain'&&st.pick.id===x.id;
+  else{body=`<div class="fx-grid">${sorted(saved(DB.chains),DB.sortC,()=>0).map(x=>{const bad=has(x.id,c.id);const pk=st.pick&&st.pick.t==='chain'&&st.pick.id===x.id;
     return bad?tileChain(x,null,'off',x.id===c.id?'this chain':'has this chain'):tileChain(x,null,(pk?'pk':'')+'" data-ac="'+x.id).replace('<svg',pk?'<i class="ck">✓</i><svg':'<svg')}).join('')}</div>`}
   card.innerHTML=strip+`<div class="fx-seg"><button data-side="blocks" class="${st.side==='blocks'?'on':''}">BLOCKS</button><button data-side="chains" class="${st.side==='chains'?'on':''}">CHAINS</button></div>`+
    (st.side==='blocks'?`<div class="fx-seg" style="width:70%;align-self:center"><button data-src="user" class="${st.src==='user'?'on':''}">USER</button><button data-src="presets" class="${st.src==='presets'?'on':''}">PRESETS</button></div>`:'')+
