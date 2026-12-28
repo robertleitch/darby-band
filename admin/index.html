@@ -267,7 +267,7 @@ V.p_welcome=()=>{
  </div>
  <div class="wsign">Already set up on another device? <button data-go="p_signin">Sign in</button></div>
  </div>`,{hdr:false,foot:false})};
-V.p_metro=()=>{setTimeout(()=>location.href='../Rehearsal.html?metonly=1',0);return V.p_welcome()};   // the opening screen stays up until the loading screen takes over
+V.p_metro=()=>{setTimeout(()=>location.replace('../Rehearsal.html?metonly=1'),0);return V.p_welcome()};   // the opening screen stays up until the loading screen takes over. replace: leaves no page behind, so the iPhone left-edge swipe has nowhere to go
 V.p_join=()=>phone(`<h2 class="t">Join your band</h2><div class="lab">JOIN CODE</div><input class="field" placeholder="ABC-123"><div class="muted" style="margin-top:8px">Students and staff get this code from their director. Codes are made when the director publishes.</div>
  <button class="btn" onclick="toast('Join codes come later, at Publish')">JOIN</button><div style="flex:1"></div><button class="btn out" data-go="p_welcome" style="margin-bottom:6px">BACK</button>`);
 V.p_signin=()=>phone(`<h2 class="t">Create your director account.</h2>

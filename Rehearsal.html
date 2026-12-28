@@ -5922,7 +5922,7 @@ html body.mottl #mcLine:not(#zz){top:71px}`; document.head.appendChild(st);
   setTimeout(()=>{ ttlUI(); tcUI(); },0); })();
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=77;
+const APP_V=78;
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6035,7 +6035,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   // Field Commander button where Voice Commands was: back to the opening screen
   const mic=$('bMic'); home=document.createElement('button'); home.id='moHome'; home.title='Back to the opening screen';
   home.innerHTML=`<img src="${MO_LOGO}" alt="">Field Commander`;
-  home.onclick=()=>{ try{ if(testing){ if(C2.on) c2Stop(); else testStop(); } sessionStorage.removeItem('fc_metonly'); }catch(e){} location.href='/admin/?home=1'; };
+  home.onclick=()=>{ try{ if(testing){ if(C2.on) c2Stop(); else testStop(); } sessionStorage.removeItem('fc_metonly'); }catch(e){} location.replace('/admin/?home=1'); };   // replace, not href: no page behind for the iPhone left-edge swipe
   if(mic&&mic.parentNode) mic.parentNode.insertBefore(home,mic.nextSibling);
   // Runs are not in the free version: the CHAINS drawer shows chains only
   const _md=metDrawer; metDrawer=function(){ _md(); const p=$('metDrPan'); if(p){ const rn=p.querySelector('.dsec.rn'); if(rn) rn.remove(); } };
