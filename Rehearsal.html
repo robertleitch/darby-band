@@ -4774,7 +4774,7 @@ const _freePages4=freePages; freePages=function(){ _freePages4(); try{ localStor
 // Field = rehearsal: Drill · Met · Chain, nothing else.  Program = set up ahead: Chains (build/blocks) · Plan · Settings (with the Mixer).
 var FC={mode:'field',metChain:false,drawer:false};
 try{ const m=localStorage.getItem('rm_fcmode'); if(m==='prog'||m==='field') FC.mode=m; }catch(e){}   // the app always opens as a plain metronome, no chain or run loaded (free v83, paid v84)
-const FCSCR={field:[['met','Met'],['drill','Drill']],prog:[['blocks','Blocks'],['chains','Chains'],['plan','Plan']]};
+const FCSCR={field:[['met','Met'],['drill','Drill']],prog:[['blocks','Blocks'],['chains','Chains']]};
 function fcScreen(){ if(FC.mode==='field') return !freeOn?'drill':'met'; return !freeOn?'':fPage==='chain'?'chains':''; }
 function fcGo(k){ const met=()=>{ if(view!=='met') setView('met'); if(!freeOn) setFree(true); };
   if(k==='settings'){ $('bGear').click(); return; }
@@ -5168,7 +5168,7 @@ html body #fTs.lock>button:not(.tap):not(.sel):not(#zz#yy#xx#ww){opacity:.45!imp
 
 /* ================= v36: BUILD tabs Blocks | Chains, icons on the main buttons ================= */
 const PLANI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h11M10 12h11M10 18h11M3 6l1.4 1.4L7 4.8M3 12l1.4 1.4L7 10.8M3 18l1.4 1.4L7 16.8"/></svg>';
-const NAVI={met:METI,drill:FIELDI,blocks:BLKI,chains:CHAINI,plan:PLANI};
+const NAVI={met:METI,drill:FIELDI,blocks:BLKI,chains:CHAINI};
 function navIcons(){ document.querySelectorAll('#fcNav>button[data-k]').forEach(b=>{ if(b.dataset.ic) return; const ic=NAVI[b.dataset.k]; if(!ic) return; b.dataset.ic=1; b.innerHTML=ic+'<span>'+c2Esc(b.textContent.trim())+'</span>'; }); }
 const _fcScreen36=fcScreen; fcScreen=function(){ const sc=_fcScreen36(); return (FC.mode==='prog'&&sc==='chains'&&C2UI.sub==='blocks')?'blocks':sc; };
 const _fcGo36=fcGo; fcGo=function(k){
@@ -6130,7 +6130,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   hide($('bMic')); hide($('fcNav')); hide($('asAB'));
   // Field Commander button where Voice Commands was: back to the opening screen
   const mic=$('bMic'); home=document.createElement('button'); home.id='moHome'; home.title='Back to the opening screen';
-  home.innerHTML=`<img src="${MO_LOGO}" alt="">Field Commander`;
+  home.innerHTML=`<img src="${MO_LOGO}" alt=""><span>Field Commander</span>`;
   home.onclick=()=>{ try{ if(testing){ if(C2.on) c2Stop(); else testStop(); } sessionStorage.removeItem('fc_metonly'); }catch(e){} location.replace('/admin/?home=1'); };   // replace, not href: no page behind for the iPhone left-edge swipe
   if(mic&&mic.parentNode) mic.parentNode.insertBefore(home,mic.nextSibling);
   // Runs are not in the free version: the CHAINS drawer shows chains only
@@ -6342,7 +6342,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   // BUILD: the new Blocks / Chains screens
   let layer=null;
   // BUILD's top bar sits exactly where RUN's is (below the clock and battery in the home-screen app), so nothing jumps
-  function layFit(){ if(!layer) return; const r=$('topBar').getBoundingClientRect(), g=$('fGo2').getBoundingClientRect(), st=(k,v)=>layer.style.setProperty(k,Math.round(v)+'px','important');
+  function layFit(){ if(!layer) return; if(!$('topBar').offsetHeight){ ['top','left','right','bottom'].forEach(k=>layer.style.removeProperty('padding-'+k)); return; } const r=$('topBar').getBoundingClientRect(), g=$('fGo2').getBoundingClientRect(), st=(k,v)=>layer.style.setProperty(k,Math.round(v)+'px','important');
     if(r.top>0&&r.top<140) st('padding-top',r.top); if(METONLY) return;
     if(r.left>0&&r.left<60){ st('padding-left',r.left); st('padding-right',r.left); } const b=innerHeight-g.bottom; if(b>0&&b<120) st('padding-bottom',b); }
   addEventListener('resize',()=>requestAnimationFrame(layFit));
@@ -6350,14 +6350,19 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     const mount=()=>{ FCMet.mount(layer,{logo:MO_LOGO,tab,share:METONLY,store:{blocks:LIB.blocks,chains:CHS.list,save(){ libSave(); c2Save(); },
         // called just before chain i leaves the list: unload it if it's on the metronome, and keep the loaded chain pointing at the same one
         dropChain(i){ if(i===CHS.sel){ if(FC.metChain&&!RUN.id) metUnload(); C2.resume=null; CHS.sel=0; } else if(i<CHS.sel){ CHS.sel--; if(C2.chain>i) C2.chain--; } }},
-      onRun:()=>{ closeSet(); closeBuild(); },onHome:()=>home&&home.onclick(),onGear:METONLY?openSet:()=>{ openSettings(); setTab('prog'); },
+      onRun:()=>{ closeSet(); closeBuild(); },onPlan:()=>fcPlanOpen(),onHome:()=>home&&home.onclick(),onGear:METONLY?openSet:()=>{ openSettings(); setTab('prog'); },
       // the full app: hold-to-talk where the free version has its Field Commander button
       ...(METONLY?{}:{voice:$('bMic').innerHTML,onVoice(b){ b.onpointerdown=e=>{ e.preventDefault(); micStart(); }; b.onpointerup=b.onpointercancel=b.onpointerleave=()=>micStop(); }}),
       onPlay(id){ const i=CHS.list.findIndex(c=>c.id===id); closeBuild(); if(i<0) return; if(playing) stop(); if(view!=='met'||!freeOn) fcGo('met'); metLoadChain(i); setTimeout(()=>{ try{ c2Start(0); }catch(e){ console.warn(e); } },0); }}); if(then) then(); };
     if(window.FCMet) mount(); else { const s=document.createElement('script'); s.src='/fc-met.js?v='+APP_V; s.onload=mount; document.head.appendChild(s); } }
-  function closeBuild(){ if(!layer) return; layer.remove(); layer=null; document.body.classList.remove('mobuild'); try{ c2Render(); c2RenderTray(); }catch(e){} try{ metDrawer(); fGoUI(); }catch(e){} }
+  // PLAN: a full page over whatever is on the screen (Met, Drill or BUILD). Nothing under it changes or stops, so RETURN only takes the page away.
+  let planUp=false;
+  window.fcPlanOpen=()=>{ if(planUp) return; closeSet(); const own=!layer; planUp=true; openBuild(undefined,()=>FCMet.plan(()=>{ planUp=false; if(own) closeBuild(); return own; })); };
+  window.fcPlanIsOpen=()=>planUp;
+  { const b=document.createElement('button'); b.id='planBtn'; b.innerHTML=PLANI+'<span>PLAN</span>'; b.onclick=()=>fcPlanOpen(); $('bMic').before(b); }
+  function closeBuild(){ if(!layer) return; planUp=false; layer.remove(); layer=null; document.body.classList.remove('mobuild'); try{ c2Render(); c2RenderTray(); }catch(e){} try{ metDrawer(); fGoUI(); }catch(e){} }
   const _fcMode=fcMode; fcMode=function(m){ closeSet(); if(m==='prog'){ if(FC.mode!=='prog') openBuild(); return; } closeBuild(); return _fcMode(m); };
-  if(!METONLY){ const _fcGo=fcGo; fcGo=function(k){ if(FC.mode==='prog'&&(k==='blocks'||k==='chains'||k==='plan')){ _fcMode('field'); openBuild(k); return; } return _fcGo(k); };
+  if(!METONLY){ const _fcGo=fcGo; fcGo=function(k){ if(FC.mode==='prog'&&(k==='blocks'||k==='chains')){ _fcMode('field'); openBuild(k); return; } return _fcGo(k); };
     // a voice command answers on RUN, so BUILD steps out of the way
     const _rv=runVoice; runVoice=function(raw){ const r=_rv(raw); if(r) closeBuild(); return r; }; window.runVoice=runVoice; }
   document.querySelectorAll('#fcMode [data-m]').forEach(b=>b.onclick=()=>fcMode(b.dataset.m));

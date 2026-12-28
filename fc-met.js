@@ -13,6 +13,7 @@ const ICON={
  build:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 20.5l1.1-4.4L16.3 4.4a2.1 2.1 0 0 1 3 0l.3.3a2.1 2.1 0 0 1 0 3L7.9 19.4z"/><path d="M14.3 6.4l3.3 3.3"/></svg>',
  blocks:'<svg viewBox="0 0 24 24" class="fx-ic"><rect x="2.5" y="5" width="8.5" height="14" rx="2"/><rect x="13" y="5" width="8.5" height="14" rx="2"/><path d="M2.5 12h8.5M13 12h8.5"/></svg>',
  chains:'<svg viewBox="0 0 24 24" class="fx-ic"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>',
+ ret:'<svg viewBox="0 0 24 24" class="fx-ic"><path d="M9 5L4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11h-3"/></svg>',
  plan:'<svg viewBox="0 0 24 24" class="fx-ic"><path d="M10 6h11M10 12h11M10 18h11M3 6l1.4 1.4L7 4.8M3 12l1.4 1.4L7 10.8M3 18l1.4 1.4L7 16.8"/></svg>',
  sort:'<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l7 7.5H5z M12 21l-7-7.5h14z" fill="#1c2733"/></svg>',
  up:'<svg viewBox="0 0 10 7" width="11" height="8"><path d="M1 6 L5 2 L9 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>'};
@@ -52,7 +53,7 @@ function save(){if(opts.store){try{localStorage.setItem(KEY+'.ui',JSON.stringify
  try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
 /* main app mode: Blocks and Chains are the main app's own lists (same objects), only the screen comes from here */
 function loadStore(){let ui={};try{ui=JSON.parse(localStorage.getItem(KEY+'.ui')||'{}')||{}}catch(e){}
- DB={v:1,blocks:opts.store.blocks,chains:opts.store.chains,slots:[],bpm:120,ts:'4/4',mode:'build',tab:['blocks','plan'].includes(opts.tab||ui.tab)?opts.tab||ui.tab:'chains',sortB:ui.sortB||'created',sortC:ui.sortC||'created',loaded:null}}
+ DB={v:1,blocks:opts.store.blocks,chains:opts.store.chains,slots:[],bpm:120,ts:'4/4',mode:'build',tab:(opts.tab||ui.tab)==='blocks'?'blocks':'chains',sortB:ui.sortB||'created',sortC:ui.sortC||'created',loaded:null}}
 const blk=id=>DB.blocks.find(x=>x.id===id);
 const chn=id=>DB.chains.find(x=>x.id===id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -115,6 +116,7 @@ const CSS=`
 .fx-sw button{flex:1 1 0;justify-content:center;padding:0 4px!important}.fx-sw button svg{width:18px;height:18px}
 .fx-sw button{border:0;border-radius:0;padding:0 9px;height:42px;font-size:12px;letter-spacing:.6px;display:flex;align-items:center;gap:6px;background:#fff;color:var(--main)}
 .fx-sw button.on{background:var(--main);color:#fff}
+.fx-planb,.fx-ret{display:flex;align-items:center;justify-content:center;gap:6px}.fx-planb{flex:1 1 0;min-width:0}.fx-ret{flex:0 0 150px}
 .fx-gear{width:44px;flex:none;font-size:20px!important;padding:0!important;letter-spacing:0!important}
 .fx-fc{flex:1 1 auto;margin-left:auto;display:flex;align-items:center;gap:6px;background:#fff;color:var(--main);border:1px solid var(--main);padding:0 8px 0 5px!important;font-size:13px!important;letter-spacing:0!important;font-weight:800!important;min-width:0;overflow:hidden}
 .fx-fc img{width:28px;height:28px;border-radius:6px;flex:none}
@@ -279,23 +281,24 @@ function sorted(list,how,tempo){const a=[...list];
  else a.sort((x,y)=>(x.created||0)-(y.created||0));return a}
 
 /* ---------------- render ---------------- */
-function render(){if(!root)return;closePop(true);
+function render(){if(!root)return;closePop(true);if(UI.plan){planPage();return}
  const run=DB.mode!=='build';
  root.innerHTML=`<div class="fx-top"><div class="fx-sw"><button data-mode="run" class="${run?'on':''}">${ICON.run}RUN</button><button data-mode="build" class="${run?'':'on'}">${ICON.build}BUILD</button></div>
   <button class="fx-act fx-gear" aria-label="Settings">⚙</button>
-  ${opts.voice?`<button class="fx-voice" id="fxVoice">${opts.voice}</button>`:`<button class="fx-fc" id="fxHome" title="Back to the opening screen"><img src="${opts.logo||''}" alt="">Field Commander</button>`}</div>`+(run?runHTML():buildHTML());
+  ${opts.onPlan?`<button class="fx-ch fx-planb" id="fxPlan">${ICON.plan}<span>PLAN</span></button>`:''}
+  ${opts.voice?`<button class="fx-voice" id="fxVoice">${opts.voice}</button>`:`<button class="fx-fc" id="fxHome" title="Back to the opening screen"><img src="${opts.logo||''}" alt=""><span>Field Commander</span></button>`}</div>`+(run?runHTML():buildHTML());
  $$('[data-mode]').forEach(b=>b.onclick=()=>{if(opts.store){if(b.dataset.mode==='run'&&opts.onRun)opts.onRun();else if(UI.chain){UI.chain=null;render()}return}UI.drawer=false;if(DB.mode===b.dataset.mode&&b.dataset.mode==='build'&&UI.chain){UI.chain=null}DB.mode=b.dataset.mode;save();render()});
  if($('#fxHome'))$('#fxHome').onclick=()=>{stop();opts.onHome&&opts.onHome()};
+ if($('#fxPlan'))$('#fxPlan').onclick=()=>opts.onPlan();
  if($('#fxVoice')&&opts.onVoice)opts.onVoice($('#fxVoice'));
  {const g=$('.fx-gear');if(g)g.onclick=()=>{opts.onGear&&opts.onGear()}}
  if(run)bindRun();else bindBuild();}
 
 /* ======== BUILD ======== */
 function buildHTML(){const tab=DB.tab||'blocks';
- const tabs=`<div class="fx-tabs">${[['blocks','BLOCKS'],['chains','CHAINS'],['plan','PLAN']].map(([k,l])=>`<button data-tab="${k}" class="fx-ch ${tab===k?'on':''}">${ICON[k]}${l}</button>`).join('')}</div>`;
+ const tabs=`<div class="fx-tabs">${[['blocks','BLOCKS'],['chains','CHAINS']].map(([k,l])=>`<button data-tab="${k}" class="fx-ch ${tab===k?'on':''}">${ICON[k]}${l}</button>`).join('')}</div>`;
  if(tab==='chains'&&UI.chain&&chn(UI.chain))return tabs+builderHTML();
  if(tab==='chains')return tabs+chainsHTML();
- if(tab==='plan')return tabs+planHTML();
  return tabs+blocksHTML()}
 function blockSections(list,tileFn){const st=list.filter(b=>b.a===b.b),tc=list.filter(b=>b.a!==b.b);let h='';
  if(st.length)h+=`<div class="fx-gl">STEADY</div>`+st.map(tileFn).join('');
@@ -312,7 +315,8 @@ function builderHTML(){const c=chn(UI.chain),f=info(c);let num=0,prevBpm=null;co
  return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl" id="fxCName" style="cursor:pointer">${ICON.chains}<span class="fx-ttl">${esc(c.name)}</span></div><span class="fx-sum">${f.n} block${f.n===1?'':'s'} · ${f.wait?'~':''}${fmt(f.t)}</span></div>
  <div class="fx-scroll" id="fxBScroll"><div class="fx-grid" id="fxBGrid">${cells}<div class="fx-t plus" id="fxAddEnd"><span>+</span><small>ADD</small></div></div></div></div>
  <button class="fx-go" id="fxBPlay">${ICON.run.replace('16','22').replace('16','22')}PLAY</button>`}
-/* PLAN: things to cover at rehearsal, written ahead of time. Its own saved list (localStorage "fc_plan"), apart from blocks and chains.
+/* PLAN: its own full page over whatever was on the screen, with RETURN to go back to it.
+   Things to cover at rehearsal, written ahead of time. Its own saved list (localStorage "fc_plan"), apart from blocks and chains.
    Item: {id,text,done}. Tap the box to check it off, tap the words for Edit / Duplicate / Delete. */
 const PLANK='fc_plan';let PLAN=[];
 function planLoad(){try{const a=JSON.parse(localStorage.getItem(PLANK)||'[]');PLAN=Array.isArray(a)?a.filter(x=>x&&x.id&&typeof x.text==='string'):[]}catch(e){PLAN=[]}}
@@ -321,6 +325,10 @@ const ckBox=on=>`<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stro
 function planHTML(){planLoad();
  return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${ICON.plan}<span class="fx-ttl">Plan</span></div><button class="fx-act fx-new" id="fxNewP">+ NEW ITEM</button></div>
  <div class="fx-scroll"><div class="fx-cards">${PLAN.length?PLAN.map(x=>`<div class="fx-cc fx-pl ${x.done?'dn':''}" data-p="${esc(x.id)}"><span class="ck" role="checkbox" tabindex="0" aria-checked="${!!x.done}" aria-label="${esc(x.text)}">${ckBox(x.done)}</span><p>${esc(x.text)}</p></div>`).join(''):'<div class="fx-empty">Things to cover at rehearsal. Tap + NEW ITEM.</div>'}</div></div></div>`}
+/* done(): called by RETURN. It answers true when it closed the whole layer; otherwise BUILD comes back as it was. */
+function plan(done){const sc=$('.fx-scroll');UI.plan={done,top:sc?sc.scrollTop:0};render()}
+function planPage(){root.innerHTML=`<div class="fx-top"><button class="fx-act fx-ret" id="fxRet">${ICON.ret}<span>RETURN</span></button></div>`+planHTML();bindPlan();
+ $('#fxRet').onclick=()=>{const p=UI.plan;UI.plan=null;if(p.done&&p.done()===true)return;render();const sc=$('.fx-scroll');if(sc)sc.scrollTop=p.top}}
 function planEdit(x){const card=openPop(`<div class="fx-nm">${ICON.plan}<input id="lN" style="font-size:17px" maxlength="200" placeholder="Thing to cover" autocomplete="off" value="${esc(x?x.text:'')}"></div><button class="big fx-act" id="lS">Save</button>`,{pos:'top'}),inp=card.querySelector('#lN');inp.focus();
  const ok=()=>{const t=inp.value.trim();if(!t){inp.focus();return}if(x)x.text=t;else PLAN.push({id:uid('p'),text:t,done:false});planSave()};
  card.querySelector('#lS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()}}
@@ -341,7 +349,6 @@ function bindBuild(){
  $$('[data-b]').forEach(el=>el.onclick=()=>blockPop(el.dataset.b));
  if($('#fxNewC'))$('#fxNewC').onclick=()=>opts.share?newChainPop():newChain();
  $$('[data-c]').forEach(el=>el.onclick=()=>chainPop(el.dataset.c));
- if($('#fxNewP'))bindPlan();
  if($('#fxBGrid'))bindBuilder();}
 
 /* --- popups (shared) --- */
@@ -641,8 +648,8 @@ function chainTick(){const x=P.ctx,h=x.currentTime+HORIZON;let g=0;
 /* ---------------- public ---------------- */
 let cssDone=false;
 function mount(el,o){opts=o||{};if(!cssDone){const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s);cssDone=true}
- if(opts.store)loadStore();else load();root=el;root.classList.add('fxm');UI.chain=null;if(!opts.store&&DB.loaded&&chn(DB.loaded))resetChain();else{DB.loaded=null;C=null}render()}
+ if(opts.store)loadStore();else load();root=el;root.classList.add('fxm');UI.chain=null;UI.plan=null;if(!opts.store&&DB.loaded&&chn(DB.loaded))resetChain();else{DB.loaded=null;C=null}render()}
 function resize(){if(root&&$('#fxDial')){dialSize();dial()}}
 addEventListener('resize',resize);
-window.FCMet={mount,incoming,stop:()=>{stop()},resize,_db:()=>DB,_reset:()=>{localStorage.removeItem(KEY)},_queued:()=>queued.map(q=>q.at)};
+window.FCMet={mount,incoming,plan,stop:()=>{stop()},resize,_db:()=>DB,_reset:()=>{localStorage.removeItem(KEY)},_queued:()=>queued.map(q=>q.at)};
 })();

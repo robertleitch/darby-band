@@ -188,7 +188,7 @@ body::after{${STRIPE('var(--k-main)','var(--k-second)')}}
 #fcMode>button.sel:last-child,.fx-sw>button.on:last-child,#mcSw>button.sel:last-child{${box('actr')}margin:-1px -1px -1px 0!important}
 #mcSw>button.sel:last-child{padding-right:2px!important}
 .fx-tabs button.on{${box('act')}color:#fff!important}
-#topBar #bGear,.fx-gear,.fbpmrow button,#nudgeBar button,#ulX,.fx-new{${box('act')}color:#fff!important}
+#topBar #bGear,.fx-gear,.fx-ret,.fbpmrow button,#nudgeBar button,#ulX,.fx-new{${box('act')}color:#fff!important}
 #topBar #bGear.moon{${box('sec')}color:#fff!important}
 #moHome,.fx-fc{font-size:min(16px,calc(13.3vw - 36.3px))!important;letter-spacing:.2px!important}
 .fx-tabs button{font-size:20px!important;letter-spacing:.5px!important}
@@ -805,11 +805,38 @@ select.field{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .drop{${box('panel')}}
 .drop.hot{${box('t-acc')}}
 `;
+/* ================= top row with PLAN: PLAN and VOICE COMMANDS (free: FIELD COMMANDER) share it equally on a phone =================
+   Comes last, over MET and FULL. RW is the width of the upright screen, also when the phone is held sideways. PLAN is on the Met and BUILD, not on the Drill's top row. */
+const RW='var(--rw,100vw)', PHM=['body.lay-phoneP','body.lay-phoneL'];
+const onPhone=(met,build)=>PHM.flatMap(b=>[...met.map(x=>`${b}.freem #topBar ${x}`),...build.map(x=>`${b} #moBuild ${x}`)]).join(',');
+const TOP=`
+.fx-ret,.fx-ret span{font-size:20px!important;letter-spacing:.5px!important}
+#planBtn,.fx-planb{height:44px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;margin:0!important;padding:0 2px 4px!important}
+#planBtn span,.fx-planb span{${HEAD}font-size:18px!important;letter-spacing:.3px!important}
+#planBtn svg,.fx-planb svg{width:18px!important;height:18px!important;flex:none!important;margin:0!important}
+#topBar .tbsp{display:none!important}#topBar{gap:8px!important}
+body:not(.freem) #planBtn{display:none!important}
+#moHome span,.fx-fc span{${HEAD}}
+${PC} #planBtn,${PC} #moBuild .fx-planb{flex:0 0 124px!important;width:124px!important}
+${onPhone(['#planBtn','#bMic','#moHome'],['.fx-planb','.fx-voice','.fx-fc'])}{flex:1 1 0!important;width:0!important;min-width:0!important;gap:4px!important;padding:0 2px 4px!important;justify-content:center!important;overflow:hidden!important}
+${onPhone(['#bMic span','#moHome span'],['.fx-voice span','.fx-fc span'])}{white-space:normal!important;width:min-content!important;flex:none!important;text-align:left!important;line-height:.98!important;letter-spacing:.1px!important;text-transform:uppercase!important}
+${onPhone(['#bMic span'],['.fx-voice span'])}{font-size:min(14.5px,calc(${RW}*.045 - 4.5px))!important}
+${onPhone(['#moHome span'],['.fx-fc span'])}{font-size:min(13.3px,calc(${RW}*.045 - 5.7px))!important}
+${onPhone(['#bMic svg'],['.fx-voice svg'])}{width:16px!important;height:16px!important;margin:0!important}
+${onPhone(['#moHome img'],['.fx-fc img'])}{width:22px!important;height:22px!important;margin:0!important;flex:none!important}
+/* narrower than 430: RUN and BUILD drop their icons to make room */
+${onPhone(['#fcMode'],['.fx-sw'])}{width:clamp(112px,calc((${RW} - 429px)*99),158px)!important;flex:none!important}
+${onPhone(['#fcMode>button'],['.fx-sw>button'])}{flex:1 1 0!important;width:auto!important;min-width:0!important;gap:clamp(0px,calc((${RW} - 429px)*99),6px)!important}
+${onPhone(['#fcMode>button svg'],['.fx-sw>button svg'])}{width:clamp(0px,calc((${RW} - 429px)*99),18px)!important;margin-left:0!important}
+/* the PLAN page over the sideways Drill: clear of the camera at either end */
+body.dLon #moBuild{padding:14px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))!important}
+`;
+
 window.FCLook={theme,
   icon:c=>ico(c,''),ask,yes,tell,
   setup(){ theme('#253d56','#406a96','#ecf3fb'); add('fcLookS',SETUP); },
-  met(){ add('fcLook',MET); },
-  full(){ add('fcLook',MET+FULL); },
+  met(){ add('fcLook',MET+TOP); },
+  full(){ add('fcLook',MET+FULL+TOP); },
   welcome(){ theme(WN,'#4f8fd6','#ecf1f8'); const gd='#2b5c39', W='#ffffff', we='#9fb6d0', set=(k,v)=>document.documentElement.style.setProperty('--k-'+k,v);
     set('bg',lines('#2f5178')); set('panel',shape(WP,WL,'',9)); set('act',shape(WN,'#4f8fd6','#1a3a60'));
     set('wmet',shape(W,W,we,9)); set('wsign',shape(W,W,we)); set('wopen',shape(WG,'#d6ecdc',gd)); set('wgreen',shape(WG,WG,gd)); set('wcard',shape(WP,WL,'#0b1826',9));
