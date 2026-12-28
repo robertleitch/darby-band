@@ -517,9 +517,6 @@ body.met.freem #hud,body.met.freem #infoRow{display:none!important}
 #fieldWrap #setGrid .sbk .bp.r{font-size:17px!important;color:#b4582a!important}
 #setGrid .sbk.cued{${box('cue-st')}}
 #setGrid .sbk.pickA{${box('on-st')}}
-#moSheet .gh{${HEAD}color:var(--k-main)!important;font-size:20px!important;letter-spacing:.8px!important}
-#moSheet .rns .cc{padding:10px 8px 13px!important}
-#moSheet .rns .cc b{font-size:21px!important}
 .fx-voice.on,#topBar #bMic.on{${box('stop')}color:#fff!important}
 #topBar #bMic,.fx-voice{white-space:nowrap!important;justify-content:center!important;padding-left:4px!important;padding-right:4px!important;gap:clamp(3px,calc(var(--rw,100vw)*.08 - 27px),8px)!important;overflow:hidden!important}
 #topBar #bMic span,#moBuild .fx-voice span{${HEAD}white-space:nowrap!important;font-size:min(18px,calc(var(--rw,100vw)*.09 - 21.6px))!important}
