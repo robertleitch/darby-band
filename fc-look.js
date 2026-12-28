@@ -161,6 +161,7 @@ function controls(){ if(window.fcCtlOn) return; window.fcCtlOn=true; add('fcCtl'
     if(hit){ e.preventDefault(); e.stopPropagation(); hit.nodeName==='SELECT'?pick(hit):color(hit); } },true);
   document.addEventListener('keydown',e=>{ const t=e.target; if(!/^(Enter| |ArrowDown|ArrowUp)$/.test(e.key)||!t.matches||!t.matches('select,input[type=color]')) return; e.preventDefault(); e.stopPropagation(); t.nodeName==='SELECT'?pick(t):color(t); },true); }
 
+const PC='body:not(.lay-phoneP):not(.lay-phoneL)';
 const MET=`
 /* page */
 body,#moBuild{background:var(--k-bg) 0 0/100% 100% no-repeat,linear-gradient(#f4f5f2,#e9eef3)!important}
@@ -365,6 +366,11 @@ ${['on','cue','rm'].map(s=>['st','acc','dec','stp','ci','loop','hold','fol','cha
 #rmStrip{${box('mark')}color:var(--k-main)!important}
 #rmStrip span{${HEAD}font-size:17px!important;letter-spacing:.8px!important}
 #rmStrip button{${box('chs')}color:var(--k-main)!important;font-size:15px!important;padding-bottom:0!important}
+/* a computer: the top buttons keep their size instead of filling the row. Phones and narrow windows (lay-phoneP, lay-phoneL) still fill it */
+${PC} #topBar #bMic,${PC} #moBuild .fx-voice{flex:0 0 190px!important;width:190px!important}
+${PC} #topBar #moHome,${PC} #moBuild .fx-fc{flex:0 0 196px!important;width:196px!important}
+${PC} #fcNav button,${PC} #moBuild .fx-tabs button{flex:0 1 200px!important;width:200px!important}
+${PC} #nudgeBar{width:420px!important;max-width:100%!important;margin-left:auto!important;margin-right:auto!important}   /* -10 to +10 on a chain: same size as on the metronome */
 `;
 
 /* ================= what only the full app has: Drill, SHOW panel, its own Settings, Score, Sync ================= */
