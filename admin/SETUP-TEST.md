@@ -27,3 +27,11 @@ What the page does with Drive (scope `drive.file`, so it only sees what the dire
 - **Review**: shows every file with its type and status (Usable / Needs a fix / Usable with AI).
 
 Nothing is analyzed yet.
+
+## Test settings: Standard and Sandbox (v79)
+Settings > TEST SETTINGS (closed menu, last thing in the free and the paid Settings).
+- TESTING: Free / Paid. SETUP: Standard / Sandbox. SANDBOX: START OVER (asks first).
+- Standard is the app as it is. The Sandbox is one blank band: it opens this setup, saves as you go, and SAVE opens the app as that band.
+- Everything the Sandbox saves has `sb:` in front of its name in the browser's storage (the `SBX` block at the top of `Rehearsal.html` and `admin/index.html`; keep the two the same). It reads Standard's Google keys but never writes any of Standard's data.
+- START OVER removes only the `sb:` data. It never touches Google Drive.
+- The Sandbox has no drill or music yet: reading a show out of Drive is not built.
