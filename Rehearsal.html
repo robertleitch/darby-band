@@ -1813,7 +1813,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=93" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=96" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2132,7 +2132,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=93"></script>
+<script src="/fc-look.js?v=96"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -4799,7 +4799,7 @@ const _freePages4=freePages; freePages=function(){ _freePages4(); try{ localStor
 // Field = rehearsal: Drill · Met · Chain, nothing else.  Program = set up ahead: Chains (build/blocks) · Plan · Settings (with the Mixer).
 var FC={mode:'field',metChain:false,drawer:false};
 try{ const m=localStorage.getItem('rm_fcmode'); if(m==='prog'||m==='field') FC.mode=m; }catch(e){}   // the app always opens as a plain metronome, no chain or run loaded (free v83, paid v84)
-const FCSCR={field:[['met','Met'],['drill','Drill']],prog:[['blocks','Blocks'],['chains','Chains'],['plan','Plan']]};
+const FCSCR={field:[['met','Met'],['drill','Drill']],prog:[['blocks','Blocks'],['chains','Chains']]};
 function fcScreen(){ if(FC.mode==='field') return !freeOn?'drill':'met'; return !freeOn?'':fPage==='chain'?'chains':''; }
 function fcGo(k){ const met=()=>{ if(view!=='met') setView('met'); if(!freeOn) setFree(true); };
   if(k==='settings'){ $('bGear').click(); return; }
@@ -5041,7 +5041,7 @@ const _drawerRuns31=drawerRuns; drawerRuns=function(){ _drawerRuns31(); const p=
     b.onclick=()=>{ metLoadRun(id); }; }); };
 const _metTitle31=metTitle; metTitle=function(){ _metTitle31(); const t=$('metTitle'); if(!t||t.hidden) return; const pct=Math.round(CHF*100);
   const k=(RUN.id||'')+'|'+pct; if(t.dataset.k31===k&&t.dataset.k===t.dataset.k31b) return;
-  if(RUN.id){ t.innerHTML=`${FEET} ${c2Esc(RUN.chain.name)} <small>· sets ${c2Esc(SETS[RUN.a].l)}–${c2Esc(SETS[RUN.z].l)}</small>`; }
+  if(RUN.id){ t.innerHTML=`${CHAINI} <span class="nm">${c2Esc(RUN.chain.name)}</span> <small>· sets ${c2Esc(SETS[RUN.a].l)}–${c2Esc(SETS[RUN.z].l)}</small>`; }
   t.dataset.k31=k; t.dataset.k31b=t.dataset.k; };
 // hand off between Met and Drill without stopping
 function chainNextBeat(){ if(!C2.on||!ac) return null; const now=ac.currentTime+0.04;
@@ -5193,7 +5193,7 @@ html body #fTs.lock>button:not(.tap):not(.sel):not(#zz#yy#xx#ww){opacity:.45!imp
 
 /* ================= v36: BUILD tabs Blocks | Chains, icons on the main buttons ================= */
 const PLANI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h11M10 12h11M10 18h11M3 6l1.4 1.4L7 4.8M3 12l1.4 1.4L7 10.8M3 18l1.4 1.4L7 16.8"/></svg>';
-const NAVI={met:METI,drill:FIELDI,blocks:BLKI,chains:CHAINI,plan:PLANI};
+const NAVI={met:METI,drill:FIELDI,blocks:BLKI,chains:CHAINI};
 function navIcons(){ document.querySelectorAll('#fcNav>button[data-k]').forEach(b=>{ if(b.dataset.ic) return; const ic=NAVI[b.dataset.k]; if(!ic) return; b.dataset.ic=1; b.innerHTML=ic+'<span>'+c2Esc(b.textContent.trim())+'</span>'; }); }
 const _fcScreen36=fcScreen; fcScreen=function(){ const sc=_fcScreen36(); return (FC.mode==='prog'&&sc==='chains'&&C2UI.sub==='blocks')?'blocks':sc; };
 const _fcGo36=fcGo; fcGo=function(k){
@@ -5485,7 +5485,7 @@ function lpUI(){ const b=$('lpB'); if(b) b.classList.toggle('on',!!prefs.mloop);
 const _mcUI48=mcUI; mcUI=function(){ _mcUI48(); const sw=$('mcSw'), bar=$('mcBar'); if(bar&&sw) bar.hidden=sw.hidden; lpUI(); mcBarFit(); };
 // the bar sits in the panel's top padding, so nothing under it moves
 function mcBarFit(){ const bar=$('mcBar'), fr=$('free'); if(!bar||!fr||bar.hidden) return; const c=getComputedStyle(fr), pt=parseFloat(c.paddingTop)||0, g=parseFloat(c.rowGap)||0;
-  bar.style.marginTop=(-pt)+'px'; bar.style.top=(-pt)+'px'; bar.style.marginBottom=(pt-40-g)+'px'; }
+  bar.style.marginTop=(-pt)+'px'; bar.style.top=(-pt)+'px'; bar.style.marginBottom=(pt-(bar.offsetHeight||40)-g)+'px'; }
 addEventListener('resize',()=>setTimeout(mcBarFit,50));
 setTimeout(()=>mcUI(),0);
 
@@ -5526,7 +5526,7 @@ const _iwD=Object.getOwnPropertyDescriptor(window,'innerWidth'), _ihD=Object.get
 const nIW=()=>(_iwD&&_iwD.get)?_iwD.get.call(window):document.documentElement.clientWidth;
 const nIH=()=>(_ihD&&_ihD.get)?_ihD.get.call(window):document.documentElement.clientHeight;
 const isPhoneDev=()=>Math.min(screen.width,screen.height)<600&&matchMedia('(pointer:coarse)').matches;
-const onDrill=()=>FC.mode==='field'&&view==='drill'&&!freeOn&&!document.body.classList.contains('mobuild');
+const onDrill=()=>FC.mode==='field'&&view==='drill'&&!freeOn;
 function rotAng(){ let a=(screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(+window.orientation||0); a=((a%360)+360)%360; return a===270?90:-90; }
 function v2l(X,Y){ return ROT.a===-90?[ROT.W-Y,X]:[Y,ROT.H-X]; }
 function l2v(x,y){ return ROT.a===-90?[y,ROT.W-x]:[ROT.H-y,x]; }
@@ -5983,6 +5983,41 @@ html body.mottl #fpTempo:not(#zz#yy#xx#ww){padding-top:70px!important}
 html body.mottl #mcLine:not(#zz){top:71px}`; document.head.appendChild(st);
   setTimeout(()=>{ ttlUI(); tcUI(); },0); })();
 
+/* ================= v95: phone upright: the chain's name top left, and nothing moves between no chain, dial and blocks ================= */
+(function(){ const fr=$('free'), bar=$('mcBar'), nb=$('nudgeBar'); if(!fr||!bar||!nb) return;
+  const nm=document.createElement('div'); nm.id='mcNm'; bar.insertBefore(nm,bar.firstChild);
+  const no=document.createElement('div'); no.id='mcNo'; no.textContent='No chain loaded'; no.hidden=true; fr.appendChild(no);
+  const up=()=>document.body.classList.contains('lay-phoneP'), dialOn=()=>FC.mode==='field'&&freeOn&&view==='met'&&fPage==='tempo';
+  // the name comes first: the small words beside it go when both don't fit
+  function fit(){ const n=nm.querySelector('.nm'), s=nm.querySelector('small'); if(!n||!s||!nm.offsetWidth) return; s.hidden=false; s.hidden=n.scrollWidth>n.clientWidth+1; }
+  function nmUI(){ const t=$('metTitle'); if(t&&!t.hidden&&nm.dataset.k!==t.innerHTML){ nm.dataset.k=t.innerHTML; nm.innerHTML=t.innerHTML; const w=nm.querySelector('small'); if(w) w.textContent=w.textContent.replace(/^·\s*/,''); } fit(); no.hidden=!(dialOn()&&bar.hidden); }
+  // −10 to +10 is one row, right above CHAINS. On the dial it presses the dial's own buttons.
+  const _nudgeUI93=nudgeUI; nudgeUI=function(){ _nudgeUI93(); if(up()&&dialOn()) nb.hidden=false; };
+  nb.querySelectorAll('button').forEach(b=>{ const was=b.onclick; b.onclick=e=>{ if(fPage==='chain') return was.call(b,e);
+    const d=document.querySelector('.fbpmrow>button'+(b.dataset.n?`[data-d="${b.dataset.n}"]`:'.tap')); if(d) d.click(); }; });
+  const all=()=>{ nudgeUI(); nmUI(); mcBarFit(); };
+  const _metTitle93=metTitle; metTitle=function(){ _metTitle93(); nmUI(); };
+  const _mcUI93=mcUI; mcUI=function(){ _mcUI93(); nudgeUI(); nmUI(); };
+  const _layMode93=layMode; layMode=function(){ _layMode93(); all(); };
+  try{ document.fonts.ready.then(fit); }catch(e){}
+  const P='html body.lay-phoneP', X=':not(#q1#q2#q3#q4#q5#q6#q7#q8#q9#r1#r2#r3#r4#r5#r6#r7#r8#r9)', st=document.createElement('style'); st.textContent=`
+#mcNm,#mcNo{display:none}
+${P} #mcBar:not([hidden])${X}{height:76px!important}
+${P} #mcBar::before{content:"";position:absolute;inset:0 2px;border-top:1.5px solid var(--k-line,#a0b5cb);background:var(--mo-t1,#ecf3fb);clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%,0 8px)}
+${P} #mcNm${X},${P} #mcNo:not([hidden])${X}{position:absolute!important;left:12px;right:12px;top:7px;height:32px;display:flex!important;align-items:center;gap:8px;pointer-events:none;white-space:nowrap;font:italic 800 26px/32px "FC Head",system-ui!important;letter-spacing:.2px;text-transform:uppercase;color:var(--mo-main,#253d56)!important}
+${P} #mcNo:not([hidden])${X}{color:#9fb0c3!important;z-index:7}
+${P} #mcNm .nm${X}{flex:0 1 auto!important;min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0 3px 0 0!important;margin:0!important;font:inherit!important;color:inherit!important}
+${P} #mcNm .chi${X}{width:32px!important;height:32px!important;flex:none!important;margin:0!important;position:static!important;fill:none;stroke:currentColor;stroke-width:2.4}
+${P} #mcNm small:not([hidden])${X}{flex:none;font:500 13px/1 "FC Text",system-ui!important;text-transform:none;letter-spacing:0;padding-top:5px;color:#5d6773!important}
+#mcNm small[hidden]{display:none!important}
+${P} #mcBar>#ulX${X},${P} #mcBar>#mcSw${X},${P} #mcBar>#lpB${X},${P} #mcBar>#mAB${X},${P} #mcBar>#ulTc${X}{top:44px!important}
+${P} #metTitle${X},${P} #moTtl${X},${P} .fbpmrow${X}{display:none!important}
+${P}.fc-field #free #fpTempo${X}{padding-top:74px!important}
+${P}.mcsw #free #fpChain${X}{padding-top:70px!important}
+${P} #mcBar>#mcSw${X}{left:min(max(50%,201px),calc(100% - 120px))!important}   /* room for A-B and the tempo change on a small phone */
+${P} #mcLine${X}{top:73px!important}`; document.head.appendChild(st);
+  setTimeout(all,0); })();
+
 /* ================= v88: the Drill picks what to play with the Met's CHAINS drawer =================
    The CHAINS bar takes the place of the old RUN panel (Part 1-5 strip, Whole show / This move / Part buttons, Go to m.).
    That panel is still in the page, only hidden. To bring it back, delete this block. */
@@ -6024,7 +6059,7 @@ html body.lay-phoneP.infohide:not(.met) #fieldWrap>#hud:not(#a#b#c){display:none
     g.classList.add('on'); g.classList.toggle('tap',tap); g.textContent=tap?'GO':'■  STOP'; };
   applyUI(); })();
 
-/* ================= vNEW: on a phone the Met is upright and the Drill is sideways; turning the phone is the switch =================
+/* ================= v96: on a phone the Met is upright and the Drill is sideways; turning the phone is the switch =================
    The Drill's look when sideways is the style below. One layout for every state: with no chain loaded the same boxes stay, faded and empty, so nothing moves when one loads. */
 // what the Drill shows: 'show' = the show or a part of it, 'own' = a chain of your own (no sets), 'none' = nothing loaded
 function dlState(){ if(drillChain()||(window.fcChainMine&&fcChainMine())) return 'own'; return FC.metChain||playing||metLive()?'show':'none'; }
@@ -6094,7 +6129,7 @@ html body.turnPhone #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k1
   const nm=mk('div','dLname'), vp=mk('div','dLvp');
   const pl=mk('button','dLplan','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M3 6l1.4 1.4L7 4.8M3 12l1.4 1.4L7 10.8M3 18l1.4 1.4L7 16.8"/></svg>PLAN'), ch=mk('button','dLch','CHAINS');
   vp.append($('dLv'),pl,ch,$('dLmu'),$('dLzo'),$('dLg')); $('dLf').append(nm,$('dLme'),vp);
-  pl.onclick=()=>window.fcPlanOpen?fcPlanOpen():fcOpenBuild('plan'); ch.onclick=()=>moSheetOpen();
+  pl.onclick=()=>fcPlanOpen(); ch.onclick=()=>moSheetOpen();
   // room for the buttons beside the field: it depends on the screen only, never on what is loaded
   const _lay=layoutField; layoutField=function(){ if(document.body.classList.contains('dLon')){ const f=$('dLf'), W=f.clientWidth, H=f.clientHeight, vb=$('field').viewBox.baseVal, fw=H*vb.width/vb.height, need=84;
     if(W&&H) f.style.setProperty('--vpL',Math.round(Math.max(0,W-need>=fw?2*need-(W-fw):need))+'px'); } _lay(); };
@@ -6113,12 +6148,11 @@ html body.turnPhone #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k1
   const _go=fcGo; fcGo=function(k){ if(k==='drill'&&turnPhone()&&FC.mode==='field'&&nIH()>nIW()){ say(); return; } return _go(k); };
   if(turnPhone()) document.body.classList.add('turnPhone');   // no MET | DRILL row on phones: turning does that
   // turning: due = just turned sideways, so the Drill comes up as soon as nothing is open over it
-  let up=nIH()>nIW(), due=!up, turned=0, ready=false, built=false; setTimeout(()=>{ ready=true; },150);
-  const covered=()=>!!(window.fcPlanIsOpen&&fcPlanIsOpen())||document.body.classList.contains('mobuild')||!!document.querySelector('dialog[open]')||(window.moSheetBusy&&moSheetBusy())||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
+  let up=nIH()>nIW(), due=!up, turned=0, ready=false; setTimeout(()=>{ ready=true; },150);
+  const covered=()=>document.body.classList.contains('mobuild')||!!document.querySelector('dialog[open]')||(window.moSheetBusy&&moSheetBusy())||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
   (function tick(){ requestAnimationFrame(tick);
     const b=document.body, st=dlState(); b.classList.toggle('dLnone',st==='none'); b.classList.toggle('dLown',st==='own');
     if(DL.on){ const t=st==='none'?'':fcChainName(); if(nm.dataset.t!==t){ nm.dataset.t=t; nm.innerHTML=t?CHAINI+'<span>'+c2Esc(t)+'</span>':''; } }
-    const bl=b.classList.contains('mobuild'); if(bl!==built){ built=bl; rotApply(); }
     if(!ready||!turnPhone()) return;
     const u=nIH()>nIW(); if(u!==up){ up=u; due=!u; turned=Date.now(); if(!u&&$('vHeard').textContent===TURN) $('vBan').hidden=true; }
     b.classList.toggle('camR',!u&&rotAng()===90);   // the camera end is on the right: the margin goes there
@@ -6149,7 +6183,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=93;
+const APP_V=96;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6282,7 +6316,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   hide($('bMic')); hide($('fcNav')); hide($('asAB'));
   // Field Commander button where Voice Commands was: back to the opening screen
   const mic=$('bMic'); home=document.createElement('button'); home.id='moHome'; home.title='Back to the opening screen';
-  home.innerHTML=`<img src="${MO_LOGO}" alt="">Field Commander`;
+  home.innerHTML=`<img src="${MO_LOGO}" alt=""><span>Field Commander</span>`;
   home.onclick=()=>{ try{ if(testing){ if(C2.on) c2Stop(); else testStop(); } sessionStorage.removeItem('fc_metonly'); }catch(e){} location.replace('/admin/?home=1'); };   // replace, not href: no page behind for the iPhone left-edge swipe
   if(mic&&mic.parentNode) mic.parentNode.insertBefore(home,mic.nextSibling);
   // Runs are not in the free version: the CHAINS drawer shows chains only
@@ -6500,7 +6534,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   // BUILD: the new Blocks / Chains screens
   let layer=null;
   // BUILD's top bar sits exactly where RUN's is (below the clock and battery in the home-screen app), so nothing jumps
-  function layFit(){ if(!layer) return; const r=$('topBar').getBoundingClientRect(), g=$('fGo2').getBoundingClientRect(), st=(k,v)=>layer.style.setProperty(k,Math.round(v)+'px','important');
+  function layFit(){ if(!layer) return; if(document.body.classList.contains('dLon')||!$('topBar').offsetHeight){ ['top','left','right','bottom'].forEach(k=>layer.style.removeProperty('padding-'+k)); return; } const r=$('topBar').getBoundingClientRect(), g=$('fGo2').getBoundingClientRect(), st=(k,v)=>layer.style.setProperty(k,Math.round(v)+'px','important');
     if(r.top>0&&r.top<140) st('padding-top',r.top); if(METONLY) return;
     if(r.left>0&&r.left<60){ st('padding-left',r.left); st('padding-right',r.left); } const b=innerHeight-g.bottom; if(b>0&&b<120) st('padding-bottom',b); }
   addEventListener('resize',()=>requestAnimationFrame(layFit));
@@ -6508,15 +6542,19 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     const mount=()=>{ FCMet.mount(layer,{logo:MO_LOGO,tab,share:METONLY,store:{blocks:LIB.blocks,chains:CHS.list,save(){ libSave(); c2Save(); },
         dropChain:chLeaves},
       reh:{d:REH,save:rehSave,purge:rehPurge,tidy:rehTidy,list:rehList,day:rehDay,label:rehLabel,showId:rehShowId,shows:()=>METONLY?[]:showChains(),look:id=>Object.assign({name:runName(id)},showLook(id))},
-      onRun:()=>{ closeSet(); closeBuild(); },onHome:()=>home&&home.onclick(),onGear:METONLY?openSet:()=>{ openSettings(); setTab('prog'); },
+      onRun:()=>{ closeSet(); closeBuild(); },onPlan:()=>fcPlanOpen(),onHome:()=>home&&home.onclick(),onGear:METONLY?openSet:()=>{ openSettings(); setTab('prog'); },
       // the full app: hold-to-talk where the free version has its Field Commander button
       ...(METONLY?{}:{voice:$('bMic').innerHTML,onVoice(b){ b.onpointerdown=e=>{ e.preventDefault(); micStart(); }; b.onpointerup=b.onpointercancel=b.onpointerleave=()=>micStop(); }}),
       onPlay(id){ const i=CHS.list.findIndex(c=>c.id===id); closeBuild(); if(i<0) return; if(playing) stop(); if(view!=='met'||!freeOn) fcGo('met'); metLoadChain(i); setTimeout(()=>{ try{ c2Start(0); }catch(e){ console.warn(e); } },0); }}); if(then) then(); };
     if(window.FCMet) mount(); else { const s=document.createElement('script'); s.src='/fc-met.js?v='+APP_V; s.onload=mount; document.head.appendChild(s); } }
-  window.fcOpenBuild=openBuild;
-  function closeBuild(){ if(!layer) return; layer.remove(); layer=null; document.body.classList.remove('mobuild'); try{ c2Render(); c2RenderTray(); }catch(e){} try{ metDrawer(); fGoUI(); }catch(e){} }
+  // PLAN: a full page over whatever is on the screen (Met, Drill or BUILD). Nothing under it changes or stops, so RETURN only takes the page away.
+  let planUp=false;
+  window.fcPlanOpen=()=>{ if(planUp) return; closeSet(); const own=!layer; planUp=true; openBuild(undefined,()=>FCMet.plan(()=>{ planUp=false; if(own) closeBuild(); return own; })); };
+  window.fcPlanIsOpen=()=>planUp;
+  { const b=document.createElement('button'); b.id='planBtn'; b.innerHTML=PLANI+'<span>PLAN</span>'; b.onclick=()=>fcPlanOpen(); $('bMic').before(b); }
+  function closeBuild(){ if(!layer) return; planUp=false; layer.remove(); layer=null; document.body.classList.remove('mobuild'); try{ c2Render(); c2RenderTray(); }catch(e){} try{ metDrawer(); fGoUI(); }catch(e){} }
   const _fcMode=fcMode; fcMode=function(m){ closeSet(); if(m==='prog'){ if(FC.mode!=='prog') openBuild(); return; } closeBuild(); return _fcMode(m); };
-  if(!METONLY){ const _fcGo=fcGo; fcGo=function(k){ if(FC.mode==='prog'&&(k==='blocks'||k==='chains'||k==='plan')){ _fcMode('field'); openBuild(k); return; } return _fcGo(k); };
+  if(!METONLY){ const _fcGo=fcGo; fcGo=function(k){ if(FC.mode==='prog'&&(k==='blocks'||k==='chains')){ _fcMode('field'); openBuild(k); return; } return _fcGo(k); };
     // a voice command answers on RUN, so BUILD steps out of the way
     const _rv=runVoice; runVoice=function(raw){ const r=_rv(raw); if(r) closeBuild(); return r; }; window.runVoice=runVoice; }
   document.querySelectorAll('#fcMode [data-m]').forEach(b=>b.onclick=()=>fcMode(b.dataset.m));
@@ -6643,8 +6681,8 @@ function runCmd(c){ if(!c||!c.k) return; const v=c.v;
   // main phone on the Drill: a playing Drill can only be stopped; otherwise go to the Met first
   if(!METONLY){ if(FC.mode!=='field') fcMode('field'); if(view!=='met'||!freeOn){ if(playing||metLive()){ if(c.k==='go'){ if(playing) stop(); else c2Stop(); try{ fGoUI(); }catch(e){} } pubState(); return; } fcGo('met'); } }
   if(c.k==='go') press(q('#fGo2'));
-  else if(c.k==='n') press(q(`#nudgeBar [data-n="${v}"]`));
-  else if(c.k==='ntap') press(q('#nudgeBar .tap'));
+  else if(c.k==='n') nudge(+v);
+  else if(c.k==='ntap') nudgeTap();
   else if(c.k==='d') press(q(`.fbpmrow>button[data-d="${v}"]`));
   else if(c.k==='tap') press(q('#fTs .tap'));
   else if(c.k==='ts'){ const [a,b]=String(v).split('/').map(Number); if(a&&b) setFreeTs(a,b); }
@@ -6677,7 +6715,8 @@ const isRemote=()=>RM.role==='remote'&&!!RM.code;
 document.addEventListener('click',e=>{ if(!isRemote()) return; const t=e.target.closest('button'); if(!t||t.closest('#rmPop,#rmStrip,#moSet,#fcPop')) return;
   let k=null,v,local=false;
   if(t.id==='fGo2') k='go';
-  else if(t.closest('#nudgeBar')){ if(t.dataset.n){ k='n'; v=t.dataset.n; } else if(t.classList.contains('tap')) k='ntap'; }
+  else if(t.closest('#nudgeBar')){ if(fPage!=='chain') return;   // on the dial these press the dial's own buttons, which send themselves
+    if(t.dataset.n){ k='n'; v=t.dataset.n; } else if(t.classList.contains('tap')) k='ntap'; }
   else if(t.closest('.fbpmrow')&&t.dataset.d){ k='d'; v=t.dataset.d; }
   else if(t.closest('#fTs')){ if(t.classList.contains('tap')) k='tap'; else if(/^\d+\/\d+$/.test(t.textContent.trim())){ k='ts'; v=t.textContent.trim(); local=true; } }
   else if(t.id==='moUnl'||t.id==='metUnl'||t.id==='ulX'){ k='unload'; local=true; }
