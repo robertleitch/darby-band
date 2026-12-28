@@ -1920,7 +1920,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
           <label for="tsIn">Test show (shorthand)</label>
           <div class="tsrow"><input id="tsIn" spellcheck="false" autocomplete="off" placeholder="120b:4@4/4 - 4@6/8 - 4@4/4 - 180b:4@4/4">
             <button id="tsLoad" class="primary">Load test show</button><button id="tsReal">Back to real show</button></div>
-          <small id="tsMsg"><b>120b:</b> tempo (♩) · <b>4@6/8</b> 4 bars of 6/8 · <b> - </b> next section. Each section becomes a set you can Run and Loop.</small>
+          <small id="tsMsg"><b>120b:</b> tempo (♩) · <b>4@6/8</b> 4 bars of 6/8 · <b> - </b> next section. Each section becomes a set you can play and loop.</small>
         </div>
       </div>
       <button class="mobtn" id="moBtn" aria-pressed="false"><span class="sw"></span>♩ Metronome only</button>
@@ -1965,7 +1965,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
       </div>
       <div class="sbwrap" id="sbWrap"><div class="htabrow"><button class="htab" id="sbTab"><span class="chev" id="sbTabC">⌄</span><span id="sbTabT">HIDE SUBSETS</span><i></i></button></div><span id="sbMini" hidden></span><span id="sbSum" hidden></span><div id="subBars" aria-label="Who is holding and moving in this set"></div><div class="sbarrows" id="sbArrows" hidden><button id="sbUp" aria-label="Scroll bars up">▲</button><small id="sbMore"></small><button id="sbDn" aria-label="Scroll bars down">▼</button></div></div>
       <div class="upcard" id="upCard"><b id="ucHead"></b><span id="ucInstr"></span><span class="ucnote" id="ucNote"></span></div>
-      <div class="htabrow"><button class="htab" id="tlGrab"><span class="chev" id="tlGrabC">⌃</span><span id="tlGrabT">RUN</span><i></i></button></div><div class="tlwrap"><div id="timeline" title="Tap to jump to a set"></div><button class="tltab" id="runTab" aria-expanded="false">Run ▾</button></div>
+      <div class="htabrow"><button class="htab" id="tlGrab"><span class="chev" id="tlGrabC">⌃</span><span id="tlGrabT">RUN</span><i></i></button></div><div class="tlwrap"><div id="timeline" title="Tap to jump to a set"></div><button class="tltab" id="runTab" aria-expanded="false">Chains ▾</button></div>
       <div class="transport opts runsplit">
         <div class="runleft"><button class="sarrow" id="rL" aria-label="Scroll left">‹</button><div class="runscroll" id="runScroll"><div class="runchips" id="runChips"></div></div><button class="sarrow" id="rR" aria-label="Scroll right">›</button></div>
         <div class="runright"><span class="goto" title="Start from any measure">
@@ -1973,7 +1973,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
           <datalist id="gList"></datalist><select id="gMv" aria-label="Music"></select><button id="gGo">Go</button>
         </span></div>
       </div>
-      <div class="runs2" id="runs2" hidden><span class="r2lbl">A·B runs</span><div class="r2chips" id="runChips2"></div><button class="r2clear" id="runsClear">Clear all</button></div>
+      <div class="runs2" id="runs2" hidden><span class="r2lbl">A·B chains</span><div class="r2chips" id="runChips2"></div><button class="r2clear" id="runsClear">Clear all</button></div>
     </div>
   </section>
   <aside>
@@ -1989,8 +1989,8 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
       <p class="notes" id="notes"></p>
     </div>
     <div class="card">
-      <div class="abhead"><h2>Sets</h2><button class="addbtn" id="addSet" title="Add measures after the selected set">+ Set</button><button class="abbtn" id="abA" title="Mark the selected set as the start of a run">A</button><button class="abbtn" id="abB" title="Mark the selected set as the end of the run">B</button></div>
-      <button class="abclear" id="abClear" hidden>Clear all runs</button><div class="abhint" id="abHint">Tap a set, then <b>A</b>. Tap the last set, then <b>B</b>. That makes a run.</div>
+      <div class="abhead"><h2>Sets</h2><button class="addbtn" id="addSet" title="Add measures after the selected set">+ Set</button><button class="abbtn" id="abA" title="Mark the selected set as the start of a chain">A</button><button class="abbtn" id="abB" title="Mark the selected set as the end of the chain">B</button></div>
+      <button class="abclear" id="abClear" hidden>Clear all A·B chains</button><div class="abhint" id="abHint">Tap a set, then <b>A</b>. Tap the last set, then <b>B</b>. That makes a chain.</div>
       <div id="setList"></div>
     </div>
     <div class="card">
@@ -2103,7 +2103,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
       <label class="chk"><input type="checkbox" id="cProps" checked> Props (desks, panels)</label></div>
   </div>
   <div class="srow col">
-    <div class="sl">Rehearsal sections<small>Name a run of sets (A, B, Opener…) and it appears as a Run button.</small></div>
+    <div class="sl">Rehearsal sections<small>Name a group of sets (A, B, Opener…) and it appears in Chains.</small></div>
     <div id="secList"></div>
     <div><button id="secAdd">+ Add section</button></div>
   </div>
@@ -2650,9 +2650,11 @@ function rangeOf(id){
   if(id.startsWith('s:')){ const s=sections[+id.slice(2)]; if(s) return [Math.min(s.a,s.b),Math.max(s.a,s.b)]; }
   return [0,NS-1];
 }
+// an A-B chain's name; one that only has a number reads Chain 1, Chain 2 …
+function secName(s){ const n=(s&&s.name)||''; return /^\d+$/.test(n)?'Chain '+n:(n||'Chain'); }
 function runChips(){
   const box=$('runChips'); box.innerHTML=''; $('runChips2').innerHTML='';
-  const items=[['show','Whole show'],['move','This move'],...PARTS.map(p=>['p:'+p,p]),...(String(prefs.run).startsWith('v:')?[[prefs.run,'🎤 '+vrLabel(prefs.run)]]:[]),...sections.map((s,i)=>['s:'+i,/^\d+$/.test(s.name||'')?'Run '+s.name:(s.name||'Run'),`${SETS[Math.min(s.a,s.b)].l}–${SETS[Math.max(s.a,s.b)].l}`])];
+  const items=[['show','Full show'],['move','This move'],...PARTS.map(p=>['p:'+p,p]),...(String(prefs.run).startsWith('v:')?[[prefs.run,'🎤 '+vrLabel(prefs.run)]]:[]),...sections.map((s,i)=>['s:'+i,secName(s),`${SETS[Math.min(s.a,s.b)].l}–${SETS[Math.max(s.a,s.b)].l}`])];
   if(!items.some(x=>x[0]===prefs.run)) prefs.run='show';
   for(const [id,lab,sub] of items){ const b=document.createElement('button'); b.textContent=lab; if(id.startsWith('s:')){ const k=+id.slice(2), dot=document.createElement('i'); dot.className='rc'; dot.style.background=runColor(k); b.prepend(dot); longPress(b,()=>editRun(k)); } if(sub){const s=document.createElement('small');s.textContent=sub;b.appendChild(s);}
     b.classList.toggle('sel',id===prefs.run);
@@ -3434,7 +3436,7 @@ function runColor(k){ const s=sections[k]; return (s&&s.c)||RUNC[k%RUNC.length];
 let abA=null;
 function abUI(){ $('abA').classList.toggle('set',abA!==null); $('abB').classList.toggle('wait',abA!==null);
   document.querySelectorAll('#setList .row').forEach(r=>r.classList.toggle('pickA',abA!==null&&+r.dataset.i===abA));
-  $('abHint').innerHTML=abA===null?'Tap a set, then <b>A</b>. Tap the last set, then <b>B</b>. That makes a run.':`A = <b>${SETS[abA].l}</b> · now tap the last set, then <b>B</b>`; }
+  $('abHint').innerHTML=abA===null?'Tap a set, then <b>A</b>. Tap the last set, then <b>B</b>. That makes a chain.':`A = <b>${SETS[abA].l}</b> · now tap the last set, then <b>B</b>`; }
 $('runsClear').onclick=clearRuns; $('abClear').onclick=clearRuns;
 $('abA').onclick=()=>{ abA=abA===cur?null:cur; abUI(); };
 $('abB').onclick=()=>{ if(abA===null){ $('abHint').innerHTML='Tap a set and press <b>A</b> first.'; return; }
@@ -3443,10 +3445,10 @@ $('abB').onclick=()=>{ if(abA===null){ $('abHint').innerHTML='Tap a set and pres
   sections.push({name:String(n),a,b,c:RUNC[sections.length%RUNC.length]}); abA=null; prefs.run='s:'+(sections.length-1);
   runChips(); drawLoopZone(); save(); abUI(); };
 function editRun(k){ const s=sections[k]; if(!s) return;
-  const v=prompt(`Run ${s.name}: sets ${SETS[s.a].l}–${SETS[s.b].l}\nType a new name, or clear it and press OK to delete this run.`,s.name);
+  const v=prompt(`${secName(s)}: sets ${SETS[s.a].l}–${SETS[s.b].l}\nType a new name, or clear it and press OK to delete this chain.`,s.name);
   if(v===null) return; if(!v.trim()){ if(prefs.run==='s:'+k) prefs.run='show'; sections.splice(k,1); } else s.name=v.trim();
   runChips(); drawLoopZone(); save(); }
-function clearRuns(){ if(!sections.length||!confirm(`Clear all ${sections.length} A·B run${sections.length>1?'s':''}?`)) return; sections=[]; if(prefs.run.startsWith('s:')) prefs.run='show'; runChips(); drawLoopZone(); save(); }
+function clearRuns(){ if(!sections.length||!confirm(`Clear all ${sections.length} A·B chain${sections.length>1?'s':''}?`)) return; sections=[]; if(prefs.run.startsWith('s:')) prefs.run='show'; runChips(); drawLoopZone(); save(); }
 function drawLanes(){ $('abClear').hidden=!sections.length; const rows=[...document.querySelectorAll('#setList .row')]; if(!rows.length) return;
   document.querySelectorAll('#setList .lane').forEach(e=>e.remove());
   const lanes=[]; const order=sections.map((s,k)=>({k,a:Math.min(s.a,s.b),b:Math.max(s.a,s.b)})).sort((x,y)=>x.a-y.a||y.b-x.b);
@@ -3455,7 +3457,7 @@ function drawLanes(){ $('abClear').hidden=!sections.length; const rows=[...docum
   const byI={}; rows.forEach(r=>byI[+r.dataset.i]=r);
   order.forEach(r=>{ for(let i=r.a;i<=r.b;i++){ const row=byI[i]; if(!row) continue; const e=document.createElement('span');
     e.className='lane'+(i===r.a?' s':'')+(i===r.b?' e':''); e.style.left=(6+r.L*9)+'px'; e.style.background=runColor(r.k); if(i===r.a) e.dataset.n=sections[r.k].name;
-    e.title=`Run ${sections[r.k].name}: ${SETS[r.a].l}–${SETS[r.b].l} (long-press to rename or delete)`;
+    e.title=`${secName(sections[r.k])}: ${SETS[r.a].l}–${SETS[r.b].l} (long-press to rename or delete)`;
     e.onclick=ev=>{ ev.stopPropagation(); prefs.run='s:'+r.k; if(playing) stop(); goSet(r.a); runChips(); drawLoopZone(); save(); };
     longPress(e,()=>editRun(r.k)); row.appendChild(e); } });
   abUI(); }
@@ -3591,8 +3593,8 @@ function runVoice(raw){
   if(has(/\b(previous|last|back a) set\b|\bset back\b/)){ goSet(cur-1); return `Set ${SETS[cur].l}`; }
   { const m=s.match(/\bset (\d+) ?([a-z])?\b/); if(m){ const lab=m[1]+(m[2]&&m[2].length===1&&m[2]!=='a'||m[2]==='a'&&!/\bset \d+ a (tempo|bpm)/.test(s)?(m[2]||'').toUpperCase():''); let k=SETS.findIndex(x=>x.l===lab); if(k<0) k=SETS.findIndex(x=>x.l===m[1]); if(k>=0){ if(freeOn) setFree(false); goSet(k); if(has(/\b(play|start|run)\b/)||/\bgo\b(?! to)/.test(s)) vStart(); return `Set ${SETS[k].l}`; } } }
   { const m=s.match(/\bmeasure (\d+)\b/); if(m){ $('gM').value=m[1]; $('gGo').click(); return `Measure ${m[1]}`; } }
-  { const m=s.match(/\brun (\d+)\b/); if(m){ const k=sections.findIndex(x=>x.name===m[1]); if(k>=0){ prefs.run='s:'+k; goSet(rangeOf(prefs.run)[0]); runChips(); drawLoopZone(); save(); return `Run ${m[1]}`; } } }
-  if(has(/\bwhole show\b/)){ prefs.run='show'; runChips(); drawLoopZone(); save(); return 'Whole show'; }
+  { const m=s.match(/\brun (\d+)\b/); if(m){ const k=sections.findIndex(x=>x.name===m[1]); if(k>=0){ prefs.run='s:'+k; goSet(rangeOf(prefs.run)[0]); runChips(); drawLoopZone(); save(); return `Chain ${m[1]}`; } } }
+  if(has(/\bwhole show\b/)){ prefs.run='show'; runChips(); drawLoopZone(); save(); return 'Full show'; }
   if(has(/\b(start|play|begin|hit it)\b/)||/\bgo\b(?! to)/.test(s)) return vStart();
   { const m=s.trim().match(/^(\d{2,3})$/); if(m&&+m[1]>=30&&+m[1]<=300) return vTempo(+m[1],false); }
   return null; }
@@ -3808,12 +3810,12 @@ svg.addEventListener('click',e=>{ if(zmoved) return; if(dc.k>=0&&!e.target.close
 /* ---- voice commands for runs: "run part 3", "run parts 3 and 4", "run sets 9 to 13", "run set 10", "run from set 9", "again" ---- */
 const _rangeOf0=rangeOf;
 rangeOf=function(id){ if(String(id).startsWith('v:')){ const [a,b]=id.slice(2).split(':').map(Number); if(a>=0&&b<NS&&a<b) return [a,b]; } return _rangeOf0(id); };
-function vrLabel(id){ const [a,b]=id.slice(2).split(':').map(Number); if(!SETS[a]||!SETS[b]) return 'Run';
+function vrLabel(id){ const [a,b]=id.slice(2).split(':').map(Number); if(!SETS[a]||!SETS[b]) return 'Chain';
   const ps=PARTS.map(p=>[p,_rangeOf0('p:'+p)]), pa=ps.find(x=>x[1][0]===a), pb=ps.find(x=>x[1][1]===b);
   if(pa&&pb) return `Parts ${pa[0].replace(/^Part\s*/,'')}–${pb[0].replace(/^Part\s*/,'')}`;
   return `Sets ${SETS[a].l}–${SETS[b].l}`; }
 function setIdx(lab){ lab=String(lab).toUpperCase(); let k=SETS.findIndex(x=>x.l===lab&&!x.added); if(k<0) k=SETS.findIndex(x=>x.l===lab); return k; }
-function runName(id){ id=id||prefs.run; return id==='show'?'Whole show':id==='move'?'This move':id.startsWith('p:')?id.slice(2):id.startsWith('v:')?vrLabel(id):id.startsWith('s:')?((sections[+id.slice(2)]||{}).name?'Run '+sections[+id.slice(2)].name:'Run'):id; }
+function runName(id){ id=id||prefs.run; return id==='show'?'Full show':id==='move'?'This move':id.startsWith('p:')?id.slice(2):id.startsWith('v:')?vrLabel(id):id.startsWith('s:')?secName(sections[+id.slice(2)]):id; }
 function setRun(id){ if(testing){ testStop(); playLabel(); } if(freeOn) setFree(false); if(view==='mset') setView('drill');
   prefs.run=id; goSet(id==='show'?0:id==='move'?Math.max(1,cur):rangeOf(id)[0]); runChips(); drawLoopZone(); save(); }
 function vRun(raw){
@@ -3830,11 +3832,11 @@ function vRun(raw){
   const cue=/\bcue\b/.test(s);
   const go=!cue&&(/\b(run|play|start|begin)\b|\bgo\b(?! to)/.test(s));
   const L='(\\d{1,2}(?:[a-h](?![a-z]))?)', SEP='(?: to| through| thru| till| until| and| -)? ';
-  const fin=(id,txt)=>{ if(playing) stop(); setRun(id); if(go) vStart(); return go?'▶ Run · '+(txt||runName(id)):(cue?'Cued · '+(txt||runName(id))+' · say “run”':(txt||runName(id))); };
-  if(cue&&/^\s*(cue|cue it|cue it up|cue up|cue that|cue again)\s*$/.test(s)){ const id=prefs.run; if(playing) stop(); goSet(id==='show'?0:id==='move'?cur:rangeOf(id)[0]); return `Cued · ${runName(id)} · say “run”`; }
-  if(go&&/^\s*(run|run it|go|play|start|begin)\s*$/.test(s)){ if(!playing) vStart(); return `▶ Run · ${runName()}`; }
+  const fin=(id,txt)=>{ if(playing) stop(); setRun(id); if(go) vStart(); return go?'▶ Play · '+(txt||runName(id)):(cue?'Cued · '+(txt||runName(id))+' · say “play”':(txt||runName(id))); };
+  if(cue&&/^\s*(cue|cue it|cue it up|cue up|cue that|cue again)\s*$/.test(s)){ const id=prefs.run; if(playing) stop(); goSet(id==='show'?0:id==='move'?cur:rangeOf(id)[0]); return `Cued · ${runName(id)} · say “play”`; }
+  if(go&&/^\s*(run|run it|go|play|start|begin)\s*$/.test(s)){ if(!playing) vStart(); return `▶ Play · ${runName()}`; }
   if(/\b(again|one more time|from the top|run it back|take it again|same thing)\b/.test(s)){ const id=prefs.run; if(playing) stop(); goSet(id==='show'?0:id==='move'?cur:rangeOf(id)[0]); vStart(); return `▶ Again · ${runName(id)}`; }
-  if(/\b(whole|entire|full) show\b|\brun (the )?show\b/.test(s)) return fin('show','Whole show');
+  if(/\b(whole|entire|full) show\b|\brun (the )?show\b/.test(s)) return fin('show','Full show');
   let m;
   if((m=s.match(/\bparts? (\d)\b(?:(?: to| through| thru| and| -)? (\d)\b)?/))){ const x=+m[1], y=m[2]?+m[2]:x;
     const px=PARTS.find(p=>p.replace(/^Part\s*/,'')===String(Math.min(x,y))), py=PARTS.find(p=>p.replace(/^Part\s*/,'')===String(Math.max(x,y)));
@@ -4039,7 +4041,7 @@ async function voxLoad(){ if(VB) return VB; VB={}; const jobs=Object.entries(FCV
 let VGAIN=null; function voxGain(){ if(!VGAIN||VGAIN.context!==ac){ VGAIN=ac.createGain(); VGAIN.gain.value=0.55; VGAIN.connect(dirOut()); } return VGAIN; }
 function numWords(n){ n=+n; if(n<20) return [String(n)]; if(n<100) return n%10?[String(n-n%10),String(n%10)]:[String(n)];
   const h=Math.floor(n/100), r=n%100; if(r===0) return [String(h),'hundred']; if(r<10) return [String(h),'oh',String(r)]; return [String(h),...numWords(r)]; }
-function speakWords(txt){ let t=String(txt).toLowerCase().replace(/[▶✓“”"]/g,' ').replace(/say\s+run/g,' ').replace(/–/g,' to ').replace(/(\d+)\/(\d+)/g,'$1 $2').replace(/%/g,' percent ').replace(/8ths/g,'eighths').replace(/16ths/g,'sixteenths');
+function speakWords(txt){ let t=String(txt).toLowerCase().replace(/[▶✓“”"]/g,' ').replace(/say\s+(run|play)/g,' ').replace(/full show/g,'whole show').replace(/–/g,' to ').replace(/(\d+)\/(\d+)/g,'$1 $2').replace(/%/g,' percent ').replace(/8ths/g,'eighths').replace(/16ths/g,'sixteenths');
   const out=[]; (t.match(/\d+[a-h]?(?![a-z])|[a-z]+/g)||[]).forEach(w=>{ const m=w.match(/^(\d+)([a-h]?)$/); if(m){ out.push(...numWords(m[1])); if(m[2]) out.push(m[2]); } else if(FCVOX[w]) out.push(w); }); return out; }
 async function say(txt){ if(!AO.confirm) return; ac=ac||new (window.AudioContext||window.webkitAudioContext)(); try{ ac.resume(); }catch(e){}
   await voxLoad(); const words=speakWords(txt); let t=Math.max(ac.currentTime+0.05,voxBusy);
@@ -4647,8 +4649,10 @@ const _fGoUI2=fGoUI; fGoUI=function(){ _fGoUI2(); const g2=$('fGo2'), st=$('fSto
 /* ---- voice: "start chain warm-up", "next", "next block", "back a block", "repeat block" ---- */
 const _runVoice3=runVoice; runVoice=function(raw){ const s=' '+String(raw).toLowerCase().replace(/[.,!?]/g,' ').replace(/\s+/g,' ')+' ';
   let m=s.match(/\b(?:start|run|play|go) (?:the )?chain(?: (.+?))? $/);
-  if(m){ let k=CHS.sel; if(m[1]){ const q=m[1].trim(); const f=CHS.list.findIndex(c=>c.name.toLowerCase().replace(/[^a-z0-9 ]/g,'').includes(q.replace(/[^a-z0-9 ]/g,''))); if(f<0) return `No chain ${q}`; k=f; }
-    if(!freeOn||view!=='met'){ setView('met'); setFree(true); } fPage='chain'; if(C2UI.sub==='quick'||C2UI.sub==='blocks') C2UI.sub='run'; CHS.sel=k; C2UI.unl=false; c2Save(); freePages(); c2Start(0); return `Chain ${CHS.list[k].name}`; }
+  if(m){ let k=CHS.sel; if(m[1]){ const q=m[1].trim(); const f=CHS.list.findIndex(c=>c.name.toLowerCase().replace(/[^a-z0-9 ]/g,'').includes(q.replace(/[^a-z0-9 ]/g,''))); if(f<0){ const id=METONLY?null:['show',...PARTS.map(p=>'p:'+p),...sections.map((x,i)=>'s:'+i)].find(id=>[q,'chain '+q].includes(runName(id).toLowerCase())); if(!id) return `No chain ${q}`;
+        if(!freeOn||view!=='met'){ setView('met'); setFree(true); } metLoadRun(id); c2Start(0); return runName(id).replace(/^(?!chain\b)/i,'Chain '); } k=f; RUN.id=null; }
+    else if(RUN.id&&FC.metChain) k=-1;
+    if(!freeOn||view!=='met'){ setView('met'); setFree(true); } fPage='chain'; if(C2UI.sub==='quick'||C2UI.sub==='blocks') C2UI.sub='run'; if(k>=0) CHS.sel=k; C2UI.unl=false; c2Save(); freePages(); c2Start(0); return c2Cur().name.replace(/^(?!chain\b)/i,'Chain '); }
   if(C2.on){ const w=C2.segs[C2.cur]; if(w&&w.k==='wait'&&/\b(go|continue|count (?:me |us |it )?(?:in|off)|ready|start)\b/.test(s)&&!/\bchain\b/.test(s)){ c2Next(); return 'Go'; }
     if(/\b(next|next block|go on|move on)\b/.test(s)&&!/\bnext set\b/.test(s)){ c2Next(); return 'Next'; }
     if(/\b(back a block|previous block|last block|block back)\b/.test(s)){ c2Jump(C2.cur-1); return 'Back a block'; }
@@ -5469,7 +5473,7 @@ function segRow(id,label,sub,opts,get,set,after){ const row=document.createEleme
   ui(); row._ui=ui; return row; }
 (function(){ const ci=document.querySelector('dialog#settings .srow.cigrid'); if(!ci) return;
   const r1=segRow('lpciRow','Loop count-in','When LOOP is on: Yes counts in again before each repeat. No jumps straight back to the start.',[[false,'No'],[true,'Yes']],()=>!!prefs.loopCi,v=>prefs.loopCi=v,ci);
-  const r2=segRow('fdbRow','Final downbeat','One extra “1” when a chain or run ends.',[[true,'On'],[false,'Off']],()=>!!prefs.fdb,v=>prefs.fdb=v,r1);
+  const r2=segRow('fdbRow','Final downbeat','One extra “1” when a chain ends.',[[true,'On'],[false,'Off']],()=>!!prefs.fdb,v=>prefs.fdb=v,r1);
   segRow('cheatRow','Cheater','The downbeat of the last measure of every block plays 1-e (the 1 plus the next 16th), so you know it’s the last measure. Every beat stays on time.',[[true,'On'],[false,'Off']],()=>!!prefs.cheat,v=>prefs.cheat=v,r2);
   const dd=[...document.querySelectorAll('dialog#settings .srow')].find(r=>r.querySelector('#cProps'));
   if(dd) segRow('fcolRow','Field color','The look of the field on the Drill.',[[true,'Green'],[false,'White']],()=>prefs.green!==false,v=>{ prefs.green=v; applyFieldColor(); },dd);
@@ -5669,9 +5673,9 @@ function runToChain(){ if(!RUN.id||!RUN.chain) return; const base=RUN.chain.name
     LIB.blocks.push({id,name:`${n.trim()} · ${k}`,ts:[...b.ts],a:r1(b.a*CHF),b:r1(b.b*CHF),bars:b.bars,chg:b.chg||'smooth',crv:b.crv||'lin'}); return {t:'ref',id}; }).filter(Boolean);
   CHS.list.push({id:'c'+stamp,name:n.trim(),items,v2:1}); libSave(); c2Save();
   try{ vShow('Copied to a chain','“'+n.trim()+'” is in BUILD › Chains',true); }catch(e){} }
-(function(){ const b=document.createElement('button'); b.id='runCopy'; b.hidden=true; b.textContent='⧉ SAVE A·B RUN TO CHAIN'; b.onclick=runToChain;
+(function(){ const b=document.createElement('button'); b.id='runCopy'; b.hidden=true; b.textContent='⧉ SAVE A·B TO MY CHAINS'; b.onclick=runToChain;
   const t=$('metTitle'); if(t) t.after(b); })();
-const _metTitle48=metTitle; metTitle=function(){ _metTitle48(); let b=$('runCopy'); const t=$('metTitle'); if(!t) return; if(!b){ b=document.createElement('button'); b.id='runCopy'; b.textContent='⧉ SAVE A·B RUN TO CHAIN'; b.onclick=runToChain; } const anc=$('bkSw')||t; if(b.previousSibling!==anc) anc.after(b); b.hidden=!(RUN.id&&String(RUN.id).startsWith('s:')&&!t.hidden&&FC.mode==='field'&&FC.metChain); };
+const _metTitle48=metTitle; metTitle=function(){ _metTitle48(); let b=$('runCopy'); const t=$('metTitle'); if(!t) return; if(!b){ b=document.createElement('button'); b.id='runCopy'; b.textContent='⧉ SAVE A·B TO MY CHAINS'; b.onclick=runToChain; } const anc=$('bkSw')||t; if(b.previousSibling!==anc) anc.after(b); b.hidden=!(RUN.id&&String(RUN.id).startsWith('s:')&&!t.hidden&&FC.mode==='field'&&FC.metChain); };
 setTimeout(()=>{ try{ metTitle(); }catch(e){} },0);
 
 /* ---------- start ---------- */
@@ -5742,7 +5746,7 @@ const _asMarks57=asMarks; asMarks=function(){ _asMarks57(); const g=$('asGrid');
   [...g.children].forEach(e=>{ if(e.classList.contains('sgpt')){ end(); hdr=e; any=false; return; } const i=+e.dataset.i, on=!r||(i>=a&&i<=z); e.classList.toggle('offrun',!on); if(on) any=true; }); end(); };
 // Met: A-B beside the chain ✕; pick the first and last block in the sets view
 const MP={pick:null,a:null,prev:null};
-(function(){ const bar=$('mcBar'); if(!bar) return; const b=document.createElement('button'); b.id='mAB'; b.className='v57ab'; b.hidden=true; b.setAttribute('aria-label','A-B run'); bar.appendChild(b);
+(function(){ const bar=$('mcBar'); if(!bar) return; const b=document.createElement('button'); b.id='mAB'; b.className='v57ab'; b.hidden=true; b.setAttribute('aria-label','A-B chain'); bar.appendChild(b);
   b.onclick=()=>{ if(MP.pick){ MP.pick=null; MP.a=null; mABUI(); return; }
     if(v57Run()&&RUN.id&&RUN.id===prefs.run){ const back=MP.prev&&!MP.prev.startsWith('s:')?MP.prev:'show'; if(v57Clear()){ try{ metLoadRun(back); }catch(e){} } mABUI(); return; }
     RV='sets'; try{ localStorage.setItem('rm_rv',RV); }catch(e){} setGridUI(); MP.pick='A'; mABUI(); };
@@ -6116,11 +6120,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
      #moSheet .cs{display:flex;gap:3px}#moSheet .cs i{flex:1;height:10px;border-radius:3px;background:#9fb0c3}
      html body #moSheet #moUnl:not(#q1#q2#q3#q4#q5#q6){flex:none;height:44px!important;width:100%;background:#fff!important;color:#b3261e!important;border:1px solid #b3261e!important;border-radius:8px!important;box-shadow:none!important;font:700 14px system-ui!important}
      #moSheet .hint{flex:none;text-align:center;color:#5d6773;font:600 12px system-ui;padding-top:4px}
-     #moSheet .gh{flex:none;display:flex;align-items:center;gap:8px;margin-top:6px;color:var(--mo-main);font:700 13px/1 system-ui;letter-spacing:1px}
-     #moSheet .gh svg{height:18px;width:auto}
-     #moSheet .rns{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
      #moSheet .none{padding:34px 12px;text-align:center;font:500 16px/1.4 Kanit,system-ui,sans-serif;color:#5d6773}
-     #moSheet .rns .cc{gap:2px;align-items:center;text-align:center;min-width:0}#moSheet .rns .cc b{max-width:100%}
      #metDrBtn{touch-action:none}
      html body #metDrPan:not(#zz#yy#xx){display:none!important}`;
     document.head.appendChild(css);
@@ -6135,16 +6135,22 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
       pan.style.transition='transform '+t; dim.style.transition='opacity '+t; pan.style.top=topY()+'px';
       pan.style.transform='translateY('+y+'px)'; dim.style.opacity=String(1-y/full()); if(y<full()) sh.classList.add('vis'); }
     pan.addEventListener('transitionend',()=>{ if(!isOpen) sh.classList.remove('vis'); });
-    // the full app's runs, the same ones the old drawer had: the whole show, each part, and any A-B run
-    const runs=()=>[['show','Full show',NS+' sets'],...PARTS.map(p=>['p:'+p,p,runStartBpm('p:'+p)+' bpm']),
-      ...sections.map((sc,i)=>['s:'+i,sc.name||'Run',`${SETS[Math.min(sc.a,sc.b)].l}–${SETS[Math.max(sc.a,sc.b)].l} · ${runStartBpm('s:'+i)}`])];
+    // the full app's list starts with the chains that come from the show: the whole show, each part, and any A-B
+    const runs=()=>['show',...PARTS.map(p=>'p:'+p),...sections.map((sc,i)=>'s:'+i)];
+    // what a card shows about a chain: its blocks, its length and the color strip
+    function look(ch,secs){ const inf=c2Info(ch); let k=0;
+      const strip=inf.f.map((x,j)=>x.it.t==='div'||k++>=12?'':'<i style="background:'+(KC[c2Kind(x.it,inf.segs[j])]||KC.st)+'"></i>').join('');
+      const about=secs==null&&inf.f.some(x=>['loop','hold','stop'].includes(x.it.t))?'about ':'';
+      return {sub:inf.n+' blocks · '+about+c2Tm(secs==null?inf.t:secs),strip}; }
+    // a show chain names its blocks run.1, run.2 …, the same as the loaded one, so its own are put in place while it is read
+    function runLook(id){ const keep=RUN.blocks; try{ const r=runBuild(id); if(!r) return {sub:'',strip:''}; RUN.blocks=r.blocks;
+        const o=look(r.chain,T(SETS[r.z].s)-T(SETS[r.a].s)); if(id.startsWith('s:')) o.sub='sets '+SETS[r.a].l+'–'+SETS[r.z].l+' · '+o.sub.split(' · ').pop(); return o; }
+      catch(e){ return {sub:'',strip:''}; } finally{ RUN.blocks=keep; } }
+    const card=(attr,sel,name,o)=>'<div class="cc'+(sel?' sel':'')+'" '+attr+'><div class="r"><b>'+c2Esc(name)+'</b><span>'+c2Esc(o.sub)+'</span></div><div class="cs">'+(o.strip||'<i></i>')+'</div></div>';
     function render(){ sbar.innerHTML='<i>'+DDN+'</i> CHAINS <i>'+DDN+'</i>';
-      list.innerHTML=CHS.list.map((ch,i)=>{ const inf=c2Info(ch); let k=0;
-        const strip=inf.f.map((x,j)=>x.it.t==='div'||k++>=12?'':'<i style="background:'+(KC[c2Kind(x.it,inf.segs[j])]||KC.st)+'"></i>').join('');
-        const about=inf.f.some(x=>['loop','hold','stop'].includes(x.it.t))?'about ':'';
-        return '<div class="cc'+(FC.metChain&&!RUN.id&&i===CHS.sel?' sel':'')+'" data-i="'+i+'"><div class="r"><b>'+c2Esc(ch.name)+'</b><span>'+inf.n+' blocks · '+about+c2Tm(inf.t)+'</span></div><div class="cs">'+(strip||'<i></i>')+'</div></div>'; }).join('')
-        +(CHS.list.length?'':'<div class="none">No chains yet. Make one in BUILD.</div>')
-        +(METONLY?'':'<div class="gh">'+FEET+'RUNS</div><div class="rns">'+runs().map(r=>'<div class="cc'+(FC.metChain&&RUN.id===r[0]?' sel':'')+'" data-r="'+c2Esc(r[0])+'"><b>'+c2Esc(r[1])+'</b><span>'+c2Esc(r[2])+'</span></div>').join('')+'</div>')
+      list.innerHTML=(METONLY?'':runs().map(id=>card('data-r="'+c2Esc(id)+'"',FC.metChain&&RUN.id===id,runName(id),runLook(id))).join(''))
+        +CHS.list.map((ch,i)=>card('data-i="'+i+'"',FC.metChain&&!RUN.id&&i===CHS.sel,ch.name,look(ch))).join('')
+        +(METONLY&&!CHS.list.length?'<div class="none">No chains yet. Make one in BUILD.</div>':'')
         +(FC.metChain?'<button id="moUnl">⏏ Unload · back to the dial</button>':'');
       list.querySelectorAll('.cc').forEach(r=>r.onclick=()=>{ if(r.dataset.r) metLoadRun(r.dataset.r); else metLoadChain(+r.dataset.i); close(); });
       if($('moUnl')) $('moUnl').onclick=()=>{ metUnload(); close(); }; }
