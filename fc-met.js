@@ -132,6 +132,7 @@ const CSS=`
 .fx-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin:0 -10px -10px;padding:2px 10px 34px;-webkit-overflow-scrolling:touch;
  -webkit-mask-image:linear-gradient(#000 calc(100% - 30px),transparent);mask-image:linear-gradient(#000 calc(100% - 30px),transparent)}
 .fx-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+@media (min-width:1000px){.fx-scroll>.fx-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}   /* a wide window: more tiles across, not bigger ones */
 .fx-gl{grid-column:1/-1;font-size:11px;font-weight:800;letter-spacing:2px;color:var(--muted);margin:6px 0 0}
 .fx-t{position:relative;aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1px;padding:3px;min-width:0;cursor:pointer;color:var(--text)}
 .fx-t b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -191,6 +192,7 @@ const CSS=`
 .fx-ov.top{align-items:flex-start;padding-top:calc(14px + var(--sat,0px))}.fx-ov.bot{align-items:flex-end;padding-bottom:40px}
 .fx-card{position:relative;z-index:70;background:#fff;border-radius:12px;padding:20px;width:100%;max-width:360px;box-shadow:0 12px 32px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:10px;max-height:100%}
 .fx-card.wide{max-width:none;padding:14px}
+@media (min-width:1000px){.fx-card.wide{max-width:520px}}   /* a wide window: popups keep their size, so they fit on the screen */
 .fx-card .big .bi{width:22px;height:22px;vertical-align:-3px;margin-right:6px}
 .fx-from{text-align:center;line-height:1.15!important;white-space:normal!important;margin:0 0 4px;overflow-wrap:anywhere}
 .fx-qr{background:#fff;padding:12px 0 4px}.fx-qr svg{display:block;width:100%;height:auto}
