@@ -41,6 +41,9 @@ input{font:inherit}
 h2.t{font-size:20px;font-weight:800;color:var(--navy);margin:2px 0 10px}
 .lab{font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--muted);margin:12px 0 5px}
 .field{width:100%;border:1px solid #b9c2be;border-radius:10px;padding:10px 12px;background:#fff;font-size:15px}
+.field::placeholder{color:#98a3ae;opacity:1}
+select.field{-webkit-appearance:none;appearance:none;font-family:inherit;line-height:normal;color:inherit;padding-right:32px;text-overflow:ellipsis;cursor:pointer;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23253d56' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
+select.field:invalid{color:#98a3ae}
 .btn{display:block;width:100%;text-align:center;background:var(--navy);color:#fff;font-weight:800;letter-spacing:1.6px;font-size:13px;padding:13px;border-radius:10px;margin:8px 0;border:0}
 .btn.out{background:#fff;color:var(--navy);border:2px solid var(--navy)}
 .btn.green{background:var(--green)}
@@ -310,17 +313,20 @@ V.p_license=()=>phone(`<h2 class="t">License code</h2><div class="lab">CODE</div
  <button class="btn green" data-act="license">USE CODE</button><button class="btn out" data-go="p_fee">BACK</button>`,{prog:2});
 function chipset(key,opts){return `<div class="chips">${opts.map(o=>`<button class="chip ${S[key]===o?'sel':''}" data-chip="${key}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`}
 const inp=(k,ph='')=>`<input class="field" data-k="${k}" value="${esc(S[k])}" placeholder="${esc(ph)}">`;
+const STATES='Alabama,Alaska,Arizona,Arkansas,California,Colorado,Connecticut,Delaware,District of Columbia,Florida,Georgia,Hawaii,Idaho,Illinois,Indiana,Iowa,Kansas,Kentucky,Louisiana,Maine,Maryland,Massachusetts,Michigan,Minnesota,Mississippi,Missouri,Montana,Nebraska,Nevada,New Hampshire,New Jersey,New Mexico,New York,North Carolina,North Dakota,Ohio,Oklahoma,Oregon,Pennsylvania,Rhode Island,South Carolina,South Dakota,Tennessee,Texas,Utah,Vermont,Virginia,Washington,West Virginia,Wisconsin,Wyoming'.split(',');
+// drop-down that starts on a gray "Choose". An older typed answer that is not in the list stays as its own choice
+const pickOne=(k,list)=>`<select class="field" data-k="${k}" required><option value="" disabled ${S[k]?'':'selected'}>Choose</option>${(S[k]&&!list.includes(S[k])?[S[k],...list]:list).map(o=>`<option ${S[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
 V.p_band=()=>phone(`<h2 class="t">You and your band</h2>
- <div class="lab">YOUR NAME</div>${inp('name')}
+ <div class="lab">YOUR NAME</div>${inp('name','Example: Pat Jones')}
  <div class="lab">TITLE</div>${chipset('title',['Director of Bands','Band Director','Assistant Director','Other…'])}
- <div class="lab">STUDENTS SEE</div>${inp('sees')}
- <div class="lab">SCHOOL</div>${inp('school')}
- <div class="lab">BAND NAME</div>${inp('band')}
- <div style="display:flex;gap:10px"><div style="flex:2"><div class="lab">CITY</div>${inp('city')}</div><div style="flex:1"><div class="lab">STATE</div>${inp('state')}</div></div>
+ <div class="lab">STUDENTS SEE</div>${inp('sees','Example: Ms. Jones')}
+ <div class="lab">SCHOOL</div>${inp('school','Example: Lincoln High School')}
+ <div class="lab">BAND NAME</div>${inp('band','Example: Lincoln Marching Band')}
+ <div style="display:flex;gap:10px"><div style="flex:2"><div class="lab">CITY</div>${inp('city','Example: Columbus')}</div><div style="flex:1"><div class="lab">STATE</div>${pickOne('state',STATES)}</div></div>
  <div class="lab">SEASON</div>${chipset('season',['2026','2027'])}
  <button class="btn" style="margin:16px 0" data-go="p_handoff">NEXT</button>`,{prog:3});
 V.p_handoff=()=>phone(`<div class="card" style="text-align:center"><div style="font-size:40px">💻</div><b>Next part is easier on a computer</b><div class="muted">Logo, colors, and your show files. We'll email you a link. Open it on your computer and pick up right here.</div>
- <div class="lab" style="text-align:left">SEND TO</div>${inp('email')}
+ <div class="lab" style="text-align:left">SEND TO</div>${inp('email','Example: director@school.org')}
  <button class="btn" data-act="emaillink">EMAIL ME THE LINK</button></div>
  <button class="btn out" data-go="c_colors">KEEP GOING ON THIS DEVICE</button>
  <div class="muted" style="text-align:center">You can do it all on an iPad or phone too.</div>
