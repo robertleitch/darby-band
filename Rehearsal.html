@@ -5953,7 +5953,7 @@ html body.mottl #fpTempo:not(#zz#yy#xx#ww){padding-top:70px!important}
 html body.mottl #mcLine:not(#zz){top:71px}`; document.head.appendChild(st);
   setTimeout(()=>{ ttlUI(); tcUI(); },0); })();
 
-/* ================= v84: the Drill picks what to play with the Met's CHAINS drawer =================
+/* ================= v86: the Drill picks what to play with the Met's CHAINS drawer =================
    The CHAINS bar takes the place of the old RUN panel (Part 1-5 strip, Whole show / This move / Part buttons, Go to m.).
    That panel is still in the page, only hidden. To bring it back, delete this block. */
 // a chain of your own (not one from the show) is playing: it has no sets, so the dots stay where they are
@@ -5980,16 +5980,21 @@ html body.lay-phoneP.infohide:not(.met) #fieldWrap>#hud:not(#a#b#c){display:none
   const _play=drillPlayOnMet; drillPlayOnMet=function(){ if(!mine()) return _play();
     if(drillChain()) return true; const from=C2.resume!=null&&C2.chain===CHS.sel?C2.resume:0; setCHF(speed()); c2Start(from); return true; };
   let was=false; g.addEventListener('pointerdown',()=>{ was=drillChain(); });   // holding GO stops the chain; letting go must not start it again
+  const tapPlay=()=>{ if(!drillChain()) drillPlayOnMet(); else if(c2Waiting()) c2Next(); else c2Stop(); fGoUI(); };
   const _go=g.onclick; g.onclick=e=>{ const held=was&&!C2.on; was=false;
     if(held&&view==='drill'&&!freeOn) return;
-    if(drillChain()){ if(c2Waiting()) c2Next(); else c2Stop(); fGoUI(); return; }
+    if(drillChain()){ tapPlay(); return; }
     return _go&&_go.call(g,e); };
-  const _ui=fGoUI; fGoUI=function(){ _ui(); label(); if(!drillChain()) return; const tap=c2Waiting(); C2.waitUI=tap;
+  // the iPad's own Play button in the row under the field
+  const bp=$('bPlay'), _bp=bp.onclick; bp.onclick=e=>{ if(view==='drill'&&!freeOn&&FC.mode==='field'&&!playing&&(drillChain()||mine())){ tapPlay(); return; } return _bp.call(bp,e); };
+  const _ui=fGoUI; fGoUI=function(){ _ui(); label();
+    if(!drillChain()){ if(bp.dataset.ch){ delete bp.dataset.ch; if(!playing) bp.textContent='▶ Play'; } return; }
+    const tap=c2Waiting(); bp.dataset.ch=1; bp.textContent=tap?'GO':'■ Stop'; C2.waitUI=tap;
     g.classList.add('on'); g.classList.toggle('tap',tap); g.textContent=tap?'GO':'■  STOP'; };
   applyUI(); })();
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=85;
+const APP_V=86;
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
