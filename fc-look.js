@@ -370,7 +370,13 @@ aside #mus .ts,aside #mus .ts span{font-size:12.5px!important;line-height:1!impo
 #moBuild .fx-tabs button svg{width:20px!important;height:20px!important}
 #moBuild .fx-tabs button{flex:1 1 0!important}
 body.fc-prog #fcNav button{font-size:18px!important}
-body.fc-prog #fcNav button span{font-size:18px!important;letter-spacing:.3px!important}
+/* four across (BLOCKS, CHAINS, PLAN, SOUNDS), here and on the Build screens */
+body.fc-prog #fcNav button{flex:1 1 0!important;width:auto!important;min-width:0!important;padding-left:2px!important;padding-right:2px!important;gap:5px!important}
+#moBuild .fx-tabs,body.fc-prog #fcNav{gap:min(8px,1.8vw)!important}
+#moBuild .fx-tabs button,body.fc-prog #fcNav button{gap:min(5px,1vw)!important}
+#moBuild .fx-tabs button,body.fc-prog #fcNav button,body.fc-prog #fcNav button span{font-size:min(18px,4.1vw)!important}
+#moBuild .fx-tabs button svg,body.fc-prog #fcNav button svg{width:min(20px,4.5vw)!important;height:min(20px,4.5vw)!important}
+body.fc-prog #fcNav button span{letter-spacing:.3px!important}
 body.fc-prog #hud,body.fc-prog #infoRow{display:none!important}
 body.fc-prog #stage{margin-top:4px!important}
 .ftabs{gap:0!important;width:230px!important;height:34px!important;${box('ch')}padding:0!important}

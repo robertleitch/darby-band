@@ -1813,7 +1813,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=76" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=84" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2132,7 +2132,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=76"></script>
+<script src="/fc-look.js?v=84"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -4771,7 +4771,7 @@ const _freePages4=freePages; freePages=function(){ _freePages4(); try{ localStor
 // Field = rehearsal: Drill · Met · Chain, nothing else.  Program = set up ahead: Chains (build/blocks) · Sounds (pattern/mixer) · Settings.
 var FC={mode:'field',metChain:false,drawer:false};
 try{ const m=localStorage.getItem('rm_fcmode'); if(m==='prog'||m==='field') FC.mode=m; FC.metChain=localStorage.getItem('rm_metchain')==='1'&&!METONLY; }catch(e){}   // the free version always opens as a plain metronome, no chain loaded (v83)
-const FCSCR={field:[['met','Met'],['drill','Drill']],prog:[['blocks','Blocks'],['chains','Chains'],['sounds','Sounds']]};
+const FCSCR={field:[['met','Met'],['drill','Drill']],prog:[['blocks','Blocks'],['chains','Chains'],['plan','Plan'],['sounds','Sounds']]};
 function fcScreen(){ if(FC.mode==='field') return !freeOn?'drill':'met'; return !freeOn?'':fPage==='chain'?'chains':(fPage==='pat'||fPage==='mix'||fMix)?'sounds':''; }
 function fcGo(k){ const met=()=>{ if(view!=='met') setView('met'); if(!freeOn) setFree(true); };
   if(k==='settings'){ $('bGear').click(); return; }
@@ -5165,7 +5165,8 @@ html body #fTs.lock>button:not(.tap):not(.sel):not(#zz#yy#xx#ww){opacity:.45!imp
 
 
 /* ================= v36: BUILD tabs Blocks | Chains | Sounds, icons on the main buttons ================= */
-const NAVI={met:METI,drill:FIELDI,blocks:BLKI,chains:CHAINI,sounds:SNDI};
+const PLANI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h11M10 12h11M10 18h11M3 6l1.4 1.4L7 4.8M3 12l1.4 1.4L7 10.8M3 18l1.4 1.4L7 16.8"/></svg>';
+const NAVI={met:METI,drill:FIELDI,blocks:BLKI,chains:CHAINI,plan:PLANI,sounds:SNDI};
 function navIcons(){ document.querySelectorAll('#fcNav>button[data-k]').forEach(b=>{ if(b.dataset.ic) return; const ic=NAVI[b.dataset.k]; if(!ic) return; b.dataset.ic=1; b.innerHTML=ic+'<span>'+c2Esc(b.textContent.trim())+'</span>'; }); }
 const _fcScreen36=fcScreen; fcScreen=function(){ const sc=_fcScreen36(); return (FC.mode==='prog'&&sc==='chains'&&C2UI.sub==='blocks')?'blocks':sc; };
 const _fcGo36=fcGo; fcGo=function(k){
@@ -5953,7 +5954,7 @@ html body.mottl #mcLine:not(#zz){top:71px}`; document.head.appendChild(st);
   setTimeout(()=>{ ttlUI(); tcUI(); },0); })();
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=83;
+const APP_V=84;
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6301,10 +6302,10 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     if(window.FCMet) mount(); else { const s=document.createElement('script'); s.src='/fc-met.js?v='+APP_V; s.onload=mount; document.head.appendChild(s); } }
   function closeBuild(){ if(!layer) return; layer.remove(); layer=null; document.body.classList.remove('mobuild'); try{ c2Render(); c2RenderTray(); }catch(e){} try{ metDrawer(); fGoUI(); }catch(e){} }
   const _fcMode=fcMode; fcMode=function(m){ closeSet(); if(m==='prog'){ if(FC.mode!=='prog') openBuild(); return; } closeBuild(); return _fcMode(m); };
-  // SOUNDS (full app) is still the app's own Pattern / Mixer page; BLOCKS and CHAINS beside it go back to the new screens
+  // SOUNDS (full app) is still the app's own Pattern / Mixer page; BLOCKS, CHAINS and PLAN beside it go back to the new screens
   let toSounds=false;
   function openSounds(){ closeBuild(); toSounds=true; try{ _fcMode('prog'); fcGo('sounds'); }finally{ toSounds=false; } }
-  if(!METONLY){ const _fcGo=fcGo; fcGo=function(k){ if(FC.mode==='prog'&&!toSounds&&(k==='blocks'||k==='chains')){ _fcMode('field'); openBuild(k); return; } return _fcGo(k); };
+  if(!METONLY){ const _fcGo=fcGo; fcGo=function(k){ if(FC.mode==='prog'&&!toSounds&&(k==='blocks'||k==='chains'||k==='plan')){ _fcMode('field'); openBuild(k); return; } return _fcGo(k); };
     // a voice command answers on RUN, so BUILD steps out of the way
     const _rv=runVoice; runVoice=function(raw){ const r=_rv(raw); if(r) closeBuild(); return r; }; window.runVoice=runVoice; }
   document.querySelectorAll('#fcMode [data-m]').forEach(b=>b.onclick=()=>fcMode(b.dataset.m));
