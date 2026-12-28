@@ -296,7 +296,7 @@ body.mottl #fpTempo{padding-top:84px!important}
 #noteChip b,#noteChip small{${HEAD}font-size:15px!important;letter-spacing:.4px!important;color:#fff!important}
 .transport>button,.transport .tempo button,.transport #tVal,#controls button{${box('act')}color:#fff!important;height:32px!important;font-size:17px!important;letter-spacing:.4px!important;padding-top:0!important;padding-bottom:4px!important}
 .transport>button.on{${box('sec')}}
-#controls,.transport{height:32px!important}
+#controls,.transport:not(.opts){height:32px!important}
 #upCard{${box('panel')}padding:7px 13px!important}
 #timeline{border-radius:0!important}
 #edge b{${HEAD}}
@@ -313,8 +313,9 @@ body.mottl #fpTempo{padding-top:84px!important}
 #hud .hc #hMusic{text-transform:none!important}
 #hud #hNote{padding:4px 12px 7px!important;line-height:1.25!important;font-size:12.5px!important}
 #infoTab,#tlGrab{height:26px!important;padding-bottom:4px!important}
+#tlGrab{height:32px!important;padding-bottom:6px!important}
 .transport>button,.transport #tVal,#controls button{height:30px!important;font-size:16px!important}
-#controls,.transport{height:30px!important}
+#controls,.transport:not(.opts){height:30px!important}
 #controls #bPrev,#controls #bNext{font-size:14.5px!important;letter-spacing:0!important}
 #controls #tDown,#controls #tUp{font-size:26px!important;font-style:normal!important}
 #upCard #ucNote{margin-top:6px!important}
