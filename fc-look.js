@@ -256,7 +256,8 @@ ${['on','cue','rm'].map(s=>['st','acc','dec','stp','ci','loop','hold','fol','cha
 .fx-sum,.fx-cc small{color:#5d6773!important;font-weight:500!important}
 .fx-new{font-size:19px!important;letter-spacing:.4px!important}
 .fx-sortb svg,.fx-sortb svg *{fill:var(--k-main)!important}
-.fx-gl{color:#5d6773!important;font-size:15px!important;letter-spacing:1px!important}
+.fx-gl,#moSheet .gl span{color:#5d6773!important;font-size:15px!important;letter-spacing:1px!important}
+#moSheet .gl span,.fxm .fx-gh>span{${HEAD}}
 .fx-t{${box('t-st')}}
 .fx-t b{font-size:14px!important;letter-spacing:.1px!important;color:var(--k-main)!important}
 .fx-t span{font-size:26px!important;color:var(--k-main)!important;line-height:1!important}
