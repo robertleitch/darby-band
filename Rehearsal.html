@@ -4321,9 +4321,7 @@ CHS.list=SAVED.list; CHS.sel=SAVED.sel||0;
 const SMP_CHAINS=()=>[
   {name:'Full Rehearsal',items:[{t:'div',name:'Part 1 · Warm-up'},{t:'ref',id:'b1'},{t:'loop'},{t:'stop',n:4},{t:'div',name:'Part 2'},{t:'ref',id:'b2'},{t:'follow',bars:4},{t:'div',name:'Part 3'},{t:'ref',id:'b3'},{t:'follow',bars:2},{t:'ref',id:'b4'},{t:'hold',n:2},{t:'ref',id:'b1'}]},
   {name:'Warm-up',items:[{t:'ref',id:'b1'},{t:'ref',id:'b2'},{t:'follow',bars:4}]}];
-/* The two sample chains (v82). The paid app starts with them. The free one starts with no chains: there the samples are set aside, not deleted.
-   They are still written with the rest, so the paid app on the same phone has them. Only an untouched sample is set aside; a chain somebody made,
-   saved or changed always stays in the list. */
+// Both versions start with the two sample chains. In the free one, somebody who deleted every chain keeps an empty list.
 if(!CHS.list.length&&(!METONLY||!SAVED.blocks.length)){ CHS.list=SMP_CHAINS();
   // blocks read from this phone have new ids: point the samples at the same blocks, and add back any that are gone
   const same=b=>JSON.stringify([b.name,b.ts,b.a,b.b,b.bars,b.chg||'smooth',b.crv||'lin']), ids={};
@@ -4335,16 +4333,9 @@ CHS.list.forEach(c=>{ if(c.v2) return; const out=[]; c.items.forEach(it=>{ const
   if(it.t==='stop'){ out.push({t:'stop',n:it.n==null?4:it.n}); if(it.name) out.push({t:'div',name:it.name}); return; }
   if(it.t==='hold'){ out.push({t:'hold',n:it.n||0}); return; } out.push(it); }); c.items=out; c.v2=1; });
 CHS.list.forEach((c,k)=>{ if(!c.id) c.id='c'+k+Date.now().toString(36); });
-const isSample=(()=>{ const key=(c,bl)=>JSON.stringify([c.name,c.items.map(it=>{ if(it.t!=='ref') return [it.t,it.id||'',it.n||0,it.sec||0,it.name||'',it.bars||0];
-    const b=bl.find(x=>x.id===it.id); return b?[b.name,b.ts,b.a,b.b,b.bars,b.chg||'smooth',b.crv||'lin']:0; })]);
-  const own=SMP_CHAINS().map(c=>key(c,SMP_BLOCKS())); return c=>!c.created&&own.includes(key(c,LIB.blocks)); })();
-let ASIDE=[];
-if(METONLY){ const cur=CHS.list[CHS.sel], inside=c=>CHS.list.some(x=>x.items.some(it=>it.t==='chain'&&it.id===c.id));
-  ASIDE=CHS.list.filter(c=>isSample(c)&&!inside(c)); CHS.list=CHS.list.filter(c=>!ASIDE.includes(c)); CHS.sel=Math.max(0,CHS.list.indexOf(cur)); CHS.lost=!CHS.list.includes(cur); }
 const C2UI={sub:'build',sel:-1,unl:false};
 try{ const s=localStorage.getItem('rm_c2sub'); if(s) C2UI.sub=s; }catch(e){}
-function libWrite(){ ASIDE=ASIDE.filter(isSample);   // one of its blocks was changed or deleted: let the sample go
-  try{ localStorage.setItem('rm_lib',FCPack.libOut(LIB.blocks,ASIDE.concat(CHS.list),ASIDE.length+CHS.sel)); }catch(e){ console.warn(e); } }
+function libWrite(){ try{ localStorage.setItem('rm_lib',FCPack.libOut(LIB.blocks,CHS.list,CHS.sel)); }catch(e){ console.warn(e); } }
 function libSave(){ libWrite(); }
 function c2Save(){ libWrite(); try{ localStorage.setItem('rm_c2sub',C2UI.sub); }catch(e){} }
 const c2Cur=()=>(typeof RUN!=='undefined'&&RUN.id&&RUN.chain&&FC.mode==='field'&&FC.metChain)?RUN.chain:CHS.list[Math.min(CHS.sel,CHS.list.length-1)];
@@ -4779,7 +4770,7 @@ const _freePages4=freePages; freePages=function(){ _freePages4(); try{ localStor
 /* ================= v24: FIELD | PROGRAM ================= */
 // Field = rehearsal: Drill · Met · Chain, nothing else.  Program = set up ahead: Chains (build/blocks) · Sounds (pattern/mixer) · Settings.
 var FC={mode:'field',metChain:false,drawer:false};
-try{ const m=localStorage.getItem('rm_fcmode'); if(m==='prog'||m==='field') FC.mode=m; FC.metChain=localStorage.getItem('rm_metchain')==='1'&&!CHS.lost; }catch(e){}
+try{ const m=localStorage.getItem('rm_fcmode'); if(m==='prog'||m==='field') FC.mode=m; FC.metChain=localStorage.getItem('rm_metchain')==='1'&&!METONLY; }catch(e){}   // the free version always opens as a plain metronome, no chain loaded (v83)
 const FCSCR={field:[['met','Met'],['drill','Drill']],prog:[['blocks','Blocks'],['chains','Chains'],['sounds','Sounds']]};
 function fcScreen(){ if(FC.mode==='field') return !freeOn?'drill':'met'; return !freeOn?'':fPage==='chain'?'chains':(fPage==='pat'||fPage==='mix'||fMix)?'sounds':''; }
 function fcGo(k){ const met=()=>{ if(view!=='met') setView('met'); if(!freeOn) setFree(true); };
@@ -5962,7 +5953,7 @@ html body.mottl #mcLine:not(#zz){top:71px}`; document.head.appendChild(st);
   setTimeout(()=>{ ttlUI(); tcUI(); },0); })();
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=82;
+const APP_V=83;
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
