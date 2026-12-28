@@ -6408,7 +6408,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   // BUILD: the new Blocks / Chains screens
   let layer=null;
   // BUILD's top bar sits exactly where RUN's is (below the clock and battery in the home-screen app), so nothing jumps
-  function layFit(){ if(!layer) return; if(!$('topBar').offsetHeight){ ['top','left','right','bottom'].forEach(k=>layer.style.removeProperty('padding-'+k)); return; } const r=$('topBar').getBoundingClientRect(), g=$('fGo2').getBoundingClientRect(), st=(k,v)=>layer.style.setProperty(k,Math.round(v)+'px','important');
+  function layFit(){ if(!layer) return; if(document.body.classList.contains('dLon')||!$('topBar').offsetHeight){ ['top','left','right','bottom'].forEach(k=>layer.style.removeProperty('padding-'+k)); return; } const r=$('topBar').getBoundingClientRect(), g=$('fGo2').getBoundingClientRect(), st=(k,v)=>layer.style.setProperty(k,Math.round(v)+'px','important');
     if(r.top>0&&r.top<140) st('padding-top',r.top); if(METONLY) return;
     if(r.left>0&&r.left<60){ st('padding-left',r.left); st('padding-right',r.left); } const b=innerHeight-g.bottom; if(b>0&&b<120) st('padding-bottom',b); }
   addEventListener('resize',()=>requestAnimationFrame(layFit));
