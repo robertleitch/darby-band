@@ -174,6 +174,7 @@ select.field:invalid{color:#98a3ae}
 .wv .wsign{margin-top:0}
 .wv .wsign button{background:none;border:0;padding:0;color:#1f63b5;font-weight:700;font-size:15px;cursor:pointer}
 /* real (full-screen) mode: the default. Add #test to the address for the review bar. */
+@media (max-height:900px){.phone .lab{margin:7px 0 3px}.phone h2.t{margin-bottom:4px}.phone .field{padding-top:8px;padding-bottom:8px}}   /* a short screen: NEXT stays in view */
 body.real{background:#f4f5f2}
 .real #rbar{display:none}
 .real #stage{padding:0;display:block}
@@ -303,9 +304,9 @@ V.p_signin=()=>phone(`<h2 class="t">Create your director account.</h2>
  <div class="muted" style="margin-top:10px">Free to download. Director setup is $25.</div>
  <div style="flex:1"></div><button class="link" style="align-self:center" data-go="p_welcome">Back</button>`,{prog:1});
 V.p_fee=()=>phone(`<h2 class="t">Setup fee</h2>
- <div style="background:var(--navy);color:#fff;border-radius:14px;padding:22px 18px 18px;text-align:center;box-shadow:0 6px 18px rgba(37,61,86,.25)">
- <div style="font-size:56px;font-weight:800;line-height:1;letter-spacing:-1px">$25</div>
- <div style="display:inline-flex;gap:6px;background:var(--green);border-radius:8px;padding:6px 12px;font-weight:700;font-size:14px;margin-top:12px">✦ 25 tokens included</div>
+ <div class="fee" style="background:var(--navy);color:#fff;border-radius:14px;padding:22px 18px 18px;text-align:center;box-shadow:0 6px 18px rgba(37,61,86,.25)">
+ <div class="big" style="font-size:56px;font-weight:800;line-height:1;letter-spacing:-1px">$25</div>
+ <div class="tk" style="display:inline-flex;gap:6px;background:var(--green);border-radius:8px;padding:6px 12px;font-weight:700;font-size:14px;margin-top:12px">✦ 25 tokens included</div>
  <div style="border-top:1px solid rgba(255,255,255,.18);margin:20px 0 10px"></div>
  <div style="display:inline-block;text-align:left;font-size:14px;line-height:1.9;color:#dbe6f2">✓&nbsp; Your band and your show<br>✓&nbsp; Your Google Folder, organized<br>✓&nbsp; 25 AI analyses to start</div></div>
  <button class="btn green" style="margin-top:18px" data-act="pay">PURCHASE NOW</button>
@@ -404,7 +405,8 @@ V.c_publish=()=>desk('after',`<h2 class="t">Publish</h2><div class="card"><b>Com
 function fit(){const d=document.querySelector('.desk');if(d&&TEST){d.style.zoom=Math.min(1,(innerWidth-24)/1360)}}
 addEventListener('resize',()=>{fit()});
 /* ---------- Metronome Only: the main app (Rehearsal.html?metonly=1) with paid parts off ---------- */
-function render(){jump.value=S.screen;document.querySelector('meta[name=theme-color]').content=S.screen==='p_welcome'||S.screen==='p_metro'?'#101e2e':'#f4f5f2';$('#stage').innerHTML=(V[S.screen]||V.p_welcome)();bind();fit();
+let lookNow='welcome';
+function render(){jump.value=S.screen;const lk=S.screen==='p_welcome'||S.screen==='p_metro'||!V[S.screen]?'welcome':'setup';if(lk!==lookNow&&window.FCLook&&FCLook[lk]){FCLook[lk]();lookNow=lk}document.querySelector('meta[name=theme-color]').content=S.screen==='p_welcome'||S.screen==='p_metro'?'#101e2e':'#f4f5f2';$('#stage').innerHTML=(V[S.screen]||V.p_welcome)();bind();fit();
  const gs=$('#gstat');gs.textContent=gReady()?(token?'Google: connected':(G.fromApp?'Google: using the app\'s keys':'Google: ready (sign in on first use)')):'Google: demo mode';gs.className=gReady()?'on':''}
 function bind(){
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
