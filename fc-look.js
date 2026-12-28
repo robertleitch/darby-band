@@ -486,17 +486,15 @@ aside #mus .ts,aside #mus .ts span{font-size:12.5px!important;line-height:1!impo
 .sbk .bp.lg{font-size:14.5px!important;letter-spacing:0!important;white-space:nowrap!important;padding:2px 0!important}
 #asGs{width:100%!important;align-self:stretch!important;box-sizing:border-box!important}
 /* BUILD: the free Build screens with the paid top bar */
-#moBuild .fx-tabs [data-tab="sounds"]{display:flex!important}
 #moBuild .fx-tabs button{font-size:18px!important;letter-spacing:.3px!important;padding-left:2px!important;padding-right:2px!important}
 #moBuild .fx-voice{${box('sec')}flex:1 1 auto!important;color:#fff!important;font-size:18px!important;letter-spacing:.3px!important;padding:0 0 4px!important;justify-content:center!important;gap:8px!important;margin:0!important}
 #moBuild .fx-voice svg{width:20px!important;height:20px!important;flex:none!important}
-/* Sounds */
 #moBuild .fx-voice svg{margin-top:-1px!important}
 #moBuild .fx-tabs{gap:8px!important}
 #moBuild .fx-tabs button svg{width:20px!important;height:20px!important}
 #moBuild .fx-tabs button{flex:1 1 0!important}
 body.fc-prog #fcNav button{font-size:18px!important}
-/* four across (BLOCKS, CHAINS, PLAN, SOUNDS), here and on the Build screens */
+/* side by side (BLOCKS, CHAINS, PLAN), here and on the Build screens */
 body.fc-prog #fcNav button{flex:1 1 0!important;width:auto!important;min-width:0!important;padding-left:2px!important;padding-right:2px!important;gap:5px!important}
 #moBuild .fx-tabs,body.fc-prog #fcNav{gap:min(8px,1.8vw)!important}
 #moBuild .fx-tabs button,body.fc-prog #fcNav button{gap:min(5px,1vw)!important}
@@ -509,8 +507,8 @@ body.fc-prog #stage{margin-top:4px!important}
 .ftabs button{flex:1 1 0!important;height:auto!important;align-self:stretch!important;background:none!important;border:0!important;color:var(--k-main)!important;font-size:17px!important;padding:0 0 3px!important;margin:0!important;justify-content:center!important}
 .ftabs button span{font-size:17px!important;letter-spacing:.4px!important;color:inherit!important}
 .ftabs button.sel{color:#fff!important}
-.ftabs #ftPat.sel{${box('actl')}margin:-1px 0 -1px -1px!important}
-.ftabs #ftMix.sel{${box('actr')}margin:-1px -1px -1px 0!important}
+.ftabs #mxPat.sel{${box('actl')}margin:-1px 0 -1px -1px!important}
+.ftabs #mxVol.sel{${box('actr')}margin:-1px -1px -1px 0!important}
 #fGrid .fh{${HEAD}font-size:19px!important;color:var(--k-main)!important}
 #fGrid .nbx{${box('ch')}}
 #fGrid .nbx.acc,#fGrid .nbx.acc.any{${box('act')}}
@@ -521,8 +519,17 @@ body.fc-prog #stage{margin-top:4px!important}
 #fHint{font-weight:500!important}
 .fbar button[data-d]{${box('act')}height:54px!important;color:#fff!important;font-size:24px!important;padding-bottom:9px!important}
 #moBuild .fx-voice svg{margin:-1px 4px 0 0!important}
-.ftabs #ftPat:not(.sel),.ftabs #ftMix:not(.sel){background:none!important;border:0!important;outline:0!important;box-shadow:none!important;border-image:none!important;border-radius:0!important}
+.ftabs #mxPat:not(.sel),.ftabs #mxVol:not(.sel){background:none!important;border:0!important;outline:0!important;box-shadow:none!important;border-image:none!important;border-radius:0!important}
 .ftabs button::before,.ftabs button::after{display:none!important}
+/* Settings > MIXER */
+#mxBody{border-top:1.5px solid #cfdcec;margin-top:8px;padding-top:12px}
+#mxBody .ftabs{display:flex!important;margin:0 auto 12px!important}
+#mxBody .ftabs button{display:inline-flex!important;align-items:center!important;gap:6px!important;min-width:0!important;min-height:0!important}
+#mxBody .ftabs button span{${HEAD}font-size:17px!important}
+#mxBody .ftabs button.sel,#mxBody .ftabs button.sel span,#mxBody .ftabs button.sel svg{color:#fff!important}
+#mxBody #fGrid{width:100%!important;max-width:380px!important;max-height:none!important;margin:0 auto!important}
+#mxBody #fHint{margin-top:10px!important;text-align:center!important}
+#mxRow .tsh .sl{flex:1 1 auto!important}
 #fGrid .nbx.q,#fGrid .nbx.on{${box('sec')}}
 #fGrid .nbx svg{max-height:27px!important;max-width:44px!important}
 #fGrid .nbx{padding:0 0 3px!important;display:flex!important;align-items:center!important;justify-content:center!important}
