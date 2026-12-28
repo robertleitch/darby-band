@@ -216,6 +216,9 @@ const MET_SVG='<svg width="58" height="64" viewBox="0 0 24 26" fill="none" strok
 const GDRIVE_SVG='<svg width="22" height="20" viewBox="0 0 87.3 78"><path d="M6.6 66.85l3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3L27.5 53H0c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="M43.65 25L29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44A9.06 9.06 0 000 53h27.5z" fill="#00ac47"/><path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.5z" fill="#ea4335"/><path d="M43.65 25L57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="M73.4 26.5L60.7 4.5c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>';
 
 /* ---------- state ---------- */
+// back from Google (sign in or pick a folder): take what it sent out of the address before anything else reads the address
+const BACK=(()=>{const q=new URLSearchParams(location.hash.slice(1));new URLSearchParams(location.search).forEach((v,k)=>q.set(k,v));if(!q.get('state')||!(q.get('access_token')||q.get('error')))return null;
+ try{history.replaceState(null,'',location.pathname)}catch(e){}return q})();
 const TEST=/test/i.test(location.hash+location.search);
 if(!TEST)document.body.classList.add('real');
 const LS=(()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');return localStorage}catch(e){const m={};return {getItem:k=>m[k]??null,setItem:(k,v)=>m[k]=String(v),removeItem:k=>delete m[k]}}})();
@@ -225,12 +228,15 @@ if(SBX.on) Object.assign(DEF,{name:'',sees:'',school:'',band:'',city:'',state:''
 const TEST_LOGO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256"><rect width="64" height="64" fill="#7A1F2B"/><circle cx="44" cy="19" r="7" fill="#F2B632"/><path d="M4 50L23 20l11 16 6-8 20 22z" fill="#fff"/></svg>');
 let S=Object.assign({},DEF,{files:[]},JSON.parse(LS.getItem('fcSetupTest')||'{}'));
 if(S.filled&&!S.saved&&S.school==='Maple Ridge High School')S=Object.assign({},DEF,{files:[]});   // v80 filled a Sandbox in with a made-up band: one left unfinished starts blank
-if(SBX.on&&LS.getItem('fc_sbdone')&&LS.getItem('fc_testver')!=='free'&&!/[?&]home=1/.test(location.search))location.replace('/Rehearsal.html');   // the Sandbox's band is set up: open the app
+if(SBX.on&&LS.getItem('fc_sbdone')&&LS.getItem('fc_testver')!=='free'&&!BACK&&!/[?&](home|folder)=1/.test(location.search))location.replace('/Rehearsal.html');   // the Sandbox's band is set up: open the app
+if(/[?&]folder=1/.test(location.search)){S.screen='c_folder';try{history.replaceState(null,'',location.pathname)}catch(e){}}   // "change folder" in the Sandbox's app
 if(/[?&]home=1/.test(location.search)||S.screen==='p_metro'){S.screen='p_welcome';try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}
 const save=()=>LS.setItem('fcSetupTest',JSON.stringify(S));
 const G=(()=>{let g={};try{g=JSON.parse(LS.getItem('fcSetupGoogle')||(SBX.on&&SBX.std('fcSetupGoogle'))||'{}')}catch(e){}
- if(!g.clientId){try{const k=(JSON.parse((SBX.on?SBX.std('rm_gdrive'):LS.getItem('rm_gdrive'))||'{}').keys)||{};if(k.cid&&k.key){g={clientId:k.cid,apiKey:k.key,fromApp:true}}}catch(e){}}return g})(); // reuses the live app's Google keys on the same site
-const gReady=()=>!!(G.clientId&&G.apiKey);
+ if(!g.clientId){try{const k=(JSON.parse((SBX.on?SBX.std('rm_gdrive'):LS.getItem('rm_gdrive'))||'{}').keys)||{};if(k.cid){g={clientId:k.cid,fromApp:true}}}catch(e){}}return g})(); // reuses the live app's Google keys on the same site
+// Field Commander's own Google Client ID, the same for every band. It is meant to be public: Google only accepts it from the addresses listed for it in Google Cloud.
+const CLIENT_ID='';
+const cid=()=>CLIENT_ID||G.clientId||'', gReady=()=>!!cid();
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
@@ -417,7 +423,7 @@ function bind(){
  const lf=$('#logofile');if(lf){lf.onchange=()=>readLogo(lf.files[0]);const box=lf.parentElement;box.ondragover=e=>{e.preventDefault()};box.ondrop=e=>{e.preventDefault();readLogo(e.dataTransfer.files[0])};
   if(SBX.on)box.onclick=e=>{e.preventDefault();S.logo=TEST_LOGO;save();render()}}
  const d=$('#drop');if(d){d.ondragover=e=>{e.preventDefault();d.classList.add('hot')};d.ondragleave=()=>d.classList.remove('hot');d.ondrop=e=>{e.preventDefault();d.classList.remove('hot');addLocal([...e.dataTransfer.files])}}
- const fp=$('#fpick');if(fp)fp.onchange=()=>addLocal([...fp.files]);
+ const fp=$('#fpick');if(fp){fp.onchange=()=>addLocal([...fp.files]);fp.onclick=e=>{if(needSignIn()){e.preventDefault();toGoogle('signin')}}}   // sign in first: a chosen file can't come along to Google's page and back
  if(S.screen==='c_folder'&&S.folder&&!S.fcFolders) ensureFC();
 }
 function readLogo(f){if(!f||!f.type.startsWith('image/'))return toast('Pick a PNG or JPG');const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');const s=Math.min(img.width,img.height);x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,256,256);S.logo=c.toDataURL('image/png');save();render()};img.src=r.result};r.readAsDataURL(f)}
@@ -427,11 +433,13 @@ const ACT={
  license:()=>{if(!$('#lic').value.trim())return toast('Type a code');S.paid=true;S.tokens=25;save();toast('License code accepted (test)');go('p_band')},
  emaillink:()=>{toast('Test site: no email sent. Opening the computer screens.');setTimeout(()=>go('c_colors'),700)},
  clearlogo:()=>{S.logo='';save();render()},
- pickfolder:()=>gReady()?realPickFolder():TEST?demoPickFolder():askKeys(realPickFolder),
+ pickfolder:()=>gReady()?pickInGoogle('folder'):TEST?demoPickFolder():noGoogle(),
+ gsignin:()=>toGoogle('signin'),
  uselink:()=>{const v=$('#flink').value;const m=v.match(/folders\/([\w-]{10,})/)||v.match(/[?&]id=([\w-]{10,})/);if(!m)return toast('That doesn\'t look like a Drive folder link');
-   if(!gReady()){if(TEST){setFolder({id:m[1],name:'Linked folder',demo:true});return}return askKeys(()=>ACT.uselink())}
-   withToken(async()=>{try{const f=await api(`files/${m[1]}?fields=id,name,mimeType&supportsAllDrives=true`);if(f.mimeType!==MIME.folder)return toast('That link is not a folder');setFolder({id:f.id,name:f.name})}catch(e){toast('Field Commander can\'t open that folder. Use CHOOSE A FOLDER instead.');console.warn(e)}})},
- pickfiles:()=>gReady()?realPickFiles():TEST?demoPickFiles():askKeys(realPickFiles),
+   if(!gReady()){if(TEST){setFolder({id:m[1],name:'Linked folder',demo:true});return}return noGoogle()}
+   // Google only opens a folder to this app after the director OKs it there, so a pasted link goes to Google's page with that one folder showing
+   pickInGoogle('folder',{file_ids:m[1]})},
+ pickfiles:()=>gReady()?pickInGoogle('files'):TEST?demoPickFiles():noGoogle(),
  savesetup:()=>{S.saved=true;save();if(SBX.on)return sandboxDone();toast('Setup saved');go('c_analyze')},
  run:()=>toast('Test site: analysis isn\'t built yet'),
 };
@@ -442,7 +450,8 @@ function sandboxDone(){let old={};try{old=JSON.parse(LS.getItem('rm_brand')||'{}
  // the names Rehearsal.html reads (BR and GD there); it works out the shades of the color by itself
  try{LS.setItem('rm_brand',JSON.stringify(Object.assign(old,{name,short:S.school.trim().replace(/ (high|middle) school$/i,'')||name,color,logo:S.logo||'',sh:undefined})));
   if(S.folder&&!S.folder.demo&&S.fcFolders&&S.fcFolders.top){const f=S.fcFolders;
-   LS.setItem('rm_gdrive',JSON.stringify({keys:{cid:G.clientId,key:G.apiKey},id:S.folder.id,name:S.folder.name,ids:{SHOW:f.top,'SHOW/Scores':f.Music,'SHOW/Drill':f.Drill,'SHOW/Audio':f.Audio,'SHOW/Video':f.Video,SETUP:f.top,'SETUP/AppData':f.top}}))}
+   const files={Drill:[],Scores:[],Audio:[],Video:[]},sel={};S.files.forEach(x=>{const k=x.folder==='Music'?'Scores':x.folder;if(files[k]&&x.src==='drive'){files[k].push({id:x.id,n:x.name,t:'',nw:false});sel[x.id]=x.st==='ok'}});
+   LS.setItem('rm_gdrive',JSON.stringify({files,sel,id:S.folder.id,name:S.folder.name,ids:{SHOW:f.top,'SHOW/Scores':f.Music,'SHOW/Drill':f.Drill,'SHOW/Audio':f.Audio,'SHOW/Video':f.Video,SETUP:f.top,'SETUP/AppData':f.top}}))}
   LS.setItem('fc_testver','paid');LS.setItem('fc_sbdone','1');sessionStorage.removeItem('fc_metonly')}catch(e){return toast('Couldn\'t save that')}
  location.replace('/Rehearsal.html')}
 // the way back while a Sandbox band is being set up (the app's own Settings has it once the band is saved)
@@ -473,6 +482,7 @@ let fcBusy=false;
 async function ensureFC(){
  if(fcBusy)return;fcBusy=true;
  if(S.folder.demo){setTimeout(()=>{fcBusy=false;S.fcFolders={demo:true};save();if(S.screen==='c_folder')render()},700);return}
+ if(!signedIn()){fcBusy=false;$('#fcbox')&&($('#fcbox').innerHTML='<button class="btn" style="margin:0">SIGN IN TO GOOGLE</button>',$('#fcbox button').onclick=ACT.gsignin);return}
  withToken(async()=>{try{
   const q=n=>encodeURIComponent(`name='${n}' and mimeType='${MIME.folder}' and trashed=false and '`);
   const find=async(name,parent)=>{const r=await api(`files?q=${encodeURIComponent(`name='${name}' and mimeType='${MIME.folder}' and trashed=false and '${parent}' in parents`)}&fields=files(id,name)&supportsAllDrives=true&includeItemsFromAllDrives=true`);return r.files[0]};
@@ -484,7 +494,7 @@ async function ensureFC(){
 function addFile(f){const c=classify(f);const x=Object.assign({id:f.id||('l'+Math.random().toString(36).slice(2)),name:f.name,mimeType:f.mimeType||'',src:f.src},c);
  S.files=S.files.filter(y=>!(y.failed&&y.name===x.name));   // a file that didn't upload can be tried again
  if(S.files.some(y=>y.name===x.name&&y.src===x.src))return null;S.files.push(x);save();return x}
-function addLocal(list){if(!list.length)return;const added=list.map(f=>{const x=addFile({name:f.name,mimeType:f.type,src:'upload'});return x&&{x,f}}).filter(Boolean);
+function addLocal(list){if(!list.length)return;if(needSignIn())return toGoogle('signin');const added=list.map(f=>{const x=addFile({name:f.name,mimeType:f.type,src:'upload'});return x&&{x,f}}).filter(Boolean);
  if(gReady()&&S.fcFolders&&!S.fcFolders.demo){go('c_files');uploadAll(added)}else{go('c_files');if(!gReady())toast(TEST?'Demo mode: files are listed but not uploaded':'Connect Google Drive first (Google Folder step)')}}
 function logLine(t){const l=$('#uplog');if(!l)return;if(!l.firstChild)l.innerHTML='<div class="log"></div>';l.firstChild.textContent+=t+'\n';l.firstChild.scrollTop=1e9}
 function uploadAll(items){withToken(async()=>{for(const {x,f} of items){const parent=S.fcFolders[x.folder]||S.fcFolders.top;logLine(`Uploading ${x.name} → ${x.folder==='Other'?'Field Commander Files':x.folder}…`);
@@ -492,23 +502,30 @@ function uploadAll(items){withToken(async()=>{for(const {x,f} of items){const pa
    const r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name',{method:'POST',headers:{Authorization:'Bearer '+token},body:fd});if(!r.ok)throw new Error(r.status);const j=await r.json();x.id=j.id;x.src='drive';save();logLine('  ✓ saved to Drive')}
   catch(e){x.failed=true;x.st='fix';x.fix='Didn\'t upload. Add it again';save();if(S.screen==='c_files'||S.screen==='c_review')render();logLine('  ✗ '+x.name+' upload failed ('+e.message+')')}}})}
 
-/* ---------- real Google ---------- */
-let token=null,tokenExp=0,tokenClient=null,gapiLoaded=false,gisLoaded=false;
-function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
-async function loadGoogle(){if(!gisLoaded){await loadScript('https://accounts.google.com/gsi/client');gisLoaded=true}
- if(!gapiLoaded){await loadScript('https://apis.google.com/js/api.js');await new Promise(r=>gapi.load('picker',r));gapiLoaded=true}}
-async function withToken(fn){try{await loadGoogle()}catch(e){return toast('Couldn\'t load Google. Check your connection.')}
- if(token&&Date.now()<tokenExp-60000)return fn();
- if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:G.clientId,scope:'https://www.googleapis.com/auth/drive.file',callback:()=>{}});
- tokenClient.callback=r=>{if(r.error)return toast('Google sign-in was cancelled');token=r.access_token;tokenExp=Date.now()+r.expires_in*1000;render();fn()};
- tokenClient.requestAccessToken({prompt:token?'':'consent',login_hint:SBX.on?undefined:S.email||undefined})}
-async function api(path,opt={}){const r=await fetch('https://www.googleapis.com/drive/v3/'+path,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+token,'Content-Type':'application/json'},opt.headers||{})}));if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,200));return r.headers.get('content-type')?.includes('json')?r.json():r.text()}
-function picker(views,multi,cb){const b=new google.picker.PickerBuilder().setOAuthToken(token).setDeveloperKey(G.apiKey).setCallback(d=>{if(d.action===google.picker.Action.PICKED)cb(d.docs)}).setOrigin(location.protocol+'//'+location.host);
- if(G.appId)b.setAppId(G.appId);if(multi)b.enableFeature(google.picker.Feature.MULTISELECT_ENABLED);b.enableFeature(google.picker.Feature.SUPPORT_DRIVES);views.forEach(v=>b.addView(v));b.build().setVisible(true)}
-function realPickFolder(){withToken(()=>{const v=new google.picker.DocsView(google.picker.ViewId.FOLDERS).setSelectFolderEnabled(true).setIncludeFolders(true).setMimeTypes(MIME.folder);
- picker([v],false,docs=>setFolder({id:docs[0].id,name:docs[0].name}))})}
-function realPickFiles(){withToken(()=>{const v=new google.picker.DocsView(google.picker.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(false);if(S.folder&&!S.folder.demo)v.setParent(S.folder.id);
- picker([v],true,async docs=>{const added=docs.map(d=>addFile({id:d.id,name:d.name,mimeType:d.mimeType,src:'drive'})).filter(Boolean);go('c_files');await checkReadable(added)})})}
+/* ---------- real Google ----------
+   Google's own full page: sign in and pick a folder or files there, then Google sends the director back here. No pop-up window and no keys to paste,
+   so it also works in the iPhone home-screen app. The app only sees what was picked and what it makes itself (drive.file).
+   The pass Google sends back lasts about an hour and is kept for this visit only. */
+let token=null,tokenExp=0;
+try{const k=JSON.parse(sessionStorage.getItem('fcGoogleTok')||'null');if(k&&Date.now()<k.exp){token=k.t;tokenExp=k.exp}}catch(e){}
+const signedIn=()=>!!token&&Date.now()<tokenExp-60000;
+const needSignIn=()=>gReady()&&S.fcFolders&&!S.fcFolders.demo&&!signedIn();
+const noGoogle=()=>toast('Google Drive isn\'t connected to Field Commander yet');
+function toGoogle(kind,more){if(!gReady())return noGoogle();const st=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');LS.setItem('fcGoogleGo',JSON.stringify({st,kind}));save();
+ location.replace('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:cid(),redirect_uri:location.origin+'/admin/',response_type:'token',scope:'https://www.googleapis.com/auth/drive.file',state:st,...more}))}
+function pickInGoogle(kind,more){toGoogle(kind,Object.assign({prompt:'consent',trigger_onepick:'true'},kind==='folder'?{allow_folder_selection:'true',mimetypes:MIME.folder}:{allow_multiple:'true'},more))}
+function withToken(fn){if(signedIn())return fn();toGoogle('signin')}
+async function fromGoogle(q){let go={};try{go=JSON.parse(LS.getItem('fcGoogleGo')||'{}')}catch(e){}LS.removeItem('fcGoogleGo');
+ if(q.get('error'))return toast(q.get('error')==='access_denied'?'Google sign-in was cancelled':'Google said: '+q.get('error'));
+ if(!go.st||go.st!==q.get('state'))return toast('Google sign-in didn\'t finish. Try again.');
+ token=q.get('access_token');tokenExp=Date.now()+(+q.get('expires_in')||3600)*1000;try{sessionStorage.setItem('fcGoogleTok',JSON.stringify({t:token,exp:tokenExp}))}catch(e){}
+ if(go.kind==='signin'){render();return S.screen==='c_files'?toast('Signed in. Now choose your files.'):0}
+ const ids=(q.get('picked_file_ids')||'').split(',').filter(Boolean);if(!ids.length)return toast(go.kind==='folder'?'No folder was picked':'No files were picked');
+ try{const got=await Promise.all(ids.map(id=>api(`files/${encodeURIComponent(id)}?fields=id,name,mimeType&supportsAllDrives=true`)));
+  if(go.kind==='folder'){const f=got.find(x=>x.mimeType===MIME.folder);if(!f)return toast('That is not a folder. Pick a folder.');S.screen='c_folder';setFolder({id:f.id,name:f.name});return}
+  const added=got.filter(x=>x.mimeType!==MIME.folder).map(d=>addFile({id:d.id,name:d.name,mimeType:d.mimeType,src:'drive'})).filter(Boolean);go.kind='';S.screen='c_files';save();render();await checkReadable(added)
+ }catch(e){console.warn(e);toast('Couldn\'t open that in Google Drive. Try again.')}}
+async function api(path,opt={}){const r=await fetch('https://www.googleapis.com/drive/v3/'+path,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+token,'Content-Type':'application/json'},opt.headers||{})}));if(r.status===401){token=null;try{sessionStorage.removeItem('fcGoogleTok')}catch(e){}}if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,200));return r.headers.get('content-type')?.includes('json')?r.json():r.text()}
 async function checkReadable(list){for(const x of list){try{
   if(x.mimeType===MIME.doc){x.st='checking';render();const t=await api(`files/${x.id}/export?mimeType=text/plain`);x.st='ok';x.readNote=`read it: ${t.length.toLocaleString()} characters`}
   else if(x.mimeType===MIME.sheet){x.st='checking';render();const t=await api(`files/${x.id}/export?mimeType=text/csv`);x.st='ok';x.readNote=`read it: ${t.split('\n').length} rows`}
@@ -516,24 +533,15 @@ async function checkReadable(list){for(const x of list){try{
   logLine(`✓ Can open ${x.name}`)}catch(e){x.st='fix';x.fix='Field Commander can\'t open this file';logLine(`✗ ${x.name}: ${e.message}`)}save();render()}}
 
 
-function askKeys(then){loadGoogle().catch(()=>{});modal(`<div style="padding:22px"><b style="font-size:18px">Connect Google Drive</b>
- <div class="muted" style="margin:6px 0 10px">One time on this device. Paste the same two values you used in the app's Google Drive settings (from Google Cloud).</div>
- <div class="lab">CLIENT ID</div><input class="field" id="k1" placeholder="….apps.googleusercontent.com" autocomplete="off" spellcheck="false">
- <div class="lab">API KEY</div><input class="field" id="k2" placeholder="AIza…" autocomplete="off" spellcheck="false">
- <div class="btns"><button class="btn out" id="kc">CANCEL</button><button class="btn" id="ks">CONNECT</button></div></div>`);
- $('#kc').onclick=closeModal;$('#ks').onclick=()=>{const a=$('#k1').value.trim(),b=$('#k2').value.trim();if(!a.endsWith('.apps.googleusercontent.com')||!b)return toast('Check both values');
-  G.clientId=a;G.apiKey=b;delete G.fromApp;LS.setItem('fcSetupGoogle',JSON.stringify({clientId:a,apiKey:b}));closeModal();render();then()}}
 /* ---------- Google settings ---------- */
 $('#gset').onclick=()=>{modal(`<div style="padding:22px"><b style="font-size:18px">Google settings (test site)</b>
- <div class="muted" style="margin:6px 0 10px">Leave these empty to use the demo Drive. To use a real Google Drive, make an OAuth client and an API key in Google Cloud, and add this page's address (<b>${esc(location.origin)}</b>) as an authorized JavaScript origin. These stay in this browser only.</div>
+ <div class="muted" style="margin:6px 0 10px">Leave these empty to use the demo Drive. To use a real Google Drive, make an OAuth client in Google Cloud, and add <b>${esc(location.origin)}/admin/</b> as an authorized redirect URI. These stay in this browser only.</div>
  <div class="lab">OAUTH CLIENT ID</div><input class="field" id="g1" value="${esc(G.clientId||'')}" placeholder="1234-abc.apps.googleusercontent.com">
- <div class="lab">API KEY</div><input class="field" id="g2" value="${esc(G.apiKey||'')}" placeholder="AIza...">
- <div class="lab">PROJECT NUMBER (APP ID)</div><input class="field" id="g3" value="${esc(G.appId||'')}" placeholder="123456789012">
- <div class="btns"><button class="btn out" id="gc">CANCEL</button><button class="btn out" id="gclr">USE DEMO</button><button class="btn" id="gs">SAVE</button></div></div>`);
+  <div class="btns"><button class="btn out" id="gc">CANCEL</button><button class="btn out" id="gclr">USE DEMO</button><button class="btn" id="gs">SAVE</button></div></div>`);
  $('#gc').onclick=closeModal;$('#gclr').onclick=()=>{LS.removeItem('fcSetupGoogle');(location.reload())};
- $('#gs').onclick=()=>{LS.setItem('fcSetupGoogle',JSON.stringify({clientId:$('#g1').value.trim(),apiKey:$('#g2').value.trim(),appId:$('#g3').value.trim()}));(location.reload())}};
+ $('#gs').onclick=()=>{LS.setItem('fcSetupGoogle',JSON.stringify({clientId:$('#g1').value.trim()}));(location.reload())}};
 render();
-if(gReady())loadGoogle().catch(()=>{});
+if(BACK)fromGoogle(BACK);
 // works with no signal: the service worker saves this screen, Met Only and the main app on the phone
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('/sw.js').catch(()=>{}); }
 </script></body></html>

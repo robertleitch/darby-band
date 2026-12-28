@@ -5848,7 +5848,7 @@ function gdRender(){ const w=$('gdCard'); if(!w) return; let h='<div class="sl">
   const msg=GD_MSG?`<small class="gdmsg">${gdEsc(GD_MSG)}</small>`:'';
   if(!GD.id){
     h+=`<div class="gdbox"><div class="gdrow">${DRVI}<div><b>Google Drive: not connected</b><small>Pick the band's Drive folder. The app keeps its scores, drill and audio there.</small></div></div>
-      ${gdReady()&&!GD_OPEN?'':gdKeysHtml()}<button class="gdbtn pri" data-a="pick">Connect Google Drive</button>${msg}
+      ${SBX.on||(gdReady()&&!GD_OPEN)?'':gdKeysHtml()}<button class="gdbtn pri" data-a="pick">Connect Google Drive</button>${msg}
       ${gdReady()?`<button class="gdlink" data-a="keys">${GD_OPEN?'Hide':'Change'} Google keys</button>`:''}</div>`;
   } else {
     const ready=gdFoldersReady();
@@ -5858,7 +5858,7 @@ function gdRender(){ const w=$('gdCard'); if(!w) return; let h='<div class="sl">
       <button class="gdbtn" data-a="pick">Change folder</button>
       ${ready?`<button class="gdbtn done" data-a="setup">✓ Folders ready</button>`:`<button class="gdbtn pri" data-a="setup" ${GD_BUSY?'disabled':''}>${GD_BUSY==='setup'?'Setting up…':FOLDI.replace('gdf','gdf w')+' Set up folders'}</button>
       <small>Makes these inside ${gdEsc(GD.name||'the folder')} (skips any already there): SHOW (with Scores, Drill, Audio, Video inside) and SETUP (with AppData inside)</small>`}
-      ${msg}<button class="gdlink" data-a="keys2">Google keys</button>${GD_OPEN==='keys'?gdKeysHtml():''}</div>`; }
+      ${msg}${SBX.on?'':`<button class="gdlink" data-a="keys2">Google keys</button>${GD_OPEN==='keys'?gdKeysHtml():''}`}</div>`; }
     else if(msg) h+=msg;
     if(ready){ h+='<div class="gdlist">'; GD_SHOWN.forEach(s=>{ const fs=GD.files[s], op=!!GD_SUBOPEN[s];
         const cnt=fs?`${fs.length} file${fs.length===1?'':'s'} · ${fs.filter(f=>GD.sel[f.id]).length} in use`:(GD_BUSY==='scan'?'reading…':'tap to read');
@@ -5866,10 +5866,10 @@ function gdRender(){ const w=$('gdCard'); if(!w) return; let h='<div class="sl">
         if(op&&fs){ if(!fs.length) h+=`<div class="gdfi empty">Nothing in ${s} yet. Add files to SHOW / ${s} in Google Drive.</div>`;
           fs.forEach(f=>{ const on=!!GD.sel[f.id], sib=/\.sibz?$/i.test(f.n);
             h+=`<label class="gdfi"><input type="checkbox" data-f="${f.id}" ${on?'checked':''}><span class="bx"></span><span class="nm">${gdEsc(f.n)}<small>${sib?'Sibelius file: export MusicXML to use it':(f.t?'changed '+new Date(f.t).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'')}</small></span>${f.nw?'<span class="nw">NEW</span>':''}</label>`; }); } });
-      h+=`<button class="gdlink" data-a="scan">${GD_BUSY==='scan'?'Reading Drive…':'↻ Check Drive for new files'}</button></div>`; } }
+      h+=SBX.on?'</div>':`<button class="gdlink" data-a="scan">${GD_BUSY==='scan'?'Reading Drive…':'↻ Check Drive for new files'}</button></div>`; } }
   w.innerHTML=h;
   w.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{ e.preventDefault(); const a=b.dataset.a;
-    if(a==='pick') gdTap(gdPick);
+    if(a==='pick'){ if(SBX.on) location.replace('/admin/?folder=1'); else gdTap(gdPick); }   // the Sandbox picks its folder on the setup page, like a new director: no keys
     else if(a==='toggle'){ GD_OPEN=!GD_OPEN; GD_MSG=''; gdRender(); }
     else if(a==='keys'){ GD_OPEN=!GD_OPEN; gdRender(); }
     else if(a==='keys2'){ GD_OPEN=GD_OPEN==='keys'?true:'keys'; gdRender(); }
@@ -5953,7 +5953,7 @@ html body.mottl #mcLine:not(#zz){top:71px}`; document.head.appendChild(st);
   setTimeout(()=>{ ttlUI(); tcUI(); },0); })();
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=83;
+const APP_V=84;
 try{ $('verNum').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
