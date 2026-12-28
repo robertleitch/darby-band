@@ -1,7 +1,7 @@
 /* Field Commander · Metronome Only (free) with Blocks and Chains.
    One self-contained module so the main app can load the same engine later.
    Use: FCMet.mount(element, {onHome}) · FCMet.stop()
-   The full app also passes voice (what its hold-to-talk button shows), onVoice(button) and onSounds() for a SOUNDS tab.
+   The full app also passes voice (what its hold-to-talk button shows) and onVoice(button).
    Data is kept on this device (localStorage "fcmet.v1"). Item formats match Rehearsal.html:
    block {id,name,ts:[n,d],a,b,bars,crv}, chain {id,name,items:[{t:'ref',id}|{t:'loop'}|{t:'stop',n}|{t:'hold',n,sec}|{t:'div',name}|{t:'chain',id}]} */
 (function(){
@@ -14,7 +14,6 @@ const ICON={
  blocks:'<svg viewBox="0 0 24 24" class="fx-ic"><rect x="2.5" y="5" width="8.5" height="14" rx="2"/><rect x="13" y="5" width="8.5" height="14" rx="2"/><path d="M2.5 12h8.5M13 12h8.5"/></svg>',
  chains:'<svg viewBox="0 0 24 24" class="fx-ic"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>',
  plan:'<svg viewBox="0 0 24 24" class="fx-ic"><path d="M10 6h11M10 12h11M10 18h11M3 6l1.4 1.4L7 4.8M3 12l1.4 1.4L7 10.8M3 18l1.4 1.4L7 16.8"/></svg>',
- sounds:'<svg viewBox="0 0 24 24" class="fx-ic"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
  sort:'<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l7 7.5H5z M12 21l-7-7.5h14z" fill="#1c2733"/></svg>',
  up:'<svg viewBox="0 0 10 7" width="11" height="8"><path d="M1 6 L5 2 L9 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>'};
 /* icons on the popup buttons (Edit, Duplicate, Share, Delete ...): 22px, left of the label */
@@ -295,7 +294,7 @@ function render(){if(!root)return;closePop(true);
 
 /* ======== BUILD ======== */
 function buildHTML(){const tab=DB.tab||'blocks';
- const tabs=`<div class="fx-tabs">${[['blocks','BLOCKS'],['chains','CHAINS'],['plan','PLAN'],...(opts.onSounds?[['sounds','SOUNDS']]:[])].map(([k,l])=>`<button data-tab="${k}" class="fx-ch ${tab===k?'on':''}">${ICON[k]}${l}</button>`).join('')}</div>`;
+ const tabs=`<div class="fx-tabs">${[['blocks','BLOCKS'],['chains','CHAINS'],['plan','PLAN']].map(([k,l])=>`<button data-tab="${k}" class="fx-ch ${tab===k?'on':''}">${ICON[k]}${l}</button>`).join('')}</div>`;
  if(tab==='chains'&&UI.chain&&chn(UI.chain))return tabs+builderHTML();
  if(tab==='chains')return tabs+chainsHTML();
  if(tab==='plan')return tabs+planHTML();
@@ -344,7 +343,7 @@ function bindPlan(){$('#fxNewP').onclick=()=>planEdit(null);
   ck.onclick=flip;ck.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}};
   el.querySelector('p').onclick=()=>planPop(x)})}
 function bindBuild(){
- $$('[data-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.tab==='sounds'){opts.onSounds();return}DB.tab=b.dataset.tab;UI.chain=null;save();render()});
+ $$('[data-tab]').forEach(b=>b.onclick=()=>{DB.tab=b.dataset.tab;UI.chain=null;save();render()});
  $$('[data-sort]').forEach(b=>b.onclick=()=>sortPop(b.dataset.sort));
  if($('#fxNewB'))$('#fxNewB').onclick=()=>blockEditor(null);
  $$('[data-b]').forEach(el=>el.onclick=()=>blockPop(el.dataset.b));
