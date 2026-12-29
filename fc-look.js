@@ -707,6 +707,26 @@ body.met.freem #hud,body.met.freem #infoRow{display:none!important}
 #fieldWrap #setGrid :is(.sn,.bp,.sgpt b){${HEAD}}
 #fieldWrap #setGrid .sbk .bp.r{font-size:17px!important;color:#b4582a!important}
 #setGrid .sbk.cued{${box('cue-st')}}
+/* the Met's blocks of the show, field side (.sbk) and note side (.c2sq): PLAN's block (.fx-ts) plus the bar that fills. Three across on a phone, more on a wide screen */
+#c2Strip.bks{grid-template-columns:repeat(auto-fill,minmax(min(110px,30%),1fr))!important;gap:7px!important}
+.bk3.bk3{position:relative!important;height:auto!important;aspect-ratio:1/1!important;min-width:0!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-evenly!important;gap:0!important;padding:14.2% 0 7%!important;container-type:inline-size;overflow:visible!important;scroll-margin:84px 0 8px!important}
+#fieldWrap #setGrid .bk3 .sn,#fieldWrap #c2Strip .bk3 .sn{${HEAD}display:flex!important;align-items:center!important;gap:4px!important;padding:0!important;background:none!important;color:var(--k-main)!important;font-size:20px!important;font-size:min(22px,18.6cqw)!important;line-height:1!important;letter-spacing:0!important;white-space:nowrap!important}
+.bk3 .sn svg{width:14px!important;height:11px!important;fill:none!important;stroke:currentColor!important;stroke-width:3!important;position:relative!important;top:1px!important}
+.bk3.bk3 .t2{flex:none!important;padding:0!important;min-height:0!important}
+#fieldWrap #setGrid .bk3 .bp,#fieldWrap #setGrid .sbk.bk3 .bp.r,#fieldWrap #c2Strip .c2sq.bk3 .t2 b{font-size:16px!important;font-size:min(17px,14.5cqw)!important;line-height:1.06!important;letter-spacing:0!important;padding:0!important;margin:0!important;top:0!important;white-space:nowrap!important}
+#fieldWrap #setGrid .sbk.bk3.up .bp.r,#fieldWrap #c2Strip .c2sq.bk3.acc .t2 b{color:#2a5ea8!important}
+.bk3.bk3 .sbr,.bk3.bk3 .mid{display:block!important;position:relative!important;flex:none!important;width:84%!important;height:5px!important;min-height:0!important;margin:0!important;padding:0!important;background:#e3e9f1!important;overflow:hidden!important}
+.bk3.bk3 .sbr i,.bk3.bk3 .mid i{display:block!important;position:static!important;height:100%!important;border-radius:0!important;background:#b3261e!important}
+.bk3.bk3 small{${TEXT}font-style:normal!important;font-weight:500!important;letter-spacing:0!important;padding:0!important;margin:0!important;white-space:nowrap!important;color:var(--k-main)!important;font-size:10px!important;font-size:min(12px,10.4cqw)!important;line-height:1.25!important}
+.bk3.bk3 small.ts{position:absolute!important;left:7px!important;top:4px!important;line-height:1.1!important;color:#5d6773!important}
+.bk3.bk3 small.ms{border:1.5px solid var(--k-main)!important;background:#fff!important;padding:0 3px!important;font-weight:600!important;font-size:11px!important;font-size:min(13px,11.2cqw)!important;line-height:1.2!important}
+.c2sq.bk3.done{opacity:1!important}
+#setGrid .bk3.up,.c2sq.bk3.acc{${box('t-up')}}
+#setGrid .bk3.dn{${box('t-dec')}}
+#setGrid .bk3.up.now,.c2sq.bk3.acc.on{${box('on-up')}}
+#setGrid .bk3.dn.now{${box('on-dec')}}
+#setGrid .bk3.up.cued,.c2sq.bk3.acc.cued{${box('cue-up')}}
+#setGrid .bk3.dn.cued{${box('cue-dec')}}
 #setGrid .sbk.pickA{${box('on-st')}}
 .fx-voice.on,#topBar #bMic.on{${box('stop')}color:#fff!important}
 #topBar #bMic,.fx-voice{white-space:nowrap!important;justify-content:center!important;padding-left:4px!important;padding-right:4px!important;gap:clamp(3px,calc(var(--rw,100vw)*.08 - 27px),8px)!important;overflow:hidden!important}
