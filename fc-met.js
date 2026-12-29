@@ -389,7 +389,9 @@ const ownKW=()=>[...new Set(PLAN.flatMap(x=>x.on||[]))].filter(k=>!isKW(k)&&!isP
 const kwAt=k=>{const i=KW.findIndex(x=>x[0]===k),p=showParts().indexOf(k);return i>=0?i:k==='Other'?9999:p>=0?100+p:isPart(k)?200+ +k.slice(5):999};
 const kwSort=a=>[...new Set(a)].sort((a,b)=>kwAt(a)-kwAt(b)||a.localeCompare(b));
 const autoTags=t=>planTags(t).concat([...showParts().filter(p=>!isPart(p)),...ownKW()].filter(k=>kwN(t).includes(kwN(k))));
-const tagsOf=x=>kwSort(autoTags(x.text).filter(k=>!(x.off||[]).includes(k)).concat(x.on||[]));
+/* what the words say, plus the part of the block the to-do goes with */
+const autoOf=(text,x)=>{const t=tieOf({text,tie:x.tie}),a=autoTags(text);return t&&!a.includes(t.b.p)?a.concat(t.b.p):a};
+const tagsOf=x=>kwSort(autoOf(x.text,x).filter(k=>!(x.off||[]).includes(k)).concat(x.on||[]));
 /* [header, items] in a fixed order: the keywords, the parts, the user's own, then Other. Only headers with something under them. */
 function planHeads(list){const M=new Map();list.forEach(x=>{const t=tagsOf(x);(t.length?t:['Other']).forEach(k=>{if(!M.has(k))M.set(k,[]);M.get(k).push(x)})});return kwSort([...M.keys()]).map(k=>[k,M.get(k)])}
 /* The spot in the show a to-do goes with (the full app only, opts.show). x.tie: missing = found in its own words; {s,p,k} = picked by hand (show, part, first beat of the block), with set when it was made at a set in the Drill; 0 = taken off by hand. */
@@ -429,7 +431,7 @@ function planEdit(x,st){const H=!x&&opts.show&&opts.show.here();st=st||{text:''}
  const ok=()=>{const t=inp.value.trim();if(!t){inp.focus();return}let it=x;if(x){x.text=t;kw()}else {PLAN.push(it={id:uid('p'),text:t,done:false});if(at)at(it)}if(UI.plan.tab==='todo'){const s=UI.plan.sec;if(s!=='all'&&!tagsOf(it).some(k=>'t:'+k===s))UI.plan.sec='all'}planSave();
   if(!x){const r=$(`[data-p="${it.id}"]`);if(r)r.scrollIntoView({block:'nearest'})}};
  card.querySelector('#lS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};if(opts.listen)micBind(card,inp)}
-/* The block under the words. Returns what Save does with it: the tie, and the block's part as a keyword. */
+/* The block under the words. Returns what Save does with it: the tie. */
 function atSpot(card,inp,H,st){const box=card.querySelector('#lB'),S=opts.show;
  const now=()=>{if(st.pick!==undefined)return{tie:st.pick,o:st.pick?S.get(st.pick):null};const w=S.find(inp.value),h=S.get(H);
   return w&&(st.gone||!h||!(w.part&&w.b.p===h.b.p||w.b.p===h.b.p&&w.b.k===h.b.k))?{o:w}:st.gone||!h?{o:null}:{tie:H,o:h}};
@@ -438,7 +440,7 @@ function atSpot(card,inp,H,st){const box=card.querySelector('#lB'),S=opts.show;
   tapKey(box.querySelector('#lT'),()=>{st.text=inp.value;const again=()=>planEdit(null,st);blkPick({text:st.text,tie:tie||S.tie(o.b.p,o.b.k)},st.text.trim()?planHero({text:st.text.trim()}):'',t=>{st.pick=t;again()},again)});
   box.querySelector('#lO').onclick=()=>{if(tie===H)st.gone=1;else st.pick=0;if(st.gone&&S.find(inp.value))st.pick=0;draw()}};
  inp.addEventListener('input',draw);inp.addEventListener('words',draw);draw();
- return it=>{const {tie}=now();if(tie===undefined)return;it.tie=tie;if(tie&&!autoTags(it.text).includes(tie.p))it.on=[tie.p]}}
+ return it=>{const {tie}=now();if(tie===undefined)return;it.tie=tie}}
 let hear=null;   // the listening in progress, dropped when its popup closes
 function micBind(card,inp){const b=card.querySelector('#lV'),say=card.querySelector('#lE');let t0=0,quiet=0;
  const msg=m=>{say.textContent=m||'';say.hidden=!m},off=()=>{b.classList.remove('on');inp.placeholder='Add a to-do';clearTimeout(quiet)};
@@ -455,7 +457,7 @@ function micBind(card,inp){const b=card.querySelector('#lV'),say=card.querySelec
  inp.addEventListener('input',()=>{msg('');if(hear)hear.drop()})}
 /* Every keyword as a button, on or off for this to-do; + NEW makes one. Nothing is kept until Save, which calls what this returns. */
 function kwFix(card,inp,x){const box=card.querySelector('#lK'),on=new Set(x.on||[]),off=new Set(x.off||[]),mine=new Set(on);let adding=false;
- const auto=()=>autoTags(inp.value),has=k=>on.has(k)||auto().includes(k)&&!off.has(k);
+ const auto=()=>autoOf(inp.value,x),has=k=>on.has(k)||auto().includes(k)&&!off.has(k);
  const flip=k=>{if(has(k)){on.delete(k);if(auto().includes(k))off.add(k)}else{off.delete(k);if(!auto().includes(k))on.add(k)}};
  const all=()=>kwSort([...KW.map(k=>k[0]),...showParts(),...PLAN.flatMap(y=>tagsOf(y)),...auto(),...ownKW(),...mine]);
  const take=()=>{const i=box.querySelector('input');adding=false;if(!i)return;let n=i.value.trim().replace(/\s+/g,' ');if(!kwN(n).trim()||/^(all|other)$/i.test(n))return;const p=n.match(/^part (\d{1,2})$/i);n=p?'Part '+ +p[1]:all().find(k=>kwN(k)===kwN(n))||n;mine.add(n);if(!has(n))flip(n)};
@@ -500,7 +502,7 @@ function bindPlan(){const day=UI.plan.tab==='day';$('#fxNewP').onclick=()=>day?c
  $$('[data-pt]').forEach(b=>b.onclick=()=>{if(UI.plan.tab!==b.dataset.pt){UI.plan.tab=b.dataset.pt;render()}});
  $$('[data-f]').forEach(e=>tapKey(e,()=>{const f=e.dataset.f;if(UI.plan.tab==='todo')UI.plan.sec=UI.plan.sec===f?'':f;else foldSet(f,!planOpen(f));planDraw()}));
  $$('[data-add]').forEach(e=>tapKey(e,()=>dayAdd(e.dataset.add)));
- $$('[data-p]').forEach(el=>{const x=PLAN.find(y=>y.id===el.dataset.p);tapKey(el.querySelector('.ck'),()=>{x.done=!x.done;planSave()});el.querySelectorAll('p,.fx-k').forEach(e=>e.onclick=()=>planPop(x));const b=el.querySelector('[data-tie]');if(b)b.onclick=()=>{const t=tieOf(x);if(t)opts.show.open(t.b,x.tie)}})}
+ $$('[data-p]').forEach(el=>{const x=PLAN.find(y=>y.id===el.dataset.p);tapKey(el.querySelector('.ck'),()=>{x.done=!x.done;planSave()});el.querySelectorAll('p,.fx-k').forEach(e=>e.onclick=()=>planPop(x));const b=el.querySelector('[data-tie]');if(b)b.onclick=()=>{const t=tieOf(x);if(t)opts.show.open(t.b,x.tie,t.set)}})}
 function bindBuild(){
  $$('[data-tab]').forEach(b=>b.onclick=()=>{DB.tab=b.dataset.tab;UI.chain=null;save();render()});
  $$('[data-sort]').forEach(b=>b.onclick=()=>sortPop(b.dataset.sort));
