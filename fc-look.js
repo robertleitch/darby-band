@@ -829,8 +829,26 @@ ${onPhone(['#moHome img'],['.fx-fc img'])}{width:22px!important;height:22px!impo
 ${onPhone(['#fcMode'],['.fx-sw'])}{width:clamp(112px,calc((${RW} - 429px)*99),158px)!important;flex:none!important}
 ${onPhone(['#fcMode>button'],['.fx-sw>button'])}{flex:1 1 0!important;width:auto!important;min-width:0!important;gap:clamp(0px,calc((${RW} - 429px)*99),6px)!important}
 ${onPhone(['#fcMode>button svg'],['.fx-sw>button svg'])}{width:clamp(0px,calc((${RW} - 429px)*99),18px)!important;margin-left:0!important}
-/* the PLAN page over the sideways Drill: clear of the camera at either end */
-body.dLon #moBuild{padding:14px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))!important}
+/* PLAN: TO-DO | SCHEDULE, folding boxes, day tags, the add box and the month */
+#moBuild .fx-sw.fx-psw,${PHM.map(b=>b+' #moBuild .fx-sw.fx-psw').join(',')}{width:auto!important;flex:0 1 214px!important}
+#moBuild .fx-sw.fx-psw>button,${PHM.map(b=>b+' #moBuild .fx-sw.fx-psw>button').join(',')}{flex:1 1 0!important;width:auto!important;min-width:0!important}
+.fx-ret{flex:0 1 150px!important}
+.fx-cc.fx-fd{padding:0 0 3px!important;gap:0!important}
+.fx-fdh b{font-size:21px!important;letter-spacing:.3px!important}
+.fx-tag{${HEAD}font-size:16px!important;line-height:1!important;letter-spacing:.3px!important;padding:4px 8px 5px!important;background:var(--k-second)!important;clip-path:${CUT(4)}}
+.fx-pa{${HEAD}font-size:19px!important;letter-spacing:.3px!important}
+.fx-pf input{${box('field')}${TEXT}padding:0 14px!important;font-size:18px!important;font-weight:500!important;color:#1c2733!important}
+.fx-card .fx-mic{padding:0 0 3px!important}.fx-mic svg{width:26px!important;height:26px!important;margin:0!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important;stroke-linecap:round!important}
+.fxm .fx-mic.on{${box('act')}color:#fff!important}
+.fx-mo span{${HEAD}font-size:25px!important;color:var(--k-main)!important}
+.fx-mo button{background:none!important;border:0!important;padding:0!important;color:var(--k-main)!important}
+.fx-cal i{${HEAD}font-size:14px!important}
+.fxm .fx-cd{${TEXT}background:none!important;border:0!important;border-radius:0!important;padding:0!important;font-size:17px!important;font-weight:500!important;font-style:normal!important;letter-spacing:0!important;color:var(--k-main)!important}
+.fxm .fx-cd.old{color:#8a97a5!important}
+.fxm .fx-cd.now{text-decoration:underline!important;text-underline-offset:4px!important}
+.fxm .fx-cd.on{background:var(--k-main)!important;color:#fff!important;clip-path:${CUT(6)}}
+/* the PLAN page sideways on a phone: clear of the camera at either end */
+body.planS #moBuild,body.dLon #moBuild{padding:14px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))!important}
 `;
 
 window.FCLook={theme,
