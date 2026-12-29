@@ -875,7 +875,7 @@ body.zoomed svg#field{border-radius:8px!important}
 .zoomtag{left:var(--zl,8px)!important;bottom:var(--zb,8px)!important}
 /* ---- dot card ---- */
 .dotcard{position:absolute;z-index:6;width:min(300px,calc(100% - 16px));background:var(--panel);color:var(--ink);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:8px 10px 8px;font:12.5px/1.3 system-ui;pointer-events:auto}
-.dotcard[hidden]{display:none}
+.dotcard[hidden]{display:none!important}
 .dotcard .dch{display:flex;align-items:center;gap:7px;margin-bottom:2px}
 .dotcard .dcl{min-width:30px;height:24px;padding:0 5px;border-radius:6px;color:#fff;font:600 13px/24px system-ui;text-align:center;box-shadow:inset 0 0 0 2px #0003}
 .dotcard .dcn{font-weight:600;font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1813,7 +1813,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=103" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=104" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2132,7 +2132,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=103"></script>
+<script src="/fc-look.js?v=104"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -5592,7 +5592,7 @@ try{ DL.mode=localStorage.getItem('rm_dlmode')||'set'; }catch(e){}
   <button id="dLtab" aria-label="Show"><span>‹</span><b>S</b><b>H</b><b>O</b><b>W</b><span>‹</span></button>
   <div id="dLrail"><button id="dLv">${MICI2}VOICE</button>
     <div id="dLsu"><button id="dLtg"></button><div id="dLst"><i></i><em></em></div></div>
-    <div id="dLic"><button class="ic" id="dLmu" aria-label="Music">♪</button><button class="ic" id="dLzo" aria-label="Follow my dot">${MAGI}</button></div>
+    <div id="dLic"><button class="ic" id="dLmu" aria-label="Music">♪</button><button class="ic" id="dLzo" aria-label="Follow">${MAGI}</button></div>
     <button class="ic" id="dLg" aria-label="Settings">⚙</button></div>
   <div id="dLbot"><button id="dLp">◀ SET</button><div id="dLinfo"><div class="r1"><div><span>SET</span><b id="dLs">1</b></div><div><span>COUNT</span><b id="dLc">–</b></div><div><span>MEAS</span><b id="dLm2">–</b></div></div><div class="r2" id="dLme"></div></div>
     <button id="dLn">SET ▶</button><button class="thin" id="dLmi">−</button><button id="dLsp">100%</button><button class="thin" id="dLpl">+</button><button id="dLgo">▶ PLAY</button></div>`;
@@ -5600,7 +5600,6 @@ try{ DL.mode=localStorage.getItem('rm_dlmode')||'set'; }catch(e){}
   const k=(id,f)=>{ $(id).onclick=f; };
   k('dLp',()=>$('bPrev').click()); k('dLn',()=>$('bNext').click()); k('dLmi',()=>$('tDown').click()); k('dLpl',()=>$('tUp').click());
   k('dLgo',()=>$('fGo2').click()); k('dLmu',()=>$('bMusic').click()); k('dLg',()=>openSettings()); k('dLtab',()=>setUI('side',true));
-  k('dLzo',()=>{ DL.fol=!DL.fol; if(!DL.fol){ Z.s=1; applyZoom(); } else if(me<0){ try{ vShow('Pick your spot first','tap your dot, then “this is me”',false); }catch(e){} } });
   k('dLtg',()=>{ DL.mode={set:'part',part:'show',show:'set'}[DL.mode]; try{ localStorage.setItem('rm_dlmode',DL.mode); }catch(e){} dlTg(); });
   const v=$('dLv'); v.addEventListener('pointerdown',e=>{ e.preventDefault(); micStart(); v.classList.add('on'); });
   ['pointerup','pointercancel','pointerleave'].forEach(ev=>v.addEventListener(ev,()=>{ micStop(); v.classList.remove('on'); }));
@@ -6108,6 +6107,26 @@ html body.dLon.dLnone .dLd:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k1
 html body.dLon.dLnone #dLbar i:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLown #dLbar i:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLnone #dLst i:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLown #dLst i:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){visibility:hidden!important}
 html body.dLon.dLnone #dLinfo:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLown #dLinfo:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){opacity:.45!important}
 html body.dLon.dLnone #dLbot>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLnone #dLsu:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLown #dLp:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLown #dLn:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23),html body.dLon.dLown #dLsu:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){opacity:.38!important;pointer-events:none!important}
+/* v104: every button has an icon and a word, lined up the same way; Settings is a smaller gear in the middle */
+html body.dLon #dLvp>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){justify-content:flex-start!important;gap:4px!important;padding:0 0 4px 8px!important;font-size:15.5px!important;letter-spacing:0!important}
+html body.dLon #dLvp>button svg:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){width:16px!important;height:16px!important;margin:0!important;position:static!important}
+html body.dLon #dLvp>button span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font:inherit!important;letter-spacing:0!important;color:inherit!important;margin:0!important}
+html body.dLon #dLvp>button.on:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){border-image:var(--k-sec) 14 fill / 14px!important;color:#fff!important}
+html body.dLon #dLvp>#dLg:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){width:46px!important;height:38px!important;align-self:center!important;justify-content:center!important;padding:4px 0 4px 4px!important}
+html body.dLon #dLvp>#dLg svg:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){width:21px!important;height:21px!important}
+/* v104: the performer's card stands over the left end zone, clear of the buttons; its size never changes */
+html body.dLon #dLf>.dotcard:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){position:absolute!important;left:8px!important;top:46px!important;bottom:46px!important;transform:none!important;width:132px!important;max-width:none!important;height:auto!important;box-sizing:border-box!important;padding:7px 10px 9px 12px!important;z-index:5;display:flex!important;flex-direction:column;gap:0;overflow:hidden}
+html body.dLon #dLf>.dotcard[hidden]:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){display:none!important}
+html body.dLon .dotcard .dch:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){display:grid!important;grid-template-columns:1fr 44px;gap:2px 6px;align-items:center;margin:0 0 2px!important}
+html body.dLon .dotcard .dcl:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-family:"FC Head",Inter,sans-serif!important;font-style:italic!important;font-weight:800!important;grid-area:1/1;justify-self:start;min-width:40px;height:28px!important;line-height:28px!important}
+html body.dLon .dotcard .dcx:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){grid-area:1/2;width:44px!important;height:36px!important}
+html body.dLon .dotcard .dcn:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-family:"FC Head",Inter,sans-serif!important;font-style:italic!important;font-weight:800!important;grid-area:2/1/3/3;letter-spacing:0!important;font-size:21px!important}
+html body.dLon .dotcard .dcf:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){display:none!important}
+html body.dLon .dotcard .dcs:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-family:"FC Head",Inter,sans-serif!important;font-style:italic!important;font-weight:800!important;margin-top:3px!important;font-size:14px!important;line-height:17px!important;white-space:nowrap}
+html body.dLon .dotcard .dcs2:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-size:13px!important;letter-spacing:0!important}
+html body.dLon .dotcard .dct span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){white-space:normal!important;font-size:12px!important;line-height:14px!important}
+html body.dLon .dotcard .dcnext:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){border:0!important;border-top:1px solid #c9d8e8!important;padding:0!important;margin-top:7px!important}
+html body.dLon .dotcard .dcprop:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){margin-top:3px!important;padding-top:3px!important;font-size:10.5px!important;line-height:12px!important}
 @media (max-width:900px){
 html body.dLon #dLbot:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){grid-template-columns:58px minmax(0,1fr) 58px 34px 50px 34px 96px!important;gap:5px!important;padding-left:6px!important;padding-right:6px!important}
 html body.dLon #dLbot>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-size:16px!important}
@@ -6128,14 +6147,41 @@ html body.dLon #dLname:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k1
 html body.dLon #dLvp:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){gap:4px!important;top:5px}
 html body.dLon #dLvp>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){height:39px!important}
 html body.dLon #dLrail:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){padding-bottom:120px!important}}
+@media (max-width:900px),(max-height:410px){
+html body.dLon .dotcard .dct span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-size:11px!important;line-height:13px!important}
+html body.dLon .dotcard .dcx:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){height:32px!important}
+html body.dLon .dotcard .dcl:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){height:26px!important;line-height:26px!important}
+html body.dLon .dotcard .dcn:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){font-size:16px!important}
+html body.dLon .dotcard .dcs:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){margin-top:1px!important;font-size:12px!important}
+html body.dLon .dotcard .dcnext:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){margin-top:2px!important}
+html body.dLon .dotcard .dcprop:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){display:none!important}}
+@media (max-height:384px){
+html body.dLon #dLf>.dotcard:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){padding:5px 9px 6px 10px!important;bottom:44px!important}
+html body.dLon .dotcard .dcn:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){display:none!important}}
+@media (max-width:700px){
+html body.dLon #dLf>.dotcard:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){top:32px!important}}
+@media (max-height:330px){
+html body.dLon .dotcard .dcnext:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){display:none!important}}
+@media (max-width:700px){
+html body.dLon #dLvp>#dLg:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){height:34px!important}}
 html body.turnPhone #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23){display:none!important}`; document.head.appendChild(css);
   document.querySelector('#dLinfo .r1').insertAdjacentHTML('beforeend',[['METER','dLts'],['BPM','dLbp'],['PART','dLpt'],['NEXT','dLnt']].map(([l,id])=>'<div><span>'+l+'</span><b id="'+id+'">–</b></div>').join(''));
   [propG,dotG,pathG,meG].forEach(g=>g.classList.add('dLd'));
   const mk=(tag,id,html)=>{ const e=document.createElement(tag); e.id=id; if(html) e.innerHTML=html; return e; };
   const nm=mk('div','dLname'), vp=mk('div','dLvp');
-  const pl=mk('button','dLplan','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M3 6l1.4 1.4L7 4.8M3 12l1.4 1.4L7 10.8M3 18l1.4 1.4L7 16.8"/></svg>PLAN'), ch=mk('button','dLch','CHAINS');
+  const pl=mk('button','dLplan','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M3 6l1.4 1.4L7 4.8M3 12l1.4 1.4L7 10.8M3 18l1.4 1.4L7 16.8"/></svg><span>PLAN</span>'), ch=mk('button','dLch','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg><span>CHAINS</span>');
+  $('dLv').innerHTML=MICI2+'<span>VOICE</span>';
+  $('dLmu').className=''; $('dLmu').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.5 17.8a3.6 2.9 0 1 1-7.2 0a3.6 2.9 0 1 1 7.2 0z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M11.8 17.5V3.8c.6 3.3 5.4 3.6 5.2 8.2"/></svg><span>MUSIC</span>';
+  $('dLzo').className=''; $('dLzo').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="3.6" fill="currentColor"/></svg><span>FOLLOW</span>';
   vp.append($('dLv'),pl,ch,$('dLmu'),$('dLzo'),$('dLg')); $('dLf').append(nm,$('dLme'),vp);
   pl.onclick=()=>fcPlanOpen(); ch.onclick=()=>moSheetOpen();
+  // FOLLOW: on, tap a performer (or have a card open) and the field stays with them; off, back to the whole field with nobody marked
+  const folOff=()=>{ DL.fol=false; if(me>=0) setMe(''); perfSel.value=''; Z.s=1; applyZoom(); };
+  $('dLzo').onclick=()=>{ if(DL.fol){ folOff(); return; } DL.fol=true; if(dc.k>=0) setMe(dc.k); else if(me>=0) setMe(''); };
+  const _dcO=dcOpen; dcOpen=function(k){ const h=DL.on?$('dLf'):document.body; if(dcEl.parentNode!==h) h.appendChild(dcEl); if(DL.on&&DL.fol&&me!==k) setMe(k); _dcO(k); };
+  const _dcF=dcFill; dcFill=function(){ _dcF(); if(!DL.on) return; dcEl.querySelectorAll('.dct span').forEach(e=>e.textContent=e.textContent.replace(/ \(HS\)$/,''));
+    const n=dcEl.querySelector('.dcs2'); if(n) n.textContent=n.textContent.replace('Next · set ','Next '); };
+  const _dlA=dlApply; dlApply=function(){ const was=DL.on; _dlA(); if(DL.on!==was) folOff(); };
   // room for the buttons beside the field: it depends on the screen only, never on what is loaded
   const _lay=layoutField; layoutField=function(){ if(document.body.classList.contains('dLon')){ const f=$('dLf'), W=f.clientWidth, H=f.clientHeight, vb=$('field').viewBox.baseVal, fw=H*vb.width/vb.height, need=84;
     if(W&&H) f.style.setProperty('--vpL',Math.round(Math.max(0,W-need>=fw?2*need-(W-fw):need))+'px'); } _lay(); };
@@ -6189,7 +6235,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=103;
+const APP_V=104;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
