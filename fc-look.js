@@ -838,7 +838,13 @@ ${onPhone(['#fcMode>button svg'],['.fx-sw>button svg'])}{width:clamp(0px,calc(($
 .fx-tag{${HEAD}font-size:16px!important;line-height:1!important;letter-spacing:.3px!important;padding:4px 8px 5px!important;background:var(--k-second)!important;clip-path:${CUT(4)}}
 .fxm .fx-tie{padding:0 11px 3px!important;${box('t-st')}${HEAD}font-size:17px!important;letter-spacing:.2px!important;color:var(--k-main)!important}
 .fxm .fx-kws button{font-size:18px!important;letter-spacing:.3px!important;padding:0 13px 4px!important}.fx-kws input{${box('field')}${TEXT}padding:0 12px!important;font-size:16px!important;font-weight:500!important;color:#1c2733!important}
-.fx-fd .fx-t b{font-size:15px!important}
+.fx-ts.fx-ts{gap:0!important}.fx-ts.fx-ts b{font-size:20px!important;font-size:min(22px,20.6cqw)!important;line-height:1!important}
+.fx-ts.fx-ts span{font-size:16px!important;font-size:min(17px,16cqw)!important;line-height:1.06!important;letter-spacing:0!important}
+.fx-ts.fx-ts small{font-size:11px!important;font-size:min(12px,11.6cqw)!important;line-height:1.1!important}
+.fx-ts.fx-ts .bc{line-height:1.25!important;color:var(--k-main)!important}
+.fx-ts.fx-ts .ms{font-size:12px!important;font-size:min(13px,12.4cqw)!important;line-height:1.23!important;font-weight:600!important;color:var(--k-main)!important}
+.fx-at .nm span{${HEAD}font-size:26px!important;line-height:1!important;padding-bottom:4px!important;color:var(--k-main)!important}
+.fxm .fx-at button{padding:0 0 3px!important;margin:0!important}
 .fx-pa{${HEAD}font-size:19px!important;letter-spacing:.3px!important}
 .fx-pf input{${box('field')}${TEXT}padding:0 14px!important;font-size:18px!important;font-weight:500!important;color:#1c2733!important}
 .fx-card .fx-mic{padding:0 0 3px!important}.fx-mic svg{width:26px!important;height:26px!important;margin:0!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important;stroke-linecap:round!important}
