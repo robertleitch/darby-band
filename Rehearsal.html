@@ -1813,7 +1813,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=97" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=98" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2132,7 +2132,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=97"></script>
+<script src="/fc-look.js?v=98"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -6139,7 +6139,7 @@ html body.turnPhone #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k1
   const _goSet=goSet; goSet=function(i){ if(!busy&&upNow()) asked=true; if(DL.on&&!busy&&dlState()==='none') load('show'); _goSet(i); };
   const _set=setRun; setRun=function(id){ if(!busy&&upNow()) asked=true; const none=DL.on&&!busy&&dlState()==='none', b0=busy; if(none) busy=true; try{ _set(id); }finally{ busy=b0; } if(none&&!FC.metChain) load(prefs.run||'show'); };
   // voice on an upright phone: "set 22", then "play", starts at set 22
-  let pick=null; const _load=metLoadRun; metLoadRun=function(id,q){ pick=null; return _load(id,q); }; const _loadC=metLoadChain; metLoadChain=function(i){ pick=null; return _loadC(i); };
+  let pick=null; const _load=metLoadRun; metLoadRun=function(id,q){ pick=null; const b0=busy; busy=true; try{ return _load(id,q); }finally{ busy=b0; } }; const _loadC=metLoadChain; metLoadChain=function(i){ pick=null; return _loadC(i); };
   const _un=metUnload; metUnload=function(){ pick=null; return _un(); };
   const _vS=vStart; vStart=function(){ if(pick==null||!upNow()||FC.mode!=='field'||testing||playing) return _vS();
     const go=(at=>()=>{ cur=at; drillPlayOnMet(); fcGo('met'); })(pick); pick=null; if(VQ.on) VQ.q.push(go); else go(); return 'Play'; };
@@ -6183,7 +6183,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=97;
+const APP_V=98;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6331,6 +6331,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
      #moSheet .dim{position:absolute;inset:0;background:rgba(20,30,45,.35);opacity:0;pointer-events:none}
      #moSheet.open .dim{pointer-events:auto}
      #moSheet .sh{position:absolute;left:0;right:0;bottom:0;background:var(--mo-t1);border:1px solid var(--mo-t2);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.18);padding:0 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;pointer-events:auto;box-sizing:border-box;font-family:Inter,-apple-system,system-ui,sans-serif;will-change:transform}
+     body.dLon #moSheet .sh{width:min(440px,100%);left:0;right:0;margin:0 auto}  /* v98: over the sideways Drill the drawer is as wide as it is on the Met */
      #moSheet .grab{flex:none;height:21px;display:flex;align-items:flex-end;justify-content:center;touch-action:none;cursor:grab}
      #moSheet .grab::before{content:"";width:44px;height:5px;border-radius:3px;background:#9fb0c3}
      html body #moSheet #moShBar:not(#q1#q2#q3#q4#q5#q6){flex:none;width:100%;height:32px!important;min-height:0!important;margin:0!important;padding:0!important;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--mo-main)!important;color:#fff!important;border:1px solid var(--mo-main)!important;border-radius:8px!important;box-shadow:none!important;font:600 12px/1 system-ui!important;letter-spacing:2px!important;touch-action:none;cursor:grab}
