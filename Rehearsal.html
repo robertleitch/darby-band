@@ -1546,7 +1546,7 @@ html body #bkSw>button:not(#a#b#c){display:flex;align-items:center;justify-conte
 html body #bkSw>button.sel:not(#a#b#c){background:#2e8b57!important;color:#fff!important}
 #bkSw .nt{font:700 26px/1 system-ui;margin-top:-2px}#bkSw svg.feet{width:31px;height:18px}
 html body #c2Run.rvsets #c2Strip:not(#zz),html body #c2Run.rvsets #c2Grid:not(#zz){display:none!important}
-#setGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:0 4px 8px}
+#setGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(110px,30%),1fr));gap:7px;padding:0 4px 8px}
 #setGrid[hidden]{display:none!important}
 .sbk{border:2px solid #cbd8e8;border-radius:6px;background:#fff;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;touch-action:manipulation;min-width:0}
 .sbk .h{display:flex;justify-content:space-between;align-items:center;padding:4px 5px 0;font:700 12px system-ui;letter-spacing:.04em;gap:3px}
@@ -1813,7 +1813,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=105" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=106" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2132,7 +2132,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=105"></script>
+<script src="/fc-look.js?v=106"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -4508,7 +4508,7 @@ function c2RenderGrid(){ const c=c2Cur(); const g=$('c2Grid'); if(!g||!c) return
   const segs=c2TopSegs(c);
   c.items.forEach((it,i)=>{ const el=c2Square(it,segs[i],i); if(i===C2UI.sel) el.classList.add('sel'); { const x=document.createElement('button'); x.className='c2x'; x.textContent='✕'; x.setAttribute('aria-label','Remove'); x.onclick=e=>{ e.stopPropagation(); c.items.splice(i,1); C2UI.sel=-1; c2Save(); c2RenderGrid(); }; el.appendChild(x); } el.onclick=e=>{ if(c2Drag.moved) return; c2ItemSheet(i); }; c2DragHook(el,i); g.appendChild(el); });
   const add=document.createElement('div'); add.className='c2sq add'; add.textContent='＋'; add.onclick=()=>c2AddSheet(c.items.length); g.appendChild(add);
-  if(s){ s.innerHTML=''; const live=C2.on&&C2.chain===CHS.sel&&C2.flat; const f=live?C2.flat:c2Flat(c.items), L=f.map(x=>x.it), fs=live?C2.segs:c2Resolve(L);
+  if(s){ s.classList.toggle('bks',!!RUN.id&&c===RUN.chain); s.innerHTML=''; const live=C2.on&&C2.chain===CHS.sel&&C2.flat; const f=live?C2.flat:c2Flat(c.items), L=f.map(x=>x.it), fs=live?C2.segs:c2Resolve(L);
     f.forEach((x,i)=>{ const el=c2Square(x.it,fs[i],i,false,L); if(x.tag&&x.it.t!=='div'){ const t=document.createElement('span'); t.className='c2tag'; t.innerHTML=CHAINI+' '+c2Esc(x.tag.join(' › ')); el.appendChild(t); el.classList.add('tagged'); }
       if(c.items[x.top]&&c.items[x.top].t==='chain'&&x.it.t!=='div') el.classList.add('inch');
       if(i===C2.cueI) el.classList.add('cued');
@@ -5005,8 +5005,18 @@ function runBuild(id){
   its.forEach((it,fi)=>{ if(it.t!=='ref') return; const b=it._b; delete it._b; out.meas[fi]=b.ms.map(mi=>ms[mi]);
     b.ms.forEach((mi,bar)=>{ const m=ms[mi]; m.js.forEach((j,q)=>{ out.btMap[j]={it:fi,bar,beat:Math.min(m.ts[0]-1,Math.round(q*m.ts[0]/m.len))}; }); }); });
   out.chain={name,items:its,v2:1,id:'run:'+id,run:1}; out.a=a; out.z=z; return out; }
+/* What falls in each music block of a run, by item number: m1-m2 = its measures; ct = the drill's own counts, which are not always bars x beats (a waltz can be drilled two counts to the bar);
+   sets / si = the sets you land on in it (one landed on in a pause belongs to the block before it, the set the run starts from to its first block); next = with none, the set it is on the way to. PLAN and the Met's note side show these. */
+function runInfo(r){ if(r.info) return r.info; const js={}, out={}; Object.keys(r.btMap).map(Number).sort((x,y)=>x-y).forEach(j=>(js[r.btMap[j].it]=js[r.btMap[j].it]||[]).push(j));
+  const list=[]; r.chain.items.forEach((it,i)=>{ if(it.t!=='ref') return; const J=js[i]||[], f=BT[J[0]], l=BT[J[J.length-1]], q=BT[J[J.length-2]];
+    list.push(out[i]={p0:f?f.p:0,m1:f?f.m:'',m2:l?l.m:'',ct:f?Math.round(l.p+(q?l.p-q.p:1)-f.p):0,sets:[],si:[]}); });
+  if(list.length) for(let i=r.a;i<=r.z;i++){ const b=list.filter(x=>x.p0<=SETS[i].s+1e-3).pop()||list[0]; b.sets.push(SETS[i].l); b.si.push(i); }
+  list.forEach((b,i)=>{ if(!b.sets.length){ const n=list.slice(i+1).find(x=>x.sets.length); b.next=n?n.sets[0]:''; } });
+  return r.info=out; }
+const bkSpan=(a,b)=>a==null||a===''?'':String(a)===String(b)?String(a):a+'–'+b, bkN=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const bkTo='<svg viewBox="0 0 24 18" role="img" aria-label="to"><path d="M2 9h19M14 2.5L21 9l-7 6.5"/></svg>';
 function metLoadRun(id,quiet){ const r=runBuild(id); if(!r) return; if(testing){ if(C2.on) c2Stop(); else testStop(); } if(playing) stop();
-  Object.assign(RUN,r,{id}); CHF=1; try{ localStorage.setItem('rm_run',id); localStorage.setItem('rm_chf','1'); }catch(e){}
+  Object.assign(RUN,{info:null},r,{id}); CHF=1; try{ localStorage.setItem('rm_run',id); localStorage.setItem('rm_chf','1'); }catch(e){}
   prefs.run=id; try{ goSet(r.a); runChips(); drawLoopZone(); save(); }catch(e){}
   C2UI.unl=false; C2.resume=null; C2UI.sel=-1; C2UI.sub='run'; FC.metChain=true; FC.drawer=false; fcSaveMC(); c2Save();
   if(FC.mode==='field'&&freeOn){ fPage='chain'; fMix=false; freePages(); } c2Render(); metDrawer(); fGoUI(); }
@@ -5103,8 +5113,10 @@ function setGridUI(){ const sw=$('bkSw'), g=$('setGrid'), run=$('c2Run'); if(!sw
   let h='', ptPrev=null; for(let i=RUN.a+1;i<=RUN.z;i++){ const s=SETS[i], A=SETS[i-1].s, B=s.s;
     if(s.p!==ptPrev){ ptPrev=s.p; const rr=rangeOf('p:'+s.p); h+=`<div class="sgpt"><b>${c2Esc(s.p).toUpperCase()}</b><small>sets ${c2Esc(SETS[Math.max(RUN.a+1,rr[0]+(rr[0]===0?0:1))].l)}–${c2Esc(SETS[Math.min(RUN.z,rr[1])].l)}</small></div>`; } const tl=[]; for(let c=A+0.5;c<B;c+=1) tl.push(60/beatAt(c)); if(!tl.length) tl.push(60/beatAt(A+0.5));
     const md=[...tl].sort((x,y)=>x-y)[Math.floor(tl.length/2)], ok=tl.filter(v=>v>=0.6*md); const b0=Math.round((ok[0]||md)*CHF), b1=Math.round((ok[ok.length-1]||md)*CHF);
-    const mu=musicAt(A+0.5), ts=mu&&mu.ts?mu.ts:'';
-    h+=`<div class="sbk" data-i="${i}"><div class="h"><span class="sn">${c2Esc(s.l)}</span><small>${s.c} cts</small></div><div class="bp${b0!==b1?' r':''}">${b0===b1?b0:b0+(b1<b0?'↘':'↗')+b1}</div><div class="sbr"><i></i></div><div class="ft">${c2Esc(ts)||'–'}</div></div>`; }
+    // the music of this move: the meter of its first beat, and the measures that start in it (none in a pause: then the drill's own MEAS, if it is a plain range)
+    const J=[]; for(let j=lastIdx(BT,A+1e-6)+1;j<BT.length&&BT[j].p<=B+1e-6;j++) J.push(BT[j]); const ts=J.length&&J[0].ts?J[0].ts:'', st=J.filter(b=>b.b===1); if(!st.length&&J.length) st.push(J[0]);
+    const mt=String(s.m||'').match(/^(\d+)(?: ?- ?(\d+))?$/), ms=st.length?bkSpan(st[0].m,st[st.length-1].m):mt&&(!mt[2]||+mt[2]>=+mt[1])?bkSpan(mt[1],mt[2]||mt[1]):'';
+    h+=`<div class="sbk bk3${b0===b1?'':b1<b0?' dn':' up'}" data-i="${i}">${ts?`<small class="ts">${c2Esc(ts)}</small>`:''}<span class="sn">${c2Esc(s.l)}</span><div class="bp${b0!==b1?' r':''}">${b0===b1?b0:b0+(b1<b0?'↘':'↗')+b1}</div><div class="sbr"><i></i></div><small class="bc">${st.length?bkN(st.length,'bar')+', ':''}${bkN(s.c,'count')}</small>${ms?`<small class="ms">${c2Esc(ms)}</small>`:''}</div>`; }
   g.innerHTML=h; g.querySelectorAll('.sbk').forEach(e=>e.onclick=()=>runFromSet(+e.dataset.i)); }
 // start the loaded run from a set (count-in first)
 function runFromSet(i){ const A=SETS[i-1].s; return runFromBeat(BT.findIndex(b=>b.p>A+1e-6)); }
@@ -5804,7 +5816,13 @@ const _metDrawerPlace57=metDrawerPlace; metDrawerPlace=function(){ const d=$('me
   const g=d.querySelector('.ovbg'); if(g) g.style.top=off+'px';
   p.style.top=(off+bh+6)+'px'; p.style.height=Math.max(60,dr.height-(off+bh+6))+'px'; };
 // ♪ blocks of a run read the measure they start on (m.5) instead of 1, 2, 3
-const _c2Square57=c2Square; c2Square=function(item,s,i,mini,L){ const el=_c2Square57(item,s,i,mini,L); if(item&&item.mlab&&el){ const n=el.querySelector('.n'); if(n){ n.textContent=item.mlab; el.classList.add('mlab'); } } return el; };
+const _c2Square57=c2Square; c2Square=function(item,s,i,mini,L){ const el=_c2Square57(item,s,i,mini,L); if(item&&item.mlab&&el){ const n=el.querySelector('.n'); if(n){ n.textContent=item.mlab; el.classList.add('mlab'); } }
+  // a part or chain of the show: the same block as PLAN's, with the bar that fills as it plays
+  const nf=!mini&&item&&item.t==='ref'&&s&&s.ts&&RUN.id&&c2Cur()===RUN.chain&&runInfo(RUN)[RUN.chain.items.findIndex(x=>x.t==='ref'&&x.id===item.id)];
+  if(nf){ el.classList.remove('mlab'); el.classList.add('bk3'); el.querySelector('.n').remove(); el.querySelector('.b2').remove(); const g=(c,t)=>`<small class="${c}">${c2Esc(t)}</small>`, ms=bkSpan(nf.m1,nf.m2);
+    el.insertAdjacentHTML('afterbegin',g('ts',s.ts.join('/'))+`<span class="sn">${nf.sets.length?'':nf.next?bkTo:''}${c2Esc(nf.sets.length?bkSpan(nf.sets[0],nf.sets[nf.sets.length-1]):nf.next||item.mlab||'')}</span>`);
+    el.querySelector('.mid').insertAdjacentHTML('afterend',g('bc',bkN(s.bars,'bar')+', '+bkN(nf.ct,'count'))+(ms?g('ms',ms):'')); }
+  return el; };
 (function(){ const st=document.createElement('style'); st.textContent='.c2sq.mlab>.n{font-size:9px!important;letter-spacing:0!important;white-space:nowrap}'; document.head.appendChild(st); })();
 try{ asRunUI(); mABUI(); }catch(e){}
 /* ================= v58: Google Drive: pick the band's folder, set up its folders, choose which files the app uses ================= */
@@ -6235,7 +6253,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=105;
+const APP_V=106;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6607,13 +6625,8 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   let tieMemo={};
   const showTie={ parts:()=>PARTS,
     part(p){ return tieMemo[p]||(tieMemo[p]=(()=>{ let r=null; try{ r=PARTS.includes(p)?runBuild('p:'+p):null; }catch(e){ console.warn(e); } if(!r) return {list:[],map:{}};
-      const js={}; Object.keys(r.btMap).map(Number).sort((x,y)=>x-y).forEach(j=>(js[r.btMap[j].it]=js[r.btMap[j].it]||[]).push(j));
-      const list=r.chain.items.map((it,i)=>{ if(it.t!=='ref') return null; const b=r.blocks[it.id], J=js[i]||[], f=BT[J[0]], l=BT[J[J.length-1]], q=BT[J[J.length-2]];
-        // m1-m2: its measures; ct: the drill's own counts, which are not always bars x beats (a waltz can be drilled two counts to the bar)
-        return {p,i,k:+b.key.slice(1),m:(it.mlab||'').replace('m.','m. '),a:Math.round(b.a),b:Math.round(b.b),ts:b.ts,bars:b.bars,p0:f?f.p:0,m1:f?f.m:'',m2:l?l.m:'',ct:f?Math.round(l.p+(q?l.p-q.p:1)-f.p):0,sets:[],si:[]}; }).filter(Boolean);
-      // the sets you land on inside a block; one landed on in a pause belongs to the block before it, and the set the part starts from to its first block
-      if(list.length) for(let i=r.a;i<=r.z;i++){ const b=list.filter(x=>x.p0<=SETS[i].s+1e-3).pop()||list[0]; b.sets.push(SETS[i].l); b.si.push(i); }
-      list.forEach((b,i)=>{ if(!b.sets.length){ const n=list.slice(i+1).find(x=>x.sets.length); b.next=n?n.sets[0]:''; } });
+      const nf=runInfo(r), list=r.chain.items.map((it,i)=>{ if(it.t!=='ref') return null; const b=r.blocks[it.id];
+        return Object.assign({p,i,k:+b.key.slice(1),m:(it.mlab||'').replace('m.','m. '),a:Math.round(b.a),b:Math.round(b.b),ts:b.ts,bars:b.bars},nf[i]); }).filter(Boolean);
       return {map:r.btMap,list,a:r.a,z:r.z}; })()); },
     blocks:p=>showTie.part(p).list,
     // the block that beat j falls in
