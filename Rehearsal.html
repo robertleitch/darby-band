@@ -1813,7 +1813,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=106" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=107" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2132,7 +2132,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=106"></script>
+<script src="/fc-look.js?v=107"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -5964,11 +5964,13 @@ html body.met.fc-field #edge:not(#a#b#c){display:none!important}
 // tap a set: 'play' = starts it (as before) · 'cue' = picks it, PLAY starts from it
 let TAPSET='play'; try{ if(localStorage.getItem('rm_tapset')==='cue') TAPSET='cue'; }catch(e){}
 let CUE=-1, cueKey='';
-function cueOn(){ return TAPSET==='cue'&&CUE>=0&&FC.mode==='field'&&view==='met'&&RV==='sets'&&!!RUN.id&&CUE>RUN.a&&CUE<=RUN.z; }
-function cueMark(){ const g=$('setGrid'); if(!g) return; g.querySelectorAll('.sbk').forEach(e=>e.classList.toggle('cued',TAPSET==='cue'&&+e.dataset.i===CUE)); }
+// a set can be cued either way: by a tap when the setting is Cue, or by GO on a to-do (then it stays until another set is tapped or something else is loaded)
+function cueOn(){ return CUE>=0&&FC.mode==='field'&&view==='met'&&RV==='sets'&&!!RUN.id&&CUE>RUN.a&&CUE<=RUN.z; }
+function cueMark(){ const g=$('setGrid'); if(!g) return; g.querySelectorAll('.sbk').forEach(e=>e.classList.toggle('cued',+e.dataset.i===CUE)); }
 function cueSet(i){ CUE=i; cueMark(); try{ fGoUI(); }catch(e){} }
 const _setGridUI59=setGridUI; setGridUI=function(){ const k=RUN.id+'|'+RUN.a+'|'+RUN.z; if(k!==cueKey){ cueKey=k; CUE=-1; } _setGridUI59(); const g=$('setGrid'); if(!g) return;
-  g.querySelectorAll('.sbk').forEach(e=>e.onclick=()=>{ const i=+e.dataset.i; if(TAPSET==='cue'){ cueSet(CUE===i?-1:i); return; } runFromSet(i); }); cueMark(); };
+  g.querySelectorAll('.sbk').forEach(e=>e.onclick=()=>{ const i=+e.dataset.i; if(TAPSET==='cue'){ cueSet(CUE===i?-1:i); return; } if(CUE!==i) cueSet(-1); runFromSet(i); }); cueMark(); };
+const _metLoadRun59=metLoadRun; metLoadRun=function(id,q){ if(TAPSET==='play') CUE=-1; return _metLoadRun59(id,q); };
 const _fGoUI59=fGoUI; fGoUI=function(){ _fGoUI59(); const b=$('fGo2'); if(!b||testing||playing||!cueOn()) return; if(/PLAY/.test(b.textContent)) b.textContent='▶  PLAY FROM '+SETS[CUE].l; };
 (function(){ const g=$('fGo2'); if(!g) return; const prev=g.onclick; g.onclick=e=>{ if(cueOn()&&!testing&&!playing){ runFromSet(CUE); try{ fGoUI(); }catch(x){} return; } return prev&&prev.call(g,e); }; })();
 (function(){ const fv=$('vBottom'); const row=fv&&fv.closest('.srow'); if(!row) return; const r=document.createElement('div'); r.className='srow'; r.id='tapSetRow';
@@ -6253,7 +6255,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=106;
+const APP_V=107;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6643,16 +6645,18 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
       const names=PARTS.filter(p=>new RegExp('(^|[^a-z0-9])'+esc(p)+'($|[^a-z0-9])').test(s)); if(!names.length&&(m=s.match(/\bparts (\d+)\b/))){ const p=PARTS.find(x=>x.toLowerCase()==='part '+m[1]); if(p) names.push(p); }
       if((m=s.match(/\bsets? (\d{1,3} ?[a-h]?)(?![a-z0-9])/))){ k=setIdx(m[1].replace(' ','')); if(k<0) k=setIdx(m[1].replace(/ .*/,'')); }
       if(k<0&&(m=[...s.matchAll(/(?:^|[^a-z0-9])(\d{1,3}[a-h])(?![a-z0-9])/g)].find(x=>setIdx(x[1])>=0))) k=setIdx(m[1]);
-      if(k>=0){ const l=showTie.blocks(SETS[k].p), b=l.find(x=>x.si.includes(k))||l[0]; if(b) return showTie.out(b,'Set '+SETS[k].l); }
+      if(k>=0){ const l=showTie.blocks(SETS[k].p), b=l.find(x=>x.si.includes(k))||l[0]; if(b) return Object.assign(showTie.out(b,'Set '+SETS[k].l),{set:SETS[k].l}); }
       if((m=s.match(/(?:^|[^a-z0-9])(?:m\.?|ms\.?|meas\.?|measures?|bars?) ?(\d{1,3})(?![a-z0-9])/))){ const hit=[]; (names.length?names:PARTS).forEach(p=>{ const q=showTie.part(p); const mv=new Set(); Object.keys(q.map).forEach(j=>{ const b=BT[j]; if(String(b.m)===m[1]&&b.b===1&&!mv.has(b.mv)){ mv.add(b.mv); hit.push([p,+j]); } }); });
         if(hit.length===1||hit.length&&names.length) return showTie.out(showTie.at(...hit[0])); if(!names.length) return null; }
       const o=names.length?showTie.out(showTie.blocks(names[0])[0]):null; if(o) o.part=1; return o; },   // part: only a part was named
-    // the Met, with that part loaded and PLAY set to start at the block and go on from there
+    // the Met's field side, with that part loaded and the to-do's set cued: marked, on the screen, and PLAY starts from it. No set named = the set you are moving to where the block starts.
+    // set: the set the words name; t: the tie, when there is one
     // A to-do made at a set in the Drill goes back to the Drill, at that set (a phone held upright can't show the Drill, so it gets the Met)
-    open(b,t){ closeBuild(); if(playing) stop();
-      if(t&&t.set&&!(isPhoneDev()&&nIH()>nIW())){ const q=showTie.part(b.p); let i=-1; for(let j=q.a;j<=q.z;j++) if(SETS[j].l===t.set){ i=j; break; } if(i>=0){ metLoadRun('p:'+b.p,true); fcGo('drill'); goSet(i); return; } }
-      if(view!=='met'||!freeOn) fcGo('met'); metLoadRun('p:'+b.p); C2.resume=C2.tied=b.i; C2.chain=CHS.sel; C2.cueI=b.i; C2.cueFrom=C2.i; c2Render(); fGoUI();
-      const el=document.querySelector('#c2Strip .c2sq[data-i="'+b.i+'"]'); if(el) el.scrollIntoView({block:'nearest',inline:'center'}); } };
+    open(b,t,set){ closeBuild(); if(playing) stop(); const q=showTie.part(b.p), at=l=>{ for(let j=q.a;j<=q.z;j++) if(SETS[j].l===l) return j; return -1; };
+      if(t&&t.set&&!(isPhoneDev()&&nIH()>nIW())){ const i=at(t.set); if(i>=0){ metLoadRun('p:'+b.p,true); fcGo('drill'); goSet(i); return; } }
+      if(view!=='met'||!freeOn) fcGo('met'); metLoadRun('p:'+b.p); mcGo('sets'); C2.resume=C2.tied=b.i; C2.chain=CHS.sel; C2.cueI=b.i; C2.cueFrom=C2.i; c2Render();
+      let i=at(t&&t.set||set); if(i<0) for(i=q.a+1;i<q.z&&SETS[i].s<=b.p0+1e-3;) i++; cueSet(Math.max(q.a+1,i));
+      const see=()=>{ const el=document.querySelector('#setGrid .sbk.cued'); if(el) el.scrollIntoView({block:'center'}); }; see(); requestAnimationFrame(see); } };
   // PLAN: a full page over whatever is on the screen (Met, Drill or BUILD). Nothing under it changes or stops, so RETURN only takes the page away.
   let planUp=false;
   window.fcPlanOpen=()=>{ if(planUp) return; closeSet(); tieMemo={}; const own=!layer; showTie.spot=null; if(own&&!METONLY&&onDrill()) try{ showTie.spot=showTie.mark(); }catch(e){ console.warn(e); } planUp=true; rotApply(); openBuild(undefined,()=>FCMet.plan(()=>{ planUp=false; if(own) closeBuild(); rotApply(); requestAnimationFrame(layFit); return own; })); layFit(); };
