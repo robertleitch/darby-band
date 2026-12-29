@@ -181,8 +181,7 @@ const CSS=`
 .fx-pi p:has(+.fx-k){padding-bottom:2px}.fx-k{display:flex;flex-wrap:wrap;gap:0 11px;padding-bottom:10px;font-size:10.5px;line-height:1.3;font-weight:500;text-transform:uppercase;color:var(--k-second,#406a96);cursor:pointer}
 .fx-pi.dn p{text-decoration:line-through;opacity:.5}.fx-pi.dn .fx-k{opacity:.5}
 .fx-tag{flex:none;margin-right:14px;color:#fff}
-.fx-tie{display:inline-flex;align-items:center;gap:7px;max-width:100%;height:36px!important;margin:-2px 0 9px!important}.fx-tie .fx-ic{width:18px;height:18px;flex:none}
-.fx-tie b,.fx-tie small{white-space:nowrap}.fx-tie b{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}.fx-tie small{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fx-tie{position:relative;flex:none;display:flex;align-items:center;justify-content:center;min-width:52px;height:36px!important;margin:0 14px 0 0!important}.fx-tie::after{content:'';position:absolute;inset:-5px -14px -5px -8px}
 .fx-kws{display:flex;flex-wrap:wrap;gap:8px;flex:0 1 auto;min-height:44px;overflow-y:auto}.fx-kws button{flex:none;height:44px;max-width:100%;overflow:hidden;text-overflow:ellipsis}.fx-kws input{flex:1 1 130px;min-width:0;height:44px;box-sizing:border-box}
 .fx-bks{padding:12px;box-sizing:border-box;border-top:1.5px solid #e3ebf5}
 .fx-pa{display:flex;align-items:center;gap:16px;border-top:1.5px solid #e3ebf5;height:46px;padding-left:16px;color:var(--main);cursor:pointer}.fx-pa .bi{width:22px;height:22px}
@@ -387,7 +386,7 @@ const tagsOf=x=>kwSort(autoTags(x.text).filter(k=>!(x.off||[]).includes(k)).conc
 function planHeads(list){const M=new Map();list.forEach(x=>{const t=tagsOf(x);(t.length?t:['Other']).forEach(k=>{if(!M.has(k))M.set(k,[]);M.get(k).push(x)})});return kwSort([...M.keys()]).map(k=>[k,M.get(k)])}
 /* The spot in the show a to-do goes with (the full app only, opts.show). x.tie: missing = found in its own words; {s,p,k} = picked by hand (show, part, first beat of the block); 0 = taken off by hand. */
 const tieOf=x=>!opts.show||x.tie===0?null:x.tie&&opts.show.get(x.tie)||opts.show.find(x.text);
-const tieBtn=x=>{const t=tieOf(x);return t?`<button class="fx-ch fx-tie ${kindOf(t.b)}" data-tie="${esc(x.id)}">${ICON.blocks}<b>${esc(t.lab)}</b><small>${esc(t.sub||tempoTxt(t.b)+' · '+t.b.bars+' bar'+(t.b.bars===1?'':'s'))}</small></button>`:''};
+const tieBtn=x=>{const t=tieOf(x);return t?`<button class="fx-ch fx-tie" data-tie="${esc(x.id)}" aria-label="Go to ${esc(t.lab)}">GO</button>`:''};   // opens the Met at the to-do's block
 const dKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const dOf=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -396,7 +395,7 @@ const ckBox=(on,plus)=>`<svg viewBox="0 0 30 30" fill="none" stroke="currentColo
 const chev=d=>`<svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="${{d:'M4 8l8 8 8-8',r:'M8 4l8 8-8 8',l:'M16 4l-8 8 8 8'}[d]}"/></svg>`;
 /* one folding box, used by TO-DO, SCHEDULE and the pick-several popup */
 const foldBox=(k,label,note,open,body)=>`<div class="fx-cc fx-fd"><div class="fx-fdh" role="button" tabindex="0" aria-expanded="${open}" data-f="${esc(k)}"><b>${esc(label)}</b><span>${note} ${chev(open?'d':'r')}</span></div>${open?body:''}</div>`;
-const planRow=(x,on,plus,tag,tie,kws)=>`<div class="fx-pi ${x.done?'dn':''}" data-p="${esc(x.id)}"><span class="ck" role="checkbox" tabindex="0" aria-checked="${!!on}" aria-label="${esc(x.text)}">${ckBox(on,plus)}</span><div class="tx"><p>${esc(x.text)}</p>${tie?tieBtn(x):''}${kws&&tagsOf(x).length?`<div class="fx-k">${tagsOf(x).map(k=>`<span>${esc(k)}</span>`).join('')}</div>`:''}</div>${tag&&x.day?`<span class="fx-tag">${dLab(x.day)}</span>`:''}</div>`;
+const planRow=(x,on,plus,tag,tie,kws)=>`<div class="fx-pi ${x.done?'dn':''}" data-p="${esc(x.id)}"><span class="ck" role="checkbox" tabindex="0" aria-checked="${!!on}" aria-label="${esc(x.text)}">${ckBox(on,plus)}</span><div class="tx"><p>${esc(x.text)}</p>${kws&&tagsOf(x).length?`<div class="fx-k">${tagsOf(x).map(k=>`<span>${esc(k)}</span>`).join('')}</div>`:''}</div>${tie?tieBtn(x):''}${tag&&x.day?`<span class="fx-tag">${dLab(x.day)}</span>`:''}</div>`;
 const doneOf=l=>`${l.filter(x=>x.done).length} of ${l.length} done`;
 const planOpen=k=>k in FOLD?!!FOLD[k]:!(k[0]==='d'&&k.slice(2)<dKey(new Date()));   // open unless closed by hand; days gone by start closed
 function foldSet(k,v){FOLD[k]=v?1:0;try{localStorage.setItem(PLANF,JSON.stringify(FOLD))}catch(e){}}
@@ -405,7 +404,7 @@ function planHTML(){planLoad();const day=UI.plan.tab==='day';let h;
   h=D.map(d=>{const l=PLAN.filter(x=>x.day===d);return foldBox('d:'+d,dLab(d),doneOf(l),planOpen('d:'+d),l.map(x=>planRow(x,x.done,0,0,1)).join('')+`<div class="fx-pa" role="button" tabindex="0" data-add="${d}">${BI.plus}ADD TO-DOS</div>`)}).join('')||'<div class="fx-empty">Nothing scheduled yet. Tap + NEW DAY.</div>'}
  /* ALL has every to-do; each keyword in use has its own section under it. One is open at a time (UI.plan.sec), ALL when PLAN opens. */
  else if(PLAN.length){const S=[['all','All',PLAN],...planHeads(PLAN).filter(([k])=>k!=='Other').map(([k,l])=>['t:'+k,k,l])];if(UI.plan.sec&&!S.some(s=>s[0]===UI.plan.sec))UI.plan.sec='all';
-  h=S.map(([f,k,l])=>foldBox(f,k,doneOf(l),f===UI.plan.sec,l.map(x=>planRow(x,x.done,0,0,0,1)).join(''))).join('')}
+  h=S.map(([f,k,l])=>foldBox(f,k,doneOf(l),f===UI.plan.sec,l.map(x=>planRow(x,x.done,0,0,1,1)).join(''))).join('')}
  else h='<div class="fx-empty">Nothing on the list yet. Tap + NEW ITEM.</div>';
  return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${day?BI.cal.replace('class="bi"','class="fx-ic"'):ICON.plan}<span class="fx-ttl">${day?'Schedule':'To-do'}</span></div><button class="fx-act fx-new" id="fxNewP">+ ${day?'NEW DAY':'NEW ITEM'}</button></div>
  <div class="fx-scroll"><div class="fx-cards">${h}</div></div></div>`}
