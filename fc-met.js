@@ -172,6 +172,8 @@ const CSS=`
 .fx-fdh{display:flex;align-items:center;justify-content:space-between;gap:10px;height:46px;padding:0 14px 3px;box-sizing:border-box;cursor:pointer}
 .fx-fdh span{display:flex;align-items:center;gap:8px;flex:none;font-size:13px;font-weight:500;color:#5d6773;white-space:nowrap}
 .cv{width:16px;height:16px;color:var(--main);display:block}
+/* iPhones enlarge a line of words in a wide box on their own (16px came out as 23): off here */
+.fx-pi,.fx-pl,.fx-say{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .fx-pi{display:flex;align-items:center;border-top:1.5px solid #e3ebf5;min-height:46px}
 .fx-pi .ck{flex:none;align-self:stretch;width:54px;display:grid;place-items:center;cursor:pointer}
 .fx-pi .ck svg{width:28px;height:28px;display:block;color:var(--main)}
