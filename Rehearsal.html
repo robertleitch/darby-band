@@ -1813,7 +1813,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=99" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=100" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2132,7 +2132,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=99"></script>
+<script src="/fc-look.js?v=100"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -4666,7 +4666,7 @@ const _fGoUI2=fGoUI; fGoUI=function(){ _fGoUI2(); const g2=$('fGo2'), st=$('fSto
   if(g2){ g2.classList.toggle('tap',tap); g2.classList.remove('back'); if(!tap) g2.classList.remove('armed'); }
   if(tap){ g2.textContent='GO'; return; }
   if(!metOnly()||testing||fPage!=='chain') return;
-  const back=C2UI.sub==='blocks'; const lab=back?'◀  BACK TO CHAIN':C2UI.sub==='quick'?'▶  PLAY QUICK CHAIN':(C2.resume!=null&&C2.chain===CHS.sel&&!C2UI.unl?'▶  CONTINUE':'▶  PLAY');
+  const back=C2UI.sub==='blocks'; const lab=back?'◀  BACK TO CHAIN':C2UI.sub==='quick'?'▶  PLAY QUICK CHAIN':(C2.resume!=null&&C2.resume!==C2.tied&&C2.chain===CHS.sel&&!C2UI.unl?'▶  CONTINUE':'▶  PLAY');
   [fGo,g2].forEach(b=>{ if(b){ b.textContent=lab; b.classList.toggle('back',back); } }); };
 // bottom bar while a chain plays:  −1 · ■ STOP · TAP · +1   (nothing moves, TAP always says TAP)
 (function(){ const g2=$('fGo2'); if(!g2) return; const st=document.createElement('button'); st.id='fStop2'; st.className='fstop2'; st.textContent='■  STOP'; st.hidden=true; g2.parentNode.insertBefore(st,g2);
@@ -6189,7 +6189,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=99;
+const APP_V=100;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6551,12 +6551,35 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
       reh:{d:REH,save:rehSave,purge:rehPurge,tidy:rehTidy,list:rehList,day:rehDay,label:rehLabel,showId:rehShowId,shows:()=>METONLY?[]:showChains(),look:id=>Object.assign({name:runName(id)},showLook(id))},
       onRun:()=>{ closeSet(); closeBuild(); },onPlan:()=>fcPlanOpen(),onHome:()=>home&&home.onclick(),onGear:METONLY?openSet:()=>{ openSettings(); setTab('prog'); },
       // the full app: hold-to-talk where the free version has its Field Commander button
-      ...(METONLY?{}:{listen:hearWords,mic:$('bMic').querySelector('svg').outerHTML,voice:$('bMic').innerHTML,onVoice(b){ b.onpointerdown=e=>{ e.preventDefault(); micStart(); }; b.onpointerup=b.onpointercancel=b.onpointerleave=()=>micStop(); }}),
+      ...(METONLY?{}:{show:showTie,listen:hearWords,mic:$('bMic').querySelector('svg').outerHTML,voice:$('bMic').innerHTML,onVoice(b){ b.onpointerdown=e=>{ e.preventDefault(); micStart(); }; b.onpointerup=b.onpointercancel=b.onpointerleave=()=>micStop(); }}),
       onPlay(id){ const i=CHS.list.findIndex(c=>c.id===id); closeBuild(); if(i<0) return; if(playing) stop(); if(view!=='met'||!freeOn) fcGo('met'); metLoadChain(i); setTimeout(()=>{ try{ c2Start(0); }catch(e){ console.warn(e); } },0); }}); if(then) then(); };
     if(window.FCMet) mount(); else { const s=document.createElement('script'); s.src='/fc-met.js?v='+APP_V; s.onload=mount; document.head.appendChild(s); } }
+  // PLAN's to-dos and the show's music (full app): each part of the show is a chain of blocks (runBuild). Everything is read from the show that is loaded.
+  let tieMemo={};
+  const showTie={ parts:()=>PARTS,
+    part(p){ return tieMemo[p]||(tieMemo[p]=(()=>{ let r=null; try{ r=PARTS.includes(p)?runBuild('p:'+p):null; }catch(e){ console.warn(e); } if(!r) return {list:[],map:{}};
+      return {map:r.btMap,list:r.chain.items.map((it,i)=>{ if(it.t!=='ref') return null; const b=r.blocks[it.id]; return {p,i,k:+b.key.slice(1),m:(it.mlab||'').replace('m.','m. '),a:Math.round(b.a),b:Math.round(b.b),ts:b.ts,bars:b.bars}; }).filter(Boolean)}; })()); },
+    blocks:p=>showTie.part(p).list,
+    // the block that beat j falls in
+    at(p,j){ const q=showTie.part(p), x=q.map[j]; return x&&q.list.find(b=>b.i===x.it)||null; },
+    out:(b,lab)=>b&&{b,lab:lab||b.p+(b.m?' · '+b.m:''),sub:lab?b.p+(b.m?' · '+b.m:''):''},
+    tie:(p,k)=>({s:D.title||'',p,k}),
+    get:t=>t.s===(D.title||'')?showTie.out(showTie.at(t.p,t.k)):null,
+    // from a to-do's own words: a set of this show, then a measure (with its part, or when only one place has that number), then a part's first block
+    find(text){ const s=' '+wordsToNums(String(text).replace(/[,;:!?()"“”]/g,' ')).replace(/\s+/g,' ').replace(/\.(?= )/g,'')+' ', esc=x=>x.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); let m, k=-1;
+      const names=PARTS.filter(p=>new RegExp('(^|[^a-z0-9])'+esc(p)+'($|[^a-z0-9])').test(s)); if(!names.length&&(m=s.match(/\bparts (\d+)\b/))){ const p=PARTS.find(x=>x.toLowerCase()==='part '+m[1]); if(p) names.push(p); }
+      if((m=s.match(/\bsets? (\d{1,3} ?[a-h]?)(?![a-z0-9])/))){ k=setIdx(m[1].replace(' ','')); if(k<0) k=setIdx(m[1].replace(/ .*/,'')); }
+      if(k<0&&(m=[...s.matchAll(/(?:^|[^a-z0-9])(\d{1,3}[a-h])(?![a-z0-9])/g)].find(x=>setIdx(x[1])>=0))) k=setIdx(m[1]);
+      if(k>=0){ const j=BT.findIndex(b=>b.p>=SETS[k].s-1e-6), b=j>=0&&showTie.at(SETS[k].p,j)||showTie.blocks(SETS[k].p)[0]; if(b) return showTie.out(b,'Set '+SETS[k].l); }
+      if((m=s.match(/(?:^|[^a-z0-9])(?:m\.?|ms\.?|meas\.?|measures?|bars?) ?(\d{1,3})(?![a-z0-9])/))){ const hit=[]; (names.length?names:PARTS).forEach(p=>{ const q=showTie.part(p); const mv=new Set(); Object.keys(q.map).forEach(j=>{ const b=BT[j]; if(String(b.m)===m[1]&&b.b===1&&!mv.has(b.mv)){ mv.add(b.mv); hit.push([p,+j]); } }); });
+        if(hit.length===1||hit.length&&names.length) return showTie.out(showTie.at(...hit[0])); if(!names.length) return null; }
+      return names.length?showTie.out(showTie.blocks(names[0])[0]):null; },
+    // the Met, with that part loaded and PLAY set to start at the block and go on from there
+    open(b){ closeBuild(); if(playing) stop(); if(view!=='met'||!freeOn) fcGo('met'); metLoadRun('p:'+b.p); C2.resume=C2.tied=b.i; C2.chain=CHS.sel; C2.cueI=b.i; C2.cueFrom=C2.i; c2Render(); fGoUI();
+      const el=document.querySelector('#c2Strip .c2sq[data-i="'+b.i+'"]'); if(el) el.scrollIntoView({block:'nearest',inline:'center'}); } };
   // PLAN: a full page over whatever is on the screen (Met, Drill or BUILD). Nothing under it changes or stops, so RETURN only takes the page away.
   let planUp=false;
-  window.fcPlanOpen=()=>{ if(planUp) return; closeSet(); const own=!layer; planUp=true; rotApply(); openBuild(undefined,()=>FCMet.plan(()=>{ planUp=false; if(own) closeBuild(); rotApply(); requestAnimationFrame(layFit); return own; })); layFit(); };
+  window.fcPlanOpen=()=>{ if(planUp) return; closeSet(); tieMemo={}; const own=!layer; planUp=true; rotApply(); openBuild(undefined,()=>FCMet.plan(()=>{ planUp=false; if(own) closeBuild(); rotApply(); requestAnimationFrame(layFit); return own; })); layFit(); };
   window.fcPlanIsOpen=()=>planUp;
   { const b=document.createElement('button'); b.id='planBtn'; b.innerHTML=PLANI+'<span>PLAN</span>'; b.onclick=()=>fcPlanOpen(); $('bMic').before(b); }
   function closeBuild(){ if(!layer) return; planUp=false; layer.remove(); layer=null; document.body.classList.remove('mobuild','planS'); rotApply(); try{ c2Render(); c2RenderTray(); }catch(e){} try{ metDrawer(); fGoUI(); }catch(e){} }

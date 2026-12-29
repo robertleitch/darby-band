@@ -836,6 +836,10 @@ ${onPhone(['#fcMode>button svg'],['.fx-sw>button svg'])}{width:clamp(0px,calc(($
 .fx-cc.fx-fd{padding:0 0 3px!important;gap:0!important}
 .fx-fdh b{font-size:21px!important;letter-spacing:.3px!important}
 .fx-tag{${HEAD}font-size:16px!important;line-height:1!important;letter-spacing:.3px!important;padding:4px 8px 5px!important;background:var(--k-second)!important;clip-path:${CUT(4)}}
+.fxm .fx-tie{padding:0 11px 3px 9px!important;${box('t-st')}}.fxm .fx-tie.up{${box('t-up')}}.fxm .fx-tie.dn{${box('t-dec')}}
+.fxm .fx-tie b{${HEAD}font-size:17px!important;letter-spacing:.2px!important;color:var(--k-main)!important}.fxm .fx-tie small{${TEXT}font-style:normal!important;text-transform:none!important;font-weight:500!important;font-size:12px!important;letter-spacing:0!important;color:#5d6773!important}
+.fxm .fx-kws button{font-size:18px!important;letter-spacing:.3px!important;padding:0 13px 4px!important}.fx-kws input{${box('field')}${TEXT}padding:0 12px!important;font-size:16px!important;font-weight:500!important;color:#1c2733!important}
+.fx-fd .fx-t b{font-size:15px!important}
 .fx-pa{${HEAD}font-size:19px!important;letter-spacing:.3px!important}
 .fx-pf input{${box('field')}${TEXT}padding:0 14px!important;font-size:18px!important;font-weight:500!important;color:#1c2733!important}
 .fx-card .fx-mic{padding:0 0 3px!important}.fx-mic svg{width:26px!important;height:26px!important;margin:0!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important;stroke-linecap:round!important}
