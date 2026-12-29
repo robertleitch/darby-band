@@ -165,12 +165,33 @@ const CSS=`
 .fx-go{flex:none;width:100%;height:56px!important;background:var(--go);color:#fff;border:1px solid var(--go);font-size:17px!important;letter-spacing:3px!important;display:flex;align-items:center;justify-content:center;gap:10px}
 .fx-go.on{background:var(--main);border-color:var(--main)}
 .fx-go svg{width:22px;height:22px}
-.fx-cc.fx-pl{flex-direction:row;align-items:center;gap:0;flex:none;padding:0!important}
-.fx-pl .ck{flex:none;align-self:stretch;min-height:44px;width:54px;display:grid;place-items:center;cursor:pointer}
-.fx-pl .ck svg{width:30px;height:30px;display:block;color:var(--main)}
-.fx-pl p{flex:1;min-width:0;margin:0;padding:10px 12px 10px 0;font-size:16px;line-height:1.3;font-weight:500;overflow-wrap:anywhere}
-.fx-pl.dn p{text-decoration:line-through;opacity:.5}
-.fx-card .fx-pl{cursor:default}.fx-card .fx-pl p{padding-left:14px;max-height:30vh;overflow-y:auto}
+.fx-cc.fx-pl{flex-direction:row;align-items:center;gap:0;flex:none;cursor:default}
+.fx-pl p{flex:1;min-width:0;margin:0;padding:6px 4px;font-size:16px;line-height:1.3;font-weight:500;overflow-wrap:anywhere;text-wrap:balance;max-height:22vh;overflow-y:auto}
+.fx-psw{margin-left:auto}
+.fx-cc.fx-fd{flex:none;cursor:default}
+.fx-fdh{display:flex;align-items:center;justify-content:space-between;gap:10px;height:46px;padding:0 14px 3px;box-sizing:border-box;cursor:pointer}
+.fx-fdh span{display:flex;align-items:center;gap:8px;flex:none;font-size:13px;font-weight:500;color:#5d6773;white-space:nowrap}
+.cv{width:16px;height:16px;color:var(--main);display:block}
+.fx-pi{display:flex;align-items:center;border-top:1.5px solid #e3ebf5;min-height:46px}
+.fx-pi .ck{flex:none;align-self:stretch;width:54px;display:grid;place-items:center;cursor:pointer}
+.fx-pi .ck svg{width:28px;height:28px;display:block;color:var(--main)}
+.fx-pi p{flex:1;min-width:0;margin:0;padding:9px 10px 9px 0;font-size:16px;line-height:1.3;font-weight:500;overflow-wrap:anywhere;cursor:pointer}
+.fx-pi.dn p{text-decoration:line-through;opacity:.5}
+.fx-tag{flex:none;margin-right:14px;color:#fff}
+.fx-pa{display:flex;align-items:center;gap:16px;border-top:1.5px solid #e3ebf5;height:46px;padding-left:16px;color:var(--main);cursor:pointer}.fx-pa .bi{width:22px;height:22px}
+.fx-pf{display:flex;gap:10px}.fx-pf input{flex:1;min-width:0;height:56px;box-sizing:border-box}
+.fx-pf .fx-mic{flex:none;width:56px!important;display:grid;place-items:center;touch-action:none}
+.fx-say{font-size:14px;line-height:1.35;color:#b3261e}
+.fx-mo{display:flex;align-items:center;justify-content:space-between}.fx-mo button{width:44px;height:40px;display:grid;place-items:center}.fx-mo .cv{width:20px;height:20px}
+.fx-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.fx-cal i{height:18px;line-height:18px;color:#5d6773}.fx-cal span,.fx-cal button{height:40px;min-width:0}
+@media (max-height:700px){.fx-cal{gap:2px}.fx-cal span,.fx-cal button{height:36px}}
+.fx-dh{flex:none}.fx-card .fx-pks{margin:0 -6px;padding:2px 6px 22px}
+.fx-card button[disabled]{opacity:.4;cursor:default}
+/* a phone held sideways: the item and No day on the left, the month on the right */
+@media (max-height:500px) and (orientation:landscape){.fx-cal span,.fx-cal button{height:min(38px,calc((100vh - 190px)/6))}
+.fx-calp:not(.solo){max-width:680px;display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto auto 1fr;gap:6px 20px;align-items:start}
+.fx-calp>.fx-pl{grid-column:1;grid-row:1/3}.fx-calp:not(.solo)>.fx-mo{grid-column:2;grid-row:1}.fx-calp:not(.solo)>.fx-cal{grid-column:2;grid-row:2/4}.fx-calp>#cN{grid-column:1;grid-row:3;align-self:end}}
 .fx-empty{color:var(--muted);font-size:14px;text-align:center;padding:30px 10px}
 /* run view */
 .fx-metp{align-items:center;justify-content:space-between}
@@ -323,33 +344,102 @@ function builderHTML(){const c=chn(UI.chain),f=info(c);let num=0,prevBpm=null;co
  return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl" id="fxCName" style="cursor:pointer">${ICON.chains}<span class="fx-ttl">${esc(c.name)}</span></div><span class="fx-sum">${f.n} block${f.n===1?'':'s'} · ${f.wait?'~':''}${fmt(f.t)}</span></div>
  <div class="fx-scroll" id="fxBScroll"><div class="fx-grid" id="fxBGrid">${cells}<div class="fx-t plus" id="fxAddEnd"><span>+</span><small>ADD</small></div></div></div></div>
  <button class="fx-go" id="fxBPlay">${ICON.run.replace('16','22').replace('16','22')}PLAY</button>`}
-/* PLAN: its own full page over whatever was on the screen, with RETURN to go back to it.
-   Things to cover at rehearsal, written ahead of time. Its own saved list (localStorage "fc_plan"), apart from blocks and chains.
-   Item: {id,text,done}. Tap the box to check it off, tap the words for Edit / Duplicate / Delete. */
-const PLANK='fc_plan';let PLAN=[];
-function planLoad(){try{const a=JSON.parse(localStorage.getItem(PLANK)||'[]');PLAN=Array.isArray(a)?a.filter(x=>x&&x.id&&typeof x.text==='string'):[]}catch(e){PLAN=[]}}
-function planSave(){let ok=true;try{localStorage.setItem(PLANK,JSON.stringify(PLAN))}catch(e){ok=false}render();if(!ok)toast('Couldn’t save. This phone is out of space.')}
-const ckBox=on=>`<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 2h16l5 5v16l-5 5H7l-5-5V7z" fill="${on?'currentColor':'#fff'}"/>${on?'<path d="M8.5 15.5l4.5 4.5 9-10" stroke="#fff" stroke-width="3"/>':''}</svg>`;
-function planHTML(){planLoad();
- return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${ICON.plan}<span class="fx-ttl">Plan</span></div><button class="fx-act fx-new" id="fxNewP">+ NEW ITEM</button></div>
- <div class="fx-scroll"><div class="fx-cards">${PLAN.length?PLAN.map(x=>`<div class="fx-cc fx-pl ${x.done?'dn':''}" data-p="${esc(x.id)}"><span class="ck" role="checkbox" tabindex="0" aria-checked="${!!x.done}" aria-label="${esc(x.text)}">${ckBox(x.done)}</span><p>${esc(x.text)}</p></div>`).join(''):'<div class="fx-empty">Things to cover at rehearsal. Tap + NEW ITEM.</div>'}</div></div></div>`}
+/* PLAN: its own full page over whatever was on the screen, with RETURN to go back to it. Two sides, TO-DO and SCHEDULE, of one saved list
+   (localStorage "fc_plan"), apart from blocks and chains. Item: {id,text,done,day}; day is 'YYYY-MM-DD' or missing.
+   TO-DO's headers are the keywords found in the items' own words (planTags), never saved, so an edit sorts itself. An item can be under several.
+   Tap the box to check it off, tap the words for Pick a day / Edit / Duplicate / Delete. */
+const PLANK='fc_plan',PLANF='fc_plan_fold';let PLAN=[],FOLD={};
+function planLoad(){try{const a=JSON.parse(localStorage.getItem(PLANK)||'[]');PLAN=Array.isArray(a)?a.filter(x=>x&&x.id&&typeof x.text==='string'):[]}catch(e){PLAN=[]}
+ PLAN.forEach(x=>{if(!/^\d{4}-\d\d-\d\d$/.test(x.day||''))delete x.day});
+ try{FOLD=JSON.parse(localStorage.getItem(PLANF)||'{}')||{}}catch(e){FOLD={}}}
+function planSave(){let ok=true;try{localStorage.setItem(PLANK,JSON.stringify(PLAN))}catch(e){ok=false}planDraw();if(!ok)toast('Couldn’t save. This phone is out of space.')}
+function planDraw(){const sc=$('.fx-scroll'),top=sc?sc.scrollTop:0;render();const s2=$('.fx-scroll');if(s2)s2.scrollTop=top}
+const KW=Object.entries({
+ 'Music':'music tempo tempos sound sounds shape dynamic dynamics release releases vibrato rall cresc crescendo decrescendo articulate articulation accent accents phrase phrases phrasing breath timing impact texture oom entrance entrances ensemble play measure measures tuning intonation rhythm rhythms chord chords balance',
+ 'Brass':'brass trumpet trumpets tpt tpts horn horns baritone baritones euphonium euphoniums tuba tubas sousaphone sousaphones lb mellophone mellophones trombone trombones',
+ 'Woodwinds':'woodwind woodwinds ww wws sax saxes saxophone saxophones flute flutes piccolo piccolos clarinet clarinets oboe bassoon wind winds',
+ 'Percussion':'perc percussion drum drums drumline bd bds snare snares cymbal cymbals battery pit marimba vibraphone timpani',
+ 'Color Guard':'guard colorguard flag flags rifle rifles sabre sabres',
+ 'Visual':'visual visuals drill choreo choreography alignment interval intervals step steps suitcase suitcases pose poses levels turning flutter snappy marching posture prop props',
+ 'Electronics':'electronics eq mic mics micing microphone microphones speaker speakers feedback synth synths soundsystem'}).map(([k,v])=>[k,new Set(v.split(' '))]);
+const NUMS=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+function planTags(t){const s=t.toLowerCase().replace(/[’']s\b/g,'s').replace(/sound[ -]system/g,'soundsystem').replace(/drop dynamic/g,'dynamic'),w=s.match(/[a-z]+/g)||[];
+ const out=KW.filter(([,v])=>w.some(x=>v.has(x))).map(x=>x[0]),n=x=>x==null?null:NUMS.includes(x)?NUMS.indexOf(x):+x,N='(\\d{1,2}|'+NUMS.slice(1).join('|')+')',P=new Set();
+ for(const m of s.matchAll(new RegExp('\\bparts? '+N+'\\b(?:\\s*(-|–|to|through|and|&|,)\\s*'+N+'\\b)?','g'))){const a=n(m[1]),b=n(m[3]);P.add(a);if(b!=null){if(/and|&|,/.test(m[2]))P.add(b);else for(let i=a;i<=b;i++)P.add(i)}}
+ return out.concat([...P].sort((a,b)=>a-b).map(x=>'Part '+x))}
+/* [header, items] in a fixed order: the keywords, then Part 1, 2, 3 ..., then Other. Only headers with something under them. */
+function planHeads(list){const M=new Map();list.forEach(x=>{const t=planTags(x.text);(t.length?t:['Other']).forEach(k=>{if(!M.has(k))M.set(k,[]);M.get(k).push(x)})});
+ const at=k=>{const i=KW.findIndex(x=>x[0]===k);return i>=0?i:k==='Other'?999:100+ +k.slice(5)};return [...M].sort((a,b)=>at(a[0])-at(b[0]))}
+const dKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const dOf=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const dLab=k=>{const d=dOf(k);return `${DN[d.getDay()]} ${MN[d.getMonth()].slice(0,3)} ${d.getDate()}`+(Math.abs(d-new Date())>180*864e5?`, ${d.getFullYear()}`:'')};
+const ckBox=(on,plus)=>`<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 2h16l5 5v16l-5 5H7l-5-5V7z" fill="${on?'currentColor':'#fff'}"/>${on?'<path d="M8.5 15.5l4.5 4.5 9-10" stroke="#fff" stroke-width="3"/>':plus?'<path d="M15 9.5v11M9.5 15h11" stroke-width="2.4"/>':''}</svg>`;
+const chev=d=>`<svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="${{d:'M4 8l8 8 8-8',r:'M8 4l8 8-8 8',l:'M16 4l-8 8 8 8'}[d]}"/></svg>`;
+/* one folding box, used by TO-DO, SCHEDULE and the pick-several popup */
+const foldBox=(k,label,note,open,body)=>`<div class="fx-cc fx-fd"><div class="fx-fdh" role="button" tabindex="0" aria-expanded="${open}" data-f="${esc(k)}"><b>${esc(label)}</b><span>${note} ${chev(open?'d':'r')}</span></div>${open?body:''}</div>`;
+const planRow=(x,on,plus,tag)=>`<div class="fx-pi ${x.done?'dn':''}" data-p="${esc(x.id)}"><span class="ck" role="checkbox" tabindex="0" aria-checked="${!!on}" aria-label="${esc(x.text)}">${ckBox(on,plus)}</span><p>${esc(x.text)}</p>${tag&&x.day?`<span class="fx-tag">${dLab(x.day)}</span>`:''}</div>`;
+const doneOf=l=>`${l.filter(x=>x.done).length} of ${l.length} done`;
+const planOpen=k=>k in FOLD?!!FOLD[k]:!(k[0]==='d'&&k.slice(2)<dKey(new Date()));   // open unless closed by hand; days gone by start closed
+function foldSet(k,v){FOLD[k]=v?1:0;try{localStorage.setItem(PLANF,JSON.stringify(FOLD))}catch(e){}}
+function planHTML(){planLoad();const day=UI.plan.tab==='day';let h;
+ if(day){const D=[...new Set(PLAN.filter(x=>x.day).map(x=>x.day))].sort();
+  h=D.map(d=>{const l=PLAN.filter(x=>x.day===d);return foldBox('d:'+d,dLab(d),doneOf(l),planOpen('d:'+d),l.map(x=>planRow(x,x.done)).join('')+`<div class="fx-pa" role="button" tabindex="0" data-add="${d}">${BI.plus}ADD TO-DOS</div>`)}).join('')||'<div class="fx-empty">Nothing scheduled yet. Tap + NEW DAY.</div>'}
+ else h=planHeads(PLAN).map(([k,l])=>foldBox('t:'+k,k,doneOf(l),planOpen('t:'+k),l.map(x=>planRow(x,x.done,0,1)).join(''))).join('')||'<div class="fx-empty">Nothing on the list yet. Tap + NEW ITEM.</div>';
+ return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${day?BI.cal.replace('class="bi"','class="fx-ic"'):ICON.plan}<span class="fx-ttl">${day?'Schedule':'To-do'}</span></div><button class="fx-act fx-new" id="fxNewP">+ ${day?'NEW DAY':'NEW ITEM'}</button></div>
+ <div class="fx-scroll"><div class="fx-cards">${h}</div></div></div>`}
 /* done(): called by RETURN. It answers true when it closed the whole layer; otherwise BUILD comes back as it was. */
-function plan(done){const sc=$('.fx-scroll');UI.plan={done,top:sc?sc.scrollTop:0};render()}
-function planPage(){root.innerHTML=`<div class="fx-top"><button class="fx-act fx-ret" id="fxRet">${ICON.ret}<span>RETURN</span></button></div>`+planHTML();bindPlan();
+function plan(done){const sc=$('.fx-scroll');UI.plan={done,tab:'todo',top:sc?sc.scrollTop:0};render()}
+function planPage(){const t=UI.plan.tab;root.innerHTML=`<div class="fx-top"><button class="fx-act fx-ret" id="fxRet">${ICON.ret}<span>RETURN</span></button><div class="fx-sw fx-psw"><button data-pt="todo" class="${t==='todo'?'on':''}">TO-DO</button><button data-pt="day" class="${t==='day'?'on':''}">SCHEDULE</button></div></div>`+planHTML();bindPlan();
  $('#fxRet').onclick=()=>{const p=UI.plan;UI.plan=null;if(p.done&&p.done()===true)return;render();const sc=$('.fx-scroll');if(sc)sc.scrollTop=p.top}}
-function planEdit(x){const card=openPop(`<div class="fx-nm">${ICON.plan}<input id="lN" style="font-size:17px" maxlength="200" placeholder="Thing to cover" autocomplete="off" value="${esc(x?x.text:'')}"></div><button class="big fx-act" id="lS">Save</button>`,{pos:'top'}),inp=card.querySelector('#lN');inp.focus();
- const ok=()=>{const t=inp.value.trim();if(!t){inp.focus();return}if(x)x.text=t;else PLAN.push({id:uid('p'),text:t,done:false});planSave()};
- card.querySelector('#lS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()}}
-function planPop(x){const hero=`<div class="fx-cc fx-pl"><p>${esc(x.text)}</p></div>`;
- const card=openPop(hero+`<button class="big fx-act" id="pE">${BI.edit}Edit</button><button class="big fx-ch" id="pD">${BI.dup}Duplicate</button><button class="big fx-ch del" id="pX">${BI.del}Delete</button>`);
+const tapKey=(el,f)=>{el.onclick=f;el.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();f()}}};
+/* The add box. opts.listen (the full app) puts the mic beside the words: hold it and talk like VOICE COMMANDS, or tap it and it stops when you do. */
+function planEdit(x){const card=openPop(`<div class="fx-pf"><input id="lN" maxlength="200" placeholder="Add a to-do" autocomplete="off" value="${esc(x?x.text:'')}">${opts.listen?`<button class="big fx-ch fx-mic" id="lV" aria-label="Speak it">${opts.mic||''}</button>`:''}</div><div class="fx-say" id="lE" role="status" hidden></div><button class="big fx-act" id="lS">Save</button>`,{fit:'top'}),inp=card.querySelector('#lN');inp.focus();
+ const ok=()=>{const t=inp.value.trim();if(!t){inp.focus();return}let it=x;if(x)x.text=t;else PLAN.push(it={id:uid('p'),text:t,done:false});if(UI.plan.tab==='todo'){const g=planTags(t);(g.length?g:['Other']).forEach(k=>{if(!planOpen('t:'+k))foldSet('t:'+k,1)})}planSave();
+  if(!x){const r=$(`[data-p="${it.id}"]`);if(r)r.scrollIntoView({block:'nearest'})}};
+ card.querySelector('#lS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};if(opts.listen)micBind(card,inp)}
+let hear=null;   // the listening in progress, dropped when its popup closes
+function micBind(card,inp){const b=card.querySelector('#lV'),say=card.querySelector('#lE');let t0=0,quiet=0;
+ const msg=m=>{say.textContent=m||'';say.hidden=!m},off=()=>{b.classList.remove('on');inp.placeholder='Add a to-do';clearTimeout(quiet)};
+ const start=()=>{msg('');const base=inp.value.trim(),me={};let got=false;
+  const wait=ms=>{clearTimeout(quiet);quiet=setTimeout(()=>{if(hear===me&&me.tap)me.stop()},ms)};
+  me.drop=()=>{if(hear===me)hear=null;off();if(me.stop)me.stop()};hear=me;b.classList.add('on');inp.placeholder='Listening…';
+  me.stop=opts.listen({text(t){if(hear!==me||!t)return;got=true;t=base?base+' '+t:t[0].toUpperCase()+t.slice(1);inp.value=t.slice(0,200);inp.scrollLeft=inp.scrollWidth;wait(1800)},
+   end(err){if(hear!==me)return;hear=null;off();if(got)return;
+    msg(err==='not-allowed'?'The microphone is blocked. Allow it in Settings, or type it.':err==='network'?'Listening needs the internet right now. You can type it.':err&&err!=='no-speech'&&err!=='aborted'?'Listening isn’t available here. Type it, or use the mic on your keyboard.':'Didn’t hear anything. Try again, type it, or use the mic on your keyboard.')}});
+  me.wait=wait};
+ b.onpointerdown=e=>{e.preventDefault();if(hear){const h=hear;h.tap=false;if(h.stop)h.stop();t0=0;return}t0=performance.now();start()};
+ b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{if(!t0)return;const quick=performance.now()-t0<400;t0=0;const h=hear;if(!h||!h.stop)return;if(quick){h.tap=true;h.wait(8000)}else h.stop()};
+ b.onkeydown=e=>{if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();if(e.repeat)return;if(hear){if(hear.stop)hear.stop()}else{start();if(hear){hear.tap=true;hear.wait(8000)}}};
+ inp.addEventListener('input',()=>{msg('');if(hear)hear.drop()})}
+const planHero=x=>`<div class="fx-cc fx-pl"><p>${esc(x.text)}</p></div>`;
+function planPop(x){const hero=planHero(x);
+ const card=openPop(hero+`<button class="big fx-act" id="pT">${BI.cal}Pick a day</button><button class="big fx-ch" id="pE">${BI.edit}Edit</button><button class="big fx-ch" id="pD">${BI.dup}Duplicate</button><button class="big fx-ch del" id="pX">${BI.del}Delete</button>`);
+ card.querySelector('#pT').onclick=()=>calPop(x.day,d=>{if(d){x.day=d;foldSet('d:'+d,1)}else delete x.day;planSave()},hero);
  card.querySelector('#pE').onclick=()=>planEdit(x);
  card.querySelector('#pD').onclick=()=>{PLAN.splice(PLAN.indexOf(x)+1,0,{id:uid('p'),text:x.text,done:false});planSave()};
  card.querySelector('#pX').onclick=()=>askDelete(hero,()=>{drop(PLAN,x);planSave()})}
-function bindPlan(){$('#fxNewP').onclick=()=>planEdit(null);
- $$('[data-p]').forEach(el=>{const x=PLAN.find(y=>y.id===el.dataset.p),ck=el.querySelector('.ck');
-  const flip=()=>{x.done=!x.done;const top=$('.fx-scroll').scrollTop;planSave();$('.fx-scroll').scrollTop=top};
-  ck.onclick=flip;ck.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}};
-  el.querySelector('p').onclick=()=>planPop(x)})}
+/* A month to tap a day in. With hero it is for one item and has No day. */
+function calPop(cur,yes,hero){const now=dKey(new Date()),m=dOf(cur||now);m.setDate(1);
+ const card=openPop(`${hero||''}<div class="fx-mo"><button id="cL" aria-label="Month before">${chev('l')}</button><span id="cM" aria-live="polite"></span><button id="cR" aria-label="Next month">${chev('r')}</button></div><div class="fx-cal" id="cG"></div>${hero?'<button class="big fx-ch" id="cN">No day</button>':''}`,{cls:hero?'fx-calp':'fx-calp solo'});
+ const draw=()=>{card.querySelector('#cM').textContent=`${MN[m.getMonth()]} ${m.getFullYear()}`;const n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),lead=m.getDay();
+  card.querySelector('#cG').innerHTML='SMTWTFS'.split('').map(x=>`<i>${x}</i>`).join('')+Array.from({length:42},(_,i)=>{const d=i-lead+1;if(d<1||d>n)return '<span></span>';const k=dKey(new Date(m.getFullYear(),m.getMonth(),d));return `<button class="fx-cd ${k===cur?'on':''} ${k===now?'now':''} ${k<now?'old':''}" data-d="${k}" aria-label="${dLab(k)}">${d}</button>`}).join('');
+  card.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>yes(b.dataset.d))};
+ card.querySelector('#cL').onclick=()=>{m.setMonth(m.getMonth()-1);draw()};card.querySelector('#cR').onclick=()=>{m.setMonth(m.getMonth()+1);draw()};
+ if(hero)card.querySelector('#cN').onclick=()=>yes(null);draw()}
+/* Put several to-dos on one day. An item under several headers is one item: one tap marks it under all of them. One that has a day moves to this one. */
+function dayAdd(day){const list=PLAN.filter(x=>!x.done&&x.day!==day),P=new Set(),heads=planHeads(list),open=new Set(list.length>12?[]:heads.map(h=>h[0]));
+ const card=openPop(`<div class="fx-hl fx-dh">${BI.cal.replace('class="bi"','class="fx-ic"')}<span class="fx-ttl">${dLab(day)}</span></div><div class="fx-scroll fx-pks"><div class="fx-cards" id="aL"></div></div><button class="big fx-act" id="aS"></button>`,{fit:'full',cls:'fx-pkc'}),L=card.querySelector('#aL'),go=card.querySelector('#aS');
+ const draw=()=>{L.innerHTML=heads.map(([k,l])=>{const n=l.filter(x=>P.has(x.id)).length;return foldBox(k,k,n?n+' picked':'',open.has(k),l.map(x=>planRow(x,P.has(x.id),1,1)).join(''))}).join('')||'<div class="fx-empty">No to-dos left to add. Make one on TO-DO first.</div>';
+  go.disabled=!P.size;go.textContent=P.size?`Add ${P.size} to-do${P.size===1?'':'s'}`:'Add to-dos';
+  L.querySelectorAll('[data-f]').forEach(e=>tapKey(e,()=>{const k=e.dataset.f;open.has(k)?open.delete(k):open.add(k);draw()}));
+  L.querySelectorAll('[data-p]').forEach(e=>{const f=()=>{const i=e.dataset.p;P.has(i)?P.delete(i):P.add(i);draw()};tapKey(e.querySelector('.ck'),f);e.querySelector('p').onclick=f})};
+ go.onclick=()=>{if(!P.size)return;PLAN.forEach(x=>{if(P.has(x.id))x.day=day});foldSet('d:'+day,1);planSave()};draw()}
+function bindPlan(){const day=UI.plan.tab==='day';$('#fxNewP').onclick=()=>day?calPop(null,dayAdd):planEdit(null);
+ $$('[data-pt]').forEach(b=>b.onclick=()=>{if(UI.plan.tab!==b.dataset.pt){UI.plan.tab=b.dataset.pt;render()}});
+ $$('[data-f]').forEach(e=>tapKey(e,()=>{foldSet(e.dataset.f,!planOpen(e.dataset.f));planDraw()}));
+ $$('[data-add]').forEach(e=>tapKey(e,()=>dayAdd(e.dataset.add)));
+ $$('[data-p]').forEach(el=>{const x=PLAN.find(y=>y.id===el.dataset.p);tapKey(el.querySelector('.ck'),()=>{x.done=!x.done;planSave()});el.querySelector('p').onclick=()=>planPop(x)})}
 function bindBuild(){
  $$('[data-tab]').forEach(b=>b.onclick=()=>{DB.tab=b.dataset.tab;UI.chain=null;save();render()});
  $$('[data-sort]').forEach(b=>b.onclick=()=>sortPop(b.dataset.sort));
@@ -364,9 +454,12 @@ function bindBuild(){
 
 /* --- popups (shared) --- */
 function openPop(html,o){o=o||{};closePop(true);const ov=document.createElement('div');ov.className='fx-ov '+(o.pos||'');
- ov.innerHTML=`<div class="fx-card ${o.cls||''}" ${o.style?`style="${o.style}"`:''}>${html}</div>`;root.appendChild(ov);pop={ov,onClose:o.onClose,lit:o.lit};
+ ov.innerHTML=`<div class="fx-card ${o.cls||''}" ${o.style?`style="${o.style}"`:''}>${html}</div>`;root.appendChild(ov);pop={ov,onClose:o.onClose,lit:o.lit,fit:o.fit};fitPop();
  ov.addEventListener('click',e=>{if(e.target===ov)closePop()});if(o.lit)o.lit.classList.add('fx-lit');return ov.firstElementChild}
-function closePop(silent){if(!pop)return;const p=pop;pop=null;p.ov.remove();if(p.lit)p.lit.classList.remove('fx-lit');if(!silent&&p.onClose)p.onClose()}
+/* fit: the popup sits right over the page's panel, under the top row ('full': as tall as it too). On a phone held sideways it starts at the top, to leave room for the keyboard. */
+function fitPop(){if(!pop||!pop.fit)return;const q=$('.fx-panel');if(!q)return;const o=root.getBoundingClientRect(),r=q.getBoundingClientRect(),low=o.height<500,t=low?14:r.top-o.top,c=pop.ov.firstElementChild,st=(e,k,v)=>e.style.setProperty(k,v,'important');
+ st(pop.ov,'padding',`${t}px 0 0`);st(pop.ov,'align-items','flex-start');st(c,'width',Math.min(r.width,520)+'px');st(c,'max-width','none');if(pop.fit==='full'){st(c,'height',(low?o.height-28:r.height)+'px');st(c,'max-height','none')}}
+function closePop(silent){if(hear)hear.drop();if(!pop)return;const p=pop;pop=null;p.ov.remove();if(p.lit)p.lit.classList.remove('fx-lit');if(!silent&&p.onClose)p.onClose()}
 function sortPop(w){const cur=w==='B'?DB.sortB:DB.sortC;const card=openPop([['name','Name'],['created','Created'],['tempo','Tempo']].map(([k,l])=>`<button class="big ${cur===k?'fx-act':'fx-ch'}" data-k="${k}">${cur===k?'✓ ':''}${l}</button>`).join(''));
  card.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(w==='B')DB.sortB=b.dataset.k;else DB.sortC=b.dataset.k;save();render()})}
 /* Same choices everywhere, same order: Edit, Duplicate, then the red one, which always asks first. */
@@ -697,6 +790,6 @@ let cssDone=false;
 function mount(el,o){opts=o||{};if(!cssDone){const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s);cssDone=true}
  if(opts.store)loadStore();else load();root=el;root.classList.add('fxm');UI.chain=null;UI.plan=null;if(!opts.store&&DB.loaded&&chn(DB.loaded))resetChain();else{DB.loaded=null;C=null}render()}
 function resize(){if(root&&$('#fxDial')){dialSize();dial()}}
-addEventListener('resize',resize);
+addEventListener('resize',resize);addEventListener('resize',()=>requestAnimationFrame(()=>requestAnimationFrame(fitPop)));
 window.FCMet={mount,incoming,plan,stop:()=>{stop()},resize,_db:()=>DB,_reset:()=>{localStorage.removeItem(KEY)},_queued:()=>queued.map(q=>q.at)};
 })();
