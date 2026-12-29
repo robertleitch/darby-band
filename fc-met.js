@@ -178,7 +178,8 @@ const CSS=`
 .fx-pi .ck{flex:none;align-self:stretch;width:54px;display:grid;place-items:center;cursor:pointer}
 .fx-pi .ck svg{width:28px;height:28px;display:block;color:var(--main)}
 .fx-pi .tx{flex:1;min-width:0;padding-right:10px}.fx-pi p{margin:0;padding:9px 0;font-size:16px;line-height:1.3;font-weight:500;overflow-wrap:anywhere;cursor:pointer}
-.fx-pi.dn p{text-decoration:line-through;opacity:.5}
+.fx-pi p:has(+.fx-k){padding-bottom:2px}.fx-k{display:flex;flex-wrap:wrap;gap:0 11px;padding-bottom:10px;font-size:10.5px;line-height:1.3;font-weight:500;text-transform:uppercase;color:var(--k-second,#406a96);cursor:pointer}
+.fx-pi.dn p{text-decoration:line-through;opacity:.5}.fx-pi.dn .fx-k{opacity:.5}
 .fx-tag{flex:none;margin-right:14px;color:#fff}
 .fx-tie{display:inline-flex;align-items:center;gap:7px;max-width:100%;height:36px!important;margin:-2px 0 9px!important}.fx-tie .fx-ic{width:18px;height:18px;flex:none}
 .fx-tie b,.fx-tie small{white-space:nowrap}.fx-tie b{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}.fx-tie small{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -353,7 +354,7 @@ function builderHTML(){const c=chn(UI.chain),f=info(c);let num=0,prevBpm=null;co
  <button class="fx-go" id="fxBPlay">${ICON.run.replace('16','22').replace('16','22')}PLAY</button>`}
 /* PLAN: its own full page over whatever was on the screen, with RETURN to go back to it. Two sides, TO-DO and SCHEDULE, of one saved list
    (localStorage "fc_plan"), apart from blocks and chains. Item: {id,text,done,day,on,off,tie}; day is 'YYYY-MM-DD' or missing.
-   TO-DO's headers are the keywords found in the items' own words (planTags), plus or minus what was fixed by hand, so an edit sorts itself. An item can be under several.
+   TO-DO has ALL, then a section for each keyword in use, one open at a time. Keywords are found in the items' own words (planTags), plus or minus what was fixed by hand, so an edit sorts itself. An item can be under several.
    Tap the box to check it off, tap the words for Pick a day / Edit / Duplicate / Delete. */
 const PLANK='fc_plan',PLANF='fc_plan_fold';let PLAN=[],FOLD={};
 function planLoad(){try{const a=JSON.parse(localStorage.getItem(PLANK)||'[]');PLAN=Array.isArray(a)?a.filter(x=>x&&x.id&&typeof x.text==='string'):[]}catch(e){PLAN=[]}
@@ -395,24 +396,27 @@ const ckBox=(on,plus)=>`<svg viewBox="0 0 30 30" fill="none" stroke="currentColo
 const chev=d=>`<svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="${{d:'M4 8l8 8 8-8',r:'M8 4l8 8-8 8',l:'M16 4l-8 8 8 8'}[d]}"/></svg>`;
 /* one folding box, used by TO-DO, SCHEDULE and the pick-several popup */
 const foldBox=(k,label,note,open,body)=>`<div class="fx-cc fx-fd"><div class="fx-fdh" role="button" tabindex="0" aria-expanded="${open}" data-f="${esc(k)}"><b>${esc(label)}</b><span>${note} ${chev(open?'d':'r')}</span></div>${open?body:''}</div>`;
-const planRow=(x,on,plus,tag,tie)=>`<div class="fx-pi ${x.done?'dn':''}" data-p="${esc(x.id)}"><span class="ck" role="checkbox" tabindex="0" aria-checked="${!!on}" aria-label="${esc(x.text)}">${ckBox(on,plus)}</span><div class="tx"><p>${esc(x.text)}</p>${tie?tieBtn(x):''}</div>${tag&&x.day?`<span class="fx-tag">${dLab(x.day)}</span>`:''}</div>`;
+const planRow=(x,on,plus,tag,tie,kws)=>`<div class="fx-pi ${x.done?'dn':''}" data-p="${esc(x.id)}"><span class="ck" role="checkbox" tabindex="0" aria-checked="${!!on}" aria-label="${esc(x.text)}">${ckBox(on,plus)}</span><div class="tx"><p>${esc(x.text)}</p>${tie?tieBtn(x):''}${kws&&tagsOf(x).length?`<div class="fx-k">${tagsOf(x).map(k=>`<span>${esc(k)}</span>`).join('')}</div>`:''}</div>${tag&&x.day?`<span class="fx-tag">${dLab(x.day)}</span>`:''}</div>`;
 const doneOf=l=>`${l.filter(x=>x.done).length} of ${l.length} done`;
 const planOpen=k=>k in FOLD?!!FOLD[k]:!(k[0]==='d'&&k.slice(2)<dKey(new Date()));   // open unless closed by hand; days gone by start closed
 function foldSet(k,v){FOLD[k]=v?1:0;try{localStorage.setItem(PLANF,JSON.stringify(FOLD))}catch(e){}}
 function planHTML(){planLoad();const day=UI.plan.tab==='day';let h;
  if(day){const D=[...new Set(PLAN.filter(x=>x.day).map(x=>x.day))].sort();
   h=D.map(d=>{const l=PLAN.filter(x=>x.day===d);return foldBox('d:'+d,dLab(d),doneOf(l),planOpen('d:'+d),l.map(x=>planRow(x,x.done,0,0,1)).join('')+`<div class="fx-pa" role="button" tabindex="0" data-add="${d}">${BI.plus}ADD TO-DOS</div>`)}).join('')||'<div class="fx-empty">Nothing scheduled yet. Tap + NEW DAY.</div>'}
- else h=planHeads(PLAN).map(([k,l])=>foldBox('t:'+k,k,doneOf(l),planOpen('t:'+k),l.map(x=>planRow(x,x.done,0,1,1)).join(''))).join('')||'<div class="fx-empty">Nothing on the list yet. Tap + NEW ITEM.</div>';
+ /* ALL has every to-do; each keyword in use has its own section under it. One is open at a time (UI.plan.sec), ALL when PLAN opens. */
+ else if(PLAN.length){const S=[['all','All',PLAN],...planHeads(PLAN).filter(([k])=>k!=='Other').map(([k,l])=>['t:'+k,k,l])];if(UI.plan.sec&&!S.some(s=>s[0]===UI.plan.sec))UI.plan.sec='all';
+  h=S.map(([f,k,l])=>foldBox(f,k,doneOf(l),f===UI.plan.sec,l.map(x=>planRow(x,x.done,0,0,0,1)).join(''))).join('')}
+ else h='<div class="fx-empty">Nothing on the list yet. Tap + NEW ITEM.</div>';
  return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${day?BI.cal.replace('class="bi"','class="fx-ic"'):ICON.plan}<span class="fx-ttl">${day?'Schedule':'To-do'}</span></div><button class="fx-act fx-new" id="fxNewP">+ ${day?'NEW DAY':'NEW ITEM'}</button></div>
  <div class="fx-scroll"><div class="fx-cards">${h}</div></div></div>`}
 /* done(): called by RETURN. It answers true when it closed the whole layer; otherwise BUILD comes back as it was. */
-function plan(done){const sc=$('.fx-scroll');UI.plan={done,tab:'todo',top:sc?sc.scrollTop:0};render()}
+function plan(done){const sc=$('.fx-scroll');UI.plan={done,tab:'todo',sec:'all',top:sc?sc.scrollTop:0};render()}
 function planPage(){const t=UI.plan.tab;root.innerHTML=`<div class="fx-top"><button class="fx-act fx-ret" id="fxRet">${ICON.ret}<span>RETURN</span></button><div class="fx-sw fx-psw"><button data-pt="todo" class="${t==='todo'?'on':''}">TO-DO</button><button data-pt="day" class="${t==='day'?'on':''}">SCHEDULE</button></div></div>`+planHTML();bindPlan();
  $('#fxRet').onclick=()=>{const p=UI.plan;UI.plan=null;if(p.done&&p.done()===true)return;render();const sc=$('.fx-scroll');if(sc)sc.scrollTop=p.top}}
 const tapKey=(el,f)=>{el.onclick=f;el.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();f()}}};
 /* The add box. opts.listen (the full app) puts the mic beside the words: hold it and talk like VOICE COMMANDS, or tap it and it stops when you do. */
 function planEdit(x){const card=openPop(`<div class="fx-pf"><input id="lN" maxlength="200" placeholder="Add a to-do" autocomplete="off" value="${esc(x?x.text:'')}">${opts.listen?`<button class="big fx-ch fx-mic" id="lV" aria-label="Speak it">${opts.mic||''}</button>`:''}</div><div class="fx-say" id="lE" role="status" hidden></div>${x?'<div class="fx-kws" id="lK"></div>':''}<button class="big fx-act" id="lS">Save</button>`,{fit:'top'}),inp=card.querySelector('#lN'),kw=x&&kwFix(card,inp,x);if(!x)inp.focus();
- const ok=()=>{const t=inp.value.trim();if(!t){inp.focus();return}let it=x;if(x){x.text=t;kw()}else PLAN.push(it={id:uid('p'),text:t,done:false});if(UI.plan.tab==='todo'){const g=tagsOf(it);(g.length?g:['Other']).forEach(k=>{if(!planOpen('t:'+k))foldSet('t:'+k,1)})}planSave();
+ const ok=()=>{const t=inp.value.trim();if(!t){inp.focus();return}let it=x;if(x){x.text=t;kw()}else PLAN.push(it={id:uid('p'),text:t,done:false});if(UI.plan.tab==='todo'){const s=UI.plan.sec;if(s!=='all'&&!tagsOf(it).some(k=>'t:'+k===s))UI.plan.sec='all'}planSave();
   if(!x){const r=$(`[data-p="${it.id}"]`);if(r)r.scrollIntoView({block:'nearest'})}};
  card.querySelector('#lS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};if(opts.listen)micBind(card,inp)}
 let hear=null;   // the listening in progress, dropped when its popup closes
@@ -434,7 +438,7 @@ function kwFix(card,inp,x){const box=card.querySelector('#lK'),on=new Set(x.on||
  const auto=()=>autoTags(inp.value),has=k=>on.has(k)||auto().includes(k)&&!off.has(k);
  const flip=k=>{if(has(k)){on.delete(k);if(auto().includes(k))off.add(k)}else{off.delete(k);if(!auto().includes(k))on.add(k)}};
  const all=()=>kwSort([...KW.map(k=>k[0]),...showParts(),...PLAN.flatMap(y=>tagsOf(y)),...auto(),...ownKW(),...mine]);
- const take=()=>{const i=box.querySelector('input');adding=false;if(!i)return;let n=i.value.trim().replace(/\s+/g,' ');if(!kwN(n).trim()||/^other$/i.test(n))return;const p=n.match(/^part (\d{1,2})$/i);n=p?'Part '+ +p[1]:all().find(k=>kwN(k)===kwN(n))||n;mine.add(n);if(!has(n))flip(n)};
+ const take=()=>{const i=box.querySelector('input');adding=false;if(!i)return;let n=i.value.trim().replace(/\s+/g,' ');if(!kwN(n).trim()||/^(all|other)$/i.test(n))return;const p=n.match(/^part (\d{1,2})$/i);n=p?'Part '+ +p[1]:all().find(k=>kwN(k)===kwN(n))||n;mine.add(n);if(!has(n))flip(n)};
  const draw=()=>{const top=box.scrollTop;box.innerHTML=all().map(k=>`<button class="fx-ch ${has(k)?'on':''}" aria-pressed="${has(k)}" data-k="${esc(k)}">${esc(k)}</button>`).join('')+(adding?'<input id="lW" maxlength="24" placeholder="New keyword" autocomplete="off" enterkeyhint="done">':'<button class="fx-ch" id="lA">+ NEW</button>');box.scrollTop=top;
   box.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{take();flip(b.dataset.k);draw()});
   if(adding){const i=box.querySelector('#lW');i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();take();draw()}};i.focus();i.scrollIntoView({block:'nearest'})}else box.querySelector('#lA').onclick=()=>{adding=true;draw()}};
@@ -474,9 +478,9 @@ function dayAdd(day){const list=PLAN.filter(x=>!x.done&&x.day!==day),P=new Set()
  go.onclick=()=>{if(!P.size)return;PLAN.forEach(x=>{if(P.has(x.id))x.day=day});foldSet('d:'+day,1);planSave()};draw()}
 function bindPlan(){const day=UI.plan.tab==='day';$('#fxNewP').onclick=()=>day?calPop(null,dayAdd):planEdit(null);
  $$('[data-pt]').forEach(b=>b.onclick=()=>{if(UI.plan.tab!==b.dataset.pt){UI.plan.tab=b.dataset.pt;render()}});
- $$('[data-f]').forEach(e=>tapKey(e,()=>{foldSet(e.dataset.f,!planOpen(e.dataset.f));planDraw()}));
+ $$('[data-f]').forEach(e=>tapKey(e,()=>{const f=e.dataset.f;if(UI.plan.tab==='todo')UI.plan.sec=UI.plan.sec===f?'':f;else foldSet(f,!planOpen(f));planDraw()}));
  $$('[data-add]').forEach(e=>tapKey(e,()=>dayAdd(e.dataset.add)));
- $$('[data-p]').forEach(el=>{const x=PLAN.find(y=>y.id===el.dataset.p);tapKey(el.querySelector('.ck'),()=>{x.done=!x.done;planSave()});el.querySelector('p').onclick=()=>planPop(x);const b=el.querySelector('[data-tie]');if(b)b.onclick=()=>{const t=tieOf(x);if(t)opts.show.open(t.b)}})}
+ $$('[data-p]').forEach(el=>{const x=PLAN.find(y=>y.id===el.dataset.p);tapKey(el.querySelector('.ck'),()=>{x.done=!x.done;planSave()});el.querySelectorAll('p,.fx-k').forEach(e=>e.onclick=()=>planPop(x));const b=el.querySelector('[data-tie]');if(b)b.onclick=()=>{const t=tieOf(x);if(t)opts.show.open(t.b)}})}
 function bindBuild(){
  $$('[data-tab]').forEach(b=>b.onclick=()=>{DB.tab=b.dataset.tab;UI.chain=null;save();render()});
  $$('[data-sort]').forEach(b=>b.onclick=()=>sortPop(b.dataset.sort));
