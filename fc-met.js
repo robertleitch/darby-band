@@ -175,9 +175,13 @@ const CSS=`
 .fx-pi{display:flex;align-items:center;border-top:1.5px solid #e3ebf5;min-height:46px}
 .fx-pi .ck{flex:none;align-self:stretch;width:54px;display:grid;place-items:center;cursor:pointer}
 .fx-pi .ck svg{width:28px;height:28px;display:block;color:var(--main)}
-.fx-pi p{flex:1;min-width:0;margin:0;padding:9px 10px 9px 0;font-size:16px;line-height:1.3;font-weight:500;overflow-wrap:anywhere;cursor:pointer}
+.fx-pi .tx{flex:1;min-width:0;padding-right:10px}.fx-pi p{margin:0;padding:9px 0;font-size:16px;line-height:1.3;font-weight:500;overflow-wrap:anywhere;cursor:pointer}
 .fx-pi.dn p{text-decoration:line-through;opacity:.5}
 .fx-tag{flex:none;margin-right:14px;color:#fff}
+.fx-tie{display:inline-flex;align-items:center;gap:7px;max-width:100%;height:36px!important;margin:-2px 0 9px!important}.fx-tie .fx-ic{width:18px;height:18px;flex:none}
+.fx-tie b,.fx-tie small{white-space:nowrap}.fx-tie b{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}.fx-tie small{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fx-kws{display:flex;flex-wrap:wrap;gap:8px;flex:0 1 auto;min-height:44px;overflow-y:auto}.fx-kws button{flex:none;height:44px;max-width:100%;overflow:hidden;text-overflow:ellipsis}.fx-kws input{flex:1 1 130px;min-width:0;height:44px;box-sizing:border-box}
+.fx-bks{padding:12px;box-sizing:border-box;border-top:1.5px solid #e3ebf5}
 .fx-pa{display:flex;align-items:center;gap:16px;border-top:1.5px solid #e3ebf5;height:46px;padding-left:16px;color:var(--main);cursor:pointer}.fx-pa .bi{width:22px;height:22px}
 .fx-pf{display:flex;gap:10px}.fx-pf input{flex:1;min-width:0;height:56px;box-sizing:border-box}
 .fx-pf .fx-mic{flex:none;width:56px!important;display:grid;place-items:center;touch-action:none}
@@ -189,7 +193,8 @@ const CSS=`
 .fx-dh{flex:none}.fx-card .fx-pks{margin:0 -6px;padding:2px 6px 22px}
 .fx-card button[disabled]{opacity:.4;cursor:default}
 /* a phone held sideways: the item and No day on the left, the month on the right */
-@media (max-height:500px) and (orientation:landscape){.fx-cal span,.fx-cal button{height:min(38px,calc((100vh - 190px)/6))}
+@media (max-height:500px) and (orientation:landscape){.fx-card.fx-itp{max-width:560px;display:grid;grid-template-columns:1fr 1fr}.fx-itp>.fx-pl,.fx-itp>#pX:nth-child(even){grid-column:1/-1}
+.fx-cal span,.fx-cal button{height:min(38px,calc((100vh - 190px)/6))}
 .fx-calp:not(.solo){max-width:680px;display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto auto 1fr;gap:6px 20px;align-items:start}
 .fx-calp>.fx-pl{grid-column:1;grid-row:1/3}.fx-calp:not(.solo)>.fx-mo{grid-column:2;grid-row:1}.fx-calp:not(.solo)>.fx-cal{grid-column:2;grid-row:2/4}.fx-calp>#cN{grid-column:1;grid-row:3;align-self:end}}
 .fx-empty{color:var(--muted);font-size:14px;text-align:center;padding:30px 10px}
@@ -345,12 +350,12 @@ function builderHTML(){const c=chn(UI.chain),f=info(c);let num=0,prevBpm=null;co
  <div class="fx-scroll" id="fxBScroll"><div class="fx-grid" id="fxBGrid">${cells}<div class="fx-t plus" id="fxAddEnd"><span>+</span><small>ADD</small></div></div></div></div>
  <button class="fx-go" id="fxBPlay">${ICON.run.replace('16','22').replace('16','22')}PLAY</button>`}
 /* PLAN: its own full page over whatever was on the screen, with RETURN to go back to it. Two sides, TO-DO and SCHEDULE, of one saved list
-   (localStorage "fc_plan"), apart from blocks and chains. Item: {id,text,done,day}; day is 'YYYY-MM-DD' or missing.
-   TO-DO's headers are the keywords found in the items' own words (planTags), never saved, so an edit sorts itself. An item can be under several.
+   (localStorage "fc_plan"), apart from blocks and chains. Item: {id,text,done,day,on,off,tie}; day is 'YYYY-MM-DD' or missing.
+   TO-DO's headers are the keywords found in the items' own words (planTags), plus or minus what was fixed by hand, so an edit sorts itself. An item can be under several.
    Tap the box to check it off, tap the words for Pick a day / Edit / Duplicate / Delete. */
 const PLANK='fc_plan',PLANF='fc_plan_fold';let PLAN=[],FOLD={};
 function planLoad(){try{const a=JSON.parse(localStorage.getItem(PLANK)||'[]');PLAN=Array.isArray(a)?a.filter(x=>x&&x.id&&typeof x.text==='string'):[]}catch(e){PLAN=[]}
- PLAN.forEach(x=>{if(!/^\d{4}-\d\d-\d\d$/.test(x.day||''))delete x.day});
+ PLAN.forEach(x=>{if(!/^\d{4}-\d\d-\d\d$/.test(x.day||''))delete x.day;['on','off'].forEach(k=>{if(!Array.isArray(x[k])||!x[k].length)delete x[k]})});
  try{FOLD=JSON.parse(localStorage.getItem(PLANF)||'{}')||{}}catch(e){FOLD={}}}
 function planSave(){let ok=true;try{localStorage.setItem(PLANK,JSON.stringify(PLAN))}catch(e){ok=false}planDraw();if(!ok)toast('Couldn’t save. This phone is out of space.')}
 function planDraw(){const sc=$('.fx-scroll'),top=sc?sc.scrollTop:0;render();const s2=$('.fx-scroll');if(s2)s2.scrollTop=top}
@@ -367,9 +372,19 @@ function planTags(t){const s=t.toLowerCase().replace(/[’']s\b/g,'s').replace(/
  const out=KW.filter(([,v])=>w.some(x=>v.has(x))).map(x=>x[0]),n=x=>x==null?null:NUMS.includes(x)?NUMS.indexOf(x):+x,N='(\\d{1,2}|'+NUMS.slice(1).join('|')+')',P=new Set();
  for(const m of s.matchAll(new RegExp('\\bparts? '+N+'\\b(?:\\s*(-|–|to|through|and|&|,)\\s*'+N+'\\b)?','g'))){const a=n(m[1]),b=n(m[3]);P.add(a);if(b!=null){if(/and|&|,/.test(m[2]))P.add(b);else for(let i=a;i<=b;i++)P.add(i)}}
  return out.concat([...P].sort((a,b)=>a-b).map(x=>'Part '+x))}
-/* [header, items] in a fixed order: the keywords, then Part 1, 2, 3 ..., then Other. Only headers with something under them. */
-function planHeads(list){const M=new Map();list.forEach(x=>{const t=planTags(x.text);(t.length?t:['Other']).forEach(k=>{if(!M.has(k))M.set(k,[]);M.get(k).push(x)})});
- const at=k=>{const i=KW.findIndex(x=>x[0]===k);return i>=0?i:k==='Other'?999:100+ +k.slice(5)};return [...M].sort((a,b)=>at(a[0])-at(b[0]))}
+/* Headers fixed by hand: x.on and x.off are what was added to, or taken off, the ones found in the words. A name of the user's own (+ NEW) lives as long as
+   a to-do has it, and is found in other to-dos' words too. The full app adds the loaded show's part names. */
+const kwN=s=>' '+String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ',isKW=k=>KW.some(x=>x[0]===k),isPart=k=>/^Part \d+$/.test(k),showParts=()=>opts.show?opts.show.parts():[];
+const ownKW=()=>[...new Set(PLAN.flatMap(x=>x.on||[]))].filter(k=>!isKW(k)&&!isPart(k)&&!showParts().includes(k));
+const kwAt=k=>{const i=KW.findIndex(x=>x[0]===k),p=showParts().indexOf(k);return i>=0?i:k==='Other'?9999:p>=0?100+p:isPart(k)?200+ +k.slice(5):999};
+const kwSort=a=>[...new Set(a)].sort((a,b)=>kwAt(a)-kwAt(b)||a.localeCompare(b));
+const autoTags=t=>planTags(t).concat([...showParts().filter(p=>!isPart(p)),...ownKW()].filter(k=>kwN(t).includes(kwN(k))));
+const tagsOf=x=>kwSort(autoTags(x.text).filter(k=>!(x.off||[]).includes(k)).concat(x.on||[]));
+/* [header, items] in a fixed order: the keywords, the parts, the user's own, then Other. Only headers with something under them. */
+function planHeads(list){const M=new Map();list.forEach(x=>{const t=tagsOf(x);(t.length?t:['Other']).forEach(k=>{if(!M.has(k))M.set(k,[]);M.get(k).push(x)})});return kwSort([...M.keys()]).map(k=>[k,M.get(k)])}
+/* The spot in the show a to-do goes with (the full app only, opts.show). x.tie: missing = found in its own words; {s,p,k} = picked by hand (show, part, first beat of the block); 0 = taken off by hand. */
+const tieOf=x=>!opts.show||x.tie===0?null:x.tie&&opts.show.get(x.tie)||opts.show.find(x.text);
+const tieBtn=x=>{const t=tieOf(x);return t?`<button class="fx-ch fx-tie ${kindOf(t.b)}" data-tie="${esc(x.id)}">${ICON.blocks}<b>${esc(t.lab)}</b><small>${esc(t.sub||tempoTxt(t.b)+' · '+t.b.bars+' bar'+(t.b.bars===1?'':'s'))}</small></button>`:''};
 const dKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const dOf=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -378,14 +393,14 @@ const ckBox=(on,plus)=>`<svg viewBox="0 0 30 30" fill="none" stroke="currentColo
 const chev=d=>`<svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="${{d:'M4 8l8 8 8-8',r:'M8 4l8 8-8 8',l:'M16 4l-8 8 8 8'}[d]}"/></svg>`;
 /* one folding box, used by TO-DO, SCHEDULE and the pick-several popup */
 const foldBox=(k,label,note,open,body)=>`<div class="fx-cc fx-fd"><div class="fx-fdh" role="button" tabindex="0" aria-expanded="${open}" data-f="${esc(k)}"><b>${esc(label)}</b><span>${note} ${chev(open?'d':'r')}</span></div>${open?body:''}</div>`;
-const planRow=(x,on,plus,tag)=>`<div class="fx-pi ${x.done?'dn':''}" data-p="${esc(x.id)}"><span class="ck" role="checkbox" tabindex="0" aria-checked="${!!on}" aria-label="${esc(x.text)}">${ckBox(on,plus)}</span><p>${esc(x.text)}</p>${tag&&x.day?`<span class="fx-tag">${dLab(x.day)}</span>`:''}</div>`;
+const planRow=(x,on,plus,tag,tie)=>`<div class="fx-pi ${x.done?'dn':''}" data-p="${esc(x.id)}"><span class="ck" role="checkbox" tabindex="0" aria-checked="${!!on}" aria-label="${esc(x.text)}">${ckBox(on,plus)}</span><div class="tx"><p>${esc(x.text)}</p>${tie?tieBtn(x):''}</div>${tag&&x.day?`<span class="fx-tag">${dLab(x.day)}</span>`:''}</div>`;
 const doneOf=l=>`${l.filter(x=>x.done).length} of ${l.length} done`;
 const planOpen=k=>k in FOLD?!!FOLD[k]:!(k[0]==='d'&&k.slice(2)<dKey(new Date()));   // open unless closed by hand; days gone by start closed
 function foldSet(k,v){FOLD[k]=v?1:0;try{localStorage.setItem(PLANF,JSON.stringify(FOLD))}catch(e){}}
 function planHTML(){planLoad();const day=UI.plan.tab==='day';let h;
  if(day){const D=[...new Set(PLAN.filter(x=>x.day).map(x=>x.day))].sort();
-  h=D.map(d=>{const l=PLAN.filter(x=>x.day===d);return foldBox('d:'+d,dLab(d),doneOf(l),planOpen('d:'+d),l.map(x=>planRow(x,x.done)).join('')+`<div class="fx-pa" role="button" tabindex="0" data-add="${d}">${BI.plus}ADD TO-DOS</div>`)}).join('')||'<div class="fx-empty">Nothing scheduled yet. Tap + NEW DAY.</div>'}
- else h=planHeads(PLAN).map(([k,l])=>foldBox('t:'+k,k,doneOf(l),planOpen('t:'+k),l.map(x=>planRow(x,x.done,0,1)).join(''))).join('')||'<div class="fx-empty">Nothing on the list yet. Tap + NEW ITEM.</div>';
+  h=D.map(d=>{const l=PLAN.filter(x=>x.day===d);return foldBox('d:'+d,dLab(d),doneOf(l),planOpen('d:'+d),l.map(x=>planRow(x,x.done,0,0,1)).join('')+`<div class="fx-pa" role="button" tabindex="0" data-add="${d}">${BI.plus}ADD TO-DOS</div>`)}).join('')||'<div class="fx-empty">Nothing scheduled yet. Tap + NEW DAY.</div>'}
+ else h=planHeads(PLAN).map(([k,l])=>foldBox('t:'+k,k,doneOf(l),planOpen('t:'+k),l.map(x=>planRow(x,x.done,0,1,1)).join(''))).join('')||'<div class="fx-empty">Nothing on the list yet. Tap + NEW ITEM.</div>';
  return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${day?BI.cal.replace('class="bi"','class="fx-ic"'):ICON.plan}<span class="fx-ttl">${day?'Schedule':'To-do'}</span></div><button class="fx-act fx-new" id="fxNewP">+ ${day?'NEW DAY':'NEW ITEM'}</button></div>
  <div class="fx-scroll"><div class="fx-cards">${h}</div></div></div>`}
 /* done(): called by RETURN. It answers true when it closed the whole layer; otherwise BUILD comes back as it was. */
@@ -394,8 +409,8 @@ function planPage(){const t=UI.plan.tab;root.innerHTML=`<div class="fx-top"><but
  $('#fxRet').onclick=()=>{const p=UI.plan;UI.plan=null;if(p.done&&p.done()===true)return;render();const sc=$('.fx-scroll');if(sc)sc.scrollTop=p.top}}
 const tapKey=(el,f)=>{el.onclick=f;el.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();f()}}};
 /* The add box. opts.listen (the full app) puts the mic beside the words: hold it and talk like VOICE COMMANDS, or tap it and it stops when you do. */
-function planEdit(x){const card=openPop(`<div class="fx-pf"><input id="lN" maxlength="200" placeholder="Add a to-do" autocomplete="off" value="${esc(x?x.text:'')}">${opts.listen?`<button class="big fx-ch fx-mic" id="lV" aria-label="Speak it">${opts.mic||''}</button>`:''}</div><div class="fx-say" id="lE" role="status" hidden></div><button class="big fx-act" id="lS">Save</button>`,{fit:'top'}),inp=card.querySelector('#lN');inp.focus();
- const ok=()=>{const t=inp.value.trim();if(!t){inp.focus();return}let it=x;if(x)x.text=t;else PLAN.push(it={id:uid('p'),text:t,done:false});if(UI.plan.tab==='todo'){const g=planTags(t);(g.length?g:['Other']).forEach(k=>{if(!planOpen('t:'+k))foldSet('t:'+k,1)})}planSave();
+function planEdit(x){const card=openPop(`<div class="fx-pf"><input id="lN" maxlength="200" placeholder="Add a to-do" autocomplete="off" value="${esc(x?x.text:'')}">${opts.listen?`<button class="big fx-ch fx-mic" id="lV" aria-label="Speak it">${opts.mic||''}</button>`:''}</div><div class="fx-say" id="lE" role="status" hidden></div>${x?'<div class="fx-kws" id="lK"></div>':''}<button class="big fx-act" id="lS">Save</button>`,{fit:'top'}),inp=card.querySelector('#lN'),kw=x&&kwFix(card,inp,x);if(!x)inp.focus();
+ const ok=()=>{const t=inp.value.trim();if(!t){inp.focus();return}let it=x;if(x){x.text=t;kw()}else PLAN.push(it={id:uid('p'),text:t,done:false});if(UI.plan.tab==='todo'){const g=tagsOf(it);(g.length?g:['Other']).forEach(k=>{if(!planOpen('t:'+k))foldSet('t:'+k,1)})}planSave();
   if(!x){const r=$(`[data-p="${it.id}"]`);if(r)r.scrollIntoView({block:'nearest'})}};
  card.querySelector('#lS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};if(opts.listen)micBind(card,inp)}
 let hear=null;   // the listening in progress, dropped when its popup closes
@@ -404,7 +419,7 @@ function micBind(card,inp){const b=card.querySelector('#lV'),say=card.querySelec
  const start=()=>{msg('');const base=inp.value.trim(),me={};let got=false;
   const wait=ms=>{clearTimeout(quiet);quiet=setTimeout(()=>{if(hear===me&&me.tap)me.stop()},ms)};
   me.drop=()=>{if(hear===me)hear=null;off();if(me.stop)me.stop()};hear=me;b.classList.add('on');inp.placeholder='Listening…';
-  me.stop=opts.listen({text(t){if(hear!==me||!t)return;got=true;t=base?base+' '+t:t[0].toUpperCase()+t.slice(1);inp.value=t.slice(0,200);inp.scrollLeft=inp.scrollWidth;wait(1800)},
+  me.stop=opts.listen({text(t){if(hear!==me||!t)return;got=true;t=base?base+' '+t:t[0].toUpperCase()+t.slice(1);inp.value=t.slice(0,200);inp.scrollLeft=inp.scrollWidth;inp.dispatchEvent(new Event('words'));wait(1800)},
    end(err){if(hear!==me)return;hear=null;off();if(got)return;
     msg(err==='not-allowed'?'The microphone is blocked. Allow it in Settings, or type it.':err==='network'?'Listening needs the internet right now. You can type it.':err&&err!=='no-speech'&&err!=='aborted'?'Listening isn’t available here. Type it, or use the mic on your keyboard.':'Didn’t hear anything. Try again, type it, or use the mic on your keyboard.')}});
   me.wait=wait};
@@ -412,13 +427,33 @@ function micBind(card,inp){const b=card.querySelector('#lV'),say=card.querySelec
  b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{if(!t0)return;const quick=performance.now()-t0<400;t0=0;const h=hear;if(!h||!h.stop)return;if(quick){h.tap=true;h.wait(8000)}else h.stop()};
  b.onkeydown=e=>{if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();if(e.repeat)return;if(hear){if(hear.stop)hear.stop()}else{start();if(hear){hear.tap=true;hear.wait(8000)}}};
  inp.addEventListener('input',()=>{msg('');if(hear)hear.drop()})}
+/* Every keyword as a button, on or off for this to-do; + NEW makes one. Nothing is kept until Save, which calls what this returns. */
+function kwFix(card,inp,x){const box=card.querySelector('#lK'),on=new Set(x.on||[]),off=new Set(x.off||[]),mine=new Set(on);let adding=false;
+ const auto=()=>autoTags(inp.value),has=k=>on.has(k)||auto().includes(k)&&!off.has(k);
+ const flip=k=>{if(has(k)){on.delete(k);if(auto().includes(k))off.add(k)}else{off.delete(k);if(!auto().includes(k))on.add(k)}};
+ const all=()=>kwSort([...KW.map(k=>k[0]),...showParts(),...PLAN.flatMap(y=>tagsOf(y)),...auto(),...ownKW(),...mine]);
+ const take=()=>{const i=box.querySelector('input');adding=false;if(!i)return;let n=i.value.trim().replace(/\s+/g,' ');if(!kwN(n).trim()||/^other$/i.test(n))return;const p=n.match(/^part (\d{1,2})$/i);n=p?'Part '+ +p[1]:all().find(k=>kwN(k)===kwN(n))||n;mine.add(n);if(!has(n))flip(n)};
+ const draw=()=>{const top=box.scrollTop;box.innerHTML=all().map(k=>`<button class="fx-ch ${has(k)?'on':''}" aria-pressed="${has(k)}" data-k="${esc(k)}">${esc(k)}</button>`).join('')+(adding?'<input id="lW" maxlength="24" placeholder="New keyword" autocomplete="off" enterkeyhint="done">':'<button class="fx-ch" id="lA">+ NEW</button>');box.scrollTop=top;
+  box.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{take();flip(b.dataset.k);draw()});
+  if(adding){const i=box.querySelector('#lW');i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();take();draw()}};i.focus();i.scrollIntoView({block:'nearest'})}else box.querySelector('#lA').onclick=()=>{adding=true;draw()}};
+ inp.addEventListener('input',()=>{if(!adding)draw()});inp.addEventListener('words',()=>{if(!adding)draw()});draw();
+ return ()=>{take();x.on=[...on];x.off=[...off]}}
 const planHero=x=>`<div class="fx-cc fx-pl"><p>${esc(x.text)}</p></div>`;
 function planPop(x){const hero=planHero(x);
- const card=openPop(hero+`<button class="big fx-act" id="pT">${BI.cal}Pick a day</button><button class="big fx-ch" id="pE">${BI.edit}Edit</button><button class="big fx-ch" id="pD">${BI.dup}Duplicate</button><button class="big fx-ch del" id="pX">${BI.del}Delete</button>`);
+ const card=openPop(hero+`<button class="big fx-act" id="pT">${BI.cal}Pick a day</button>${opts.show?`<button class="big fx-ch" id="pB">${ICON.blocks.replace('fx-ic','fx-ic bi')}${tieOf(x)?'Change block':'Pick a block'}</button>`:''}<button class="big fx-ch" id="pE">${BI.edit}Edit</button><button class="big fx-ch" id="pD">${BI.dup}Duplicate</button><button class="big fx-ch del" id="pX">${BI.del}Delete</button>`,{cls:'fx-itp'});
+ if(opts.show)card.querySelector('#pB').onclick=()=>blkPick(x,hero);
  card.querySelector('#pT').onclick=()=>calPop(x.day,d=>{if(d){x.day=d;foldSet('d:'+d,1)}else delete x.day;planSave()},hero);
  card.querySelector('#pE').onclick=()=>planEdit(x);
- card.querySelector('#pD').onclick=()=>{PLAN.splice(PLAN.indexOf(x)+1,0,{id:uid('p'),text:x.text,done:false});planSave()};
+ card.querySelector('#pD').onclick=()=>{PLAN.splice(PLAN.indexOf(x)+1,0,Object.assign(JSON.parse(JSON.stringify(x)),{id:uid('p'),done:false,day:undefined}));planSave()};
  card.querySelector('#pX').onclick=()=>askDelete(hero,()=>{drop(PLAN,x);planSave()})}
+/* The loaded show's parts, each a chain that opens to its blocks. One tap ties the to-do to that block. */
+function blkPick(x,hero){const cur=tieOf(x),P=showParts();let open=cur?cur.b.p:P[0];
+ const card=openPop(hero+`<div class="fx-scroll fx-pks"><div class="fx-cards" id="aL"></div></div><button class="big fx-ch" id="bN">No block</button>`,{fit:'full',cls:'fx-pkc'}),L=card.querySelector('#aL');
+ const draw=()=>{L.innerHTML=P.map(p=>{const l=opts.show.blocks(p);return l.length?foldBox(p,p,`${l.length} block${l.length===1?'':'s'}`,p===open,`<div class="fx-grid fx-bks">${l.map(b=>tileBlock(Object.assign({},b,{name:b.m||'Start'}),null,(cur&&cur.b.p===b.p&&cur.b.k===b.k?'pk':'')+`" role="button" tabindex="0" data-k="${b.k}`)).join('')}</div>`):''}).join('')||'<div class="fx-empty">This show has no blocks yet.</div>';
+  L.querySelectorAll('.pk').forEach(e=>e.insertAdjacentHTML('afterbegin','<i class="ck">✓</i>'));
+  L.querySelectorAll('[data-f]').forEach(e=>tapKey(e,()=>{open=open===e.dataset.f?null:e.dataset.f;draw()}));
+  L.querySelectorAll('[data-k]').forEach(e=>tapKey(e,()=>{x.tie=opts.show.tie(open,+e.dataset.k);planSave()}))};
+ card.querySelector('#bN').onclick=()=>{x.tie=0;planSave()};draw();const e=L.querySelector('.pk')||L.querySelector('[aria-expanded=true]');if(e)e.scrollIntoView({block:'nearest'})}
 /* A month to tap a day in. With hero it is for one item and has No day. */
 function calPop(cur,yes,hero){const now=dKey(new Date()),m=dOf(cur||now);m.setDate(1);
  const card=openPop(`${hero||''}<div class="fx-mo"><button id="cL" aria-label="Month before">${chev('l')}</button><span id="cM" aria-live="polite"></span><button id="cR" aria-label="Next month">${chev('r')}</button></div><div class="fx-cal" id="cG"></div>${hero?'<button class="big fx-ch" id="cN">No day</button>':''}`,{cls:hero?'fx-calp':'fx-calp solo'});
@@ -439,7 +474,7 @@ function bindPlan(){const day=UI.plan.tab==='day';$('#fxNewP').onclick=()=>day?c
  $$('[data-pt]').forEach(b=>b.onclick=()=>{if(UI.plan.tab!==b.dataset.pt){UI.plan.tab=b.dataset.pt;render()}});
  $$('[data-f]').forEach(e=>tapKey(e,()=>{foldSet(e.dataset.f,!planOpen(e.dataset.f));planDraw()}));
  $$('[data-add]').forEach(e=>tapKey(e,()=>dayAdd(e.dataset.add)));
- $$('[data-p]').forEach(el=>{const x=PLAN.find(y=>y.id===el.dataset.p);tapKey(el.querySelector('.ck'),()=>{x.done=!x.done;planSave()});el.querySelector('p').onclick=()=>planPop(x)})}
+ $$('[data-p]').forEach(el=>{const x=PLAN.find(y=>y.id===el.dataset.p);tapKey(el.querySelector('.ck'),()=>{x.done=!x.done;planSave()});el.querySelector('p').onclick=()=>planPop(x);const b=el.querySelector('[data-tie]');if(b)b.onclick=()=>{const t=tieOf(x);if(t)opts.show.open(t.b)}})}
 function bindBuild(){
  $$('[data-tab]').forEach(b=>b.onclick=()=>{DB.tab=b.dataset.tab;UI.chain=null;save();render()});
  $$('[data-sort]').forEach(b=>b.onclick=()=>sortPop(b.dataset.sort));
