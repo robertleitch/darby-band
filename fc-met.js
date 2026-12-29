@@ -184,6 +184,11 @@ const CSS=`
 .fx-tie{position:relative;flex:none;display:flex;align-items:center;justify-content:center;min-width:52px;height:36px!important;margin:0 14px 0 0!important}.fx-tie::after{content:'';position:absolute;inset:-5px -14px -5px -8px}
 .fx-kws{display:flex;flex-wrap:wrap;gap:8px;flex:0 1 auto;min-height:44px;overflow-y:auto}.fx-kws button{flex:none;height:44px;max-width:100%;overflow:hidden;text-overflow:ellipsis}.fx-kws input{flex:1 1 130px;min-width:0;height:44px;box-sizing:border-box}
 .fx-bks{padding:12px;box-sizing:border-box;border-top:1.5px solid #e3ebf5}
+.fx-bks{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fx-ts{container-type:inline-size;padding:17px 0 9px;gap:0;justify-content:space-evenly}.fx-ts b{display:flex;align-items:center;gap:4px}.fx-ts b svg{width:14px;height:11px;flex:none;fill:none;stroke:currentColor;stroke-width:3;position:relative;top:1px}
+.fx-ts .ts{position:absolute;left:8px;top:5px}.fx-ts .ms{border:1.5px solid var(--main);background:#fff;padding:0 3px}.fx-ts .bc{overflow:visible}
+@media (max-width:430px){.fx-bks{padding:8px 6px}.fx-bks .fx-ts{padding:14px 0 6px}.fx-bks .ts{left:7px;top:4px}}@media (min-width:500px){.fx-bks{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.fx-at{display:flex;align-items:center;gap:14px}.fx-at[hidden]{display:none}.fx-at .fx-ts{flex:none;width:107px;box-sizing:border-box}.fx-at .nm{flex:1;min-width:0;display:flex;align-items:center;gap:9px;color:var(--main)}.fx-at .nm .fx-ic{width:28px;height:28px;flex:none}.fx-at .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-at button{flex:none;width:52px;height:44px;display:grid;place-items:center}.fx-at button svg{width:15px;height:15px}
 .fx-pa{display:flex;align-items:center;gap:16px;border-top:1.5px solid #e3ebf5;height:46px;padding-left:16px;color:var(--main);cursor:pointer}.fx-pa .bi{width:22px;height:22px}
 .fx-pf{display:flex;gap:10px}.fx-pf input{flex:1;min-width:0;height:56px;box-sizing:border-box}
 .fx-pf .fx-mic{flex:none;width:56px!important;display:grid;place-items:center;touch-action:none}
@@ -296,6 +301,9 @@ function tilePreset(t,sub,num,cls){const p=PRE[t];return `<div class="fx-t k-${t
 function tileChain(c,num,cls,sub){const f=info(c);return `<div class="fx-t chain ${cls||''}">${num!=null?`<em>${num}</em>`:''}${ICON.chains}<b>${esc(c.name)}</b>${strip(f.kinds)}<small>${sub||`${f.n} block${f.n===1?'':'s'} · ${fmt(f.t)}`}</small></div>`}
 function presetSub(it,prevBpm){if(it.t==='loop')return prevBpm?`${prevBpm} · until tap`:'until tap';if(it.t==='stop')return (it.n==null?4:it.n)?`count-off ${it.n==null?4:it.n}`:'no count-off';
  if(it.t==='hold')return it.sec?`${it.sec}s${it.n?` · count ${it.n}`:''}`:(it.n?`count ${it.n}`:'until tap');return ''}
+/* A block of the show, as PLAN shows it: the sets you land on in it, tempo, bars and the drill's counts, its measures in a box, the meter in the corner. An arrow: nobody lands in it, it is on the way to that set. */
+const setName=b=>b.sets.length?b.sets[0]+(b.sets.length>1?'–'+b.sets[b.sets.length-1]:''):b.next||b.m||'Start',n1=(n,w)=>`${n} ${w}${n===1?'':'s'}`,measName=b=>b.m1?b.m1+(b.m2!==b.m1?'–'+b.m2:''):'';
+function tileShow(b,cls){const ar=!b.sets.length&&b.next;return `<div class="fx-t fx-ts ${kindOf(b)} ${cls||''}"><small class="ts">${b.ts[0]}/${b.ts[1]}</small><b>${ar?'<svg viewBox="0 0 24 18" role="img" aria-label="to"><path d="M2 9h19M14 2.5L21 9l-7 6.5"/></svg>':''}${esc(setName(b))}</b><span>${tempoTxt(b)}</span><small class="bc">${n1(b.bars,'bar')}, ${n1(b.ct,'count')}</small>${measName(b)?`<small class="ms">${esc(measName(b))}</small>`:''}</div>`}
 function tileItem(it,num,cls,prevBpm){if(it.t==='ref'){const b=blk(it.id);return b?tileBlock(b,num,cls):`<div class="fx-t ${cls||''}"><b>missing</b></div>`}
  if(it.t==='chain'){const c=chn(it.id);return c?tileChain(c,num,cls):`<div class="fx-t ${cls||''}"><b>missing</b></div>`}
  if(it.t==='div')return `<div class="fx-t k-div ${cls||''}" style="background:#e8eef5;border-color:#253d56;color:#253d56"><b>Marker</b><span style="color:#253d56">⚑</span><small style="color:#253d56">${esc(it.name||'Marker')}</small></div>`;
@@ -384,9 +392,9 @@ const autoTags=t=>planTags(t).concat([...showParts().filter(p=>!isPart(p)),...ow
 const tagsOf=x=>kwSort(autoTags(x.text).filter(k=>!(x.off||[]).includes(k)).concat(x.on||[]));
 /* [header, items] in a fixed order: the keywords, the parts, the user's own, then Other. Only headers with something under them. */
 function planHeads(list){const M=new Map();list.forEach(x=>{const t=tagsOf(x);(t.length?t:['Other']).forEach(k=>{if(!M.has(k))M.set(k,[]);M.get(k).push(x)})});return kwSort([...M.keys()]).map(k=>[k,M.get(k)])}
-/* The spot in the show a to-do goes with (the full app only, opts.show). x.tie: missing = found in its own words; {s,p,k} = picked by hand (show, part, first beat of the block); 0 = taken off by hand. */
+/* The spot in the show a to-do goes with (the full app only, opts.show). x.tie: missing = found in its own words; {s,p,k} = picked by hand (show, part, first beat of the block), with set when it was made at a set in the Drill; 0 = taken off by hand. */
 const tieOf=x=>!opts.show||x.tie===0?null:x.tie&&opts.show.get(x.tie)||opts.show.find(x.text);
-const tieBtn=x=>{const t=tieOf(x);return t?`<button class="fx-ch fx-tie" data-tie="${esc(x.id)}" aria-label="Go to ${esc(t.lab)}">GO</button>`:''};   // opens the Met at the to-do's block
+const tieBtn=x=>{const t=tieOf(x);return t?`<button class="fx-ch fx-tie" data-tie="${esc(x.id)}" aria-label="Go to ${esc(t.lab)}">GO</button>`:''};   // opens the Met at the to-do's block, or the Drill at its set
 const dKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const dOf=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -414,10 +422,23 @@ function planPage(){const t=UI.plan.tab;root.innerHTML=`<div class="fx-top"><but
  $('#fxRet').onclick=()=>{const p=UI.plan;UI.plan=null;if(p.done&&p.done()===true)return;render();const sc=$('.fx-scroll');if(sc)sc.scrollTop=p.top}}
 const tapKey=(el,f)=>{el.onclick=f;el.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();f()}}};
 /* The add box. opts.listen (the full app) puts the mic beside the words: hold it and talk like VOICE COMMANDS, or tap it and it stops when you do. */
-function planEdit(x){const card=openPop(`<div class="fx-pf"><input id="lN" maxlength="200" placeholder="Add a to-do" autocomplete="off" value="${esc(x?x.text:'')}">${opts.listen?`<button class="big fx-ch fx-mic" id="lV" aria-label="Speak it">${opts.mic||''}</button>`:''}</div><div class="fx-say" id="lE" role="status" hidden></div>${x?'<div class="fx-kws" id="lK"></div>':''}<button class="big fx-act" id="lS">Save</button>`,{fit:'top'}),inp=card.querySelector('#lN'),kw=x&&kwFix(card,inp,x);if(!x)inp.focus();
- const ok=()=>{const t=inp.value.trim();if(!t){inp.focus();return}let it=x;if(x){x.text=t;kw()}else PLAN.push(it={id:uid('p'),text:t,done:false});if(UI.plan.tab==='todo'){const s=UI.plan.sec;if(s!=='all'&&!tagsOf(it).some(k=>'t:'+k===s))UI.plan.sec='all'}planSave();
+/* PLAN opened from the Drill: a new to-do starts out tied to the block you were at (opts.show.here). Words that name another spot win over it, a block picked here wins over both, X takes it off.
+   st keeps the box as it was while the block picker is up: text, pick (a tie, 0 = none), gone (X). */
+function planEdit(x,st){const H=!x&&opts.show&&opts.show.here();st=st||{text:''};const card=openPop(`<div class="fx-pf"><input id="lN" maxlength="200" placeholder="Add a to-do" autocomplete="off" value="${esc(x?x.text:st.text)}">${opts.listen?`<button class="big fx-ch fx-mic" id="lV" aria-label="Speak it">${opts.mic||''}</button>`:''}</div><div class="fx-say" id="lE" role="status" hidden></div>${x?'<div class="fx-kws" id="lK"></div>':H?'<div class="fx-at" id="lB" hidden></div>':''}<button class="big fx-act" id="lS">Save</button>`,{fit:'top'}),inp=card.querySelector('#lN'),kw=x&&kwFix(card,inp,x);if(!x)inp.focus();
+ const at=H?atSpot(card,inp,H,st):null;
+ const ok=()=>{const t=inp.value.trim();if(!t){inp.focus();return}let it=x;if(x){x.text=t;kw()}else {PLAN.push(it={id:uid('p'),text:t,done:false});if(at)at(it)}if(UI.plan.tab==='todo'){const s=UI.plan.sec;if(s!=='all'&&!tagsOf(it).some(k=>'t:'+k===s))UI.plan.sec='all'}planSave();
   if(!x){const r=$(`[data-p="${it.id}"]`);if(r)r.scrollIntoView({block:'nearest'})}};
  card.querySelector('#lS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};if(opts.listen)micBind(card,inp)}
+/* The block under the words. Returns what Save does with it: the tie, and the block's part as a keyword. */
+function atSpot(card,inp,H,st){const box=card.querySelector('#lB'),S=opts.show;
+ const now=()=>{if(st.pick!==undefined)return{tie:st.pick,o:st.pick?S.get(st.pick):null};const w=S.find(inp.value),h=S.get(H);
+  return w&&(st.gone||!h||!(w.part&&w.b.p===h.b.p||w.b.p===h.b.p&&w.b.k===h.b.k))?{o:w}:st.gone||!h?{o:null}:{tie:H,o:h}};
+ const draw=()=>{const {tie,o}=now();box.hidden=!o;if(!o){box.innerHTML='';return}
+  box.innerHTML=tileShow(o.b,'" role="button" tabindex="0" id="lT')+`<div class="nm">${ICON.chains}<span>${esc(o.b.p)}</span></div><button class="fx-ch" id="lO" aria-label="Take the block off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M4 4l16 16M20 4L4 20"/></svg></button>`;
+  tapKey(box.querySelector('#lT'),()=>{st.text=inp.value;const again=()=>planEdit(null,st);blkPick({text:st.text,tie:tie||S.tie(o.b.p,o.b.k)},st.text.trim()?planHero({text:st.text.trim()}):'',t=>{st.pick=t;again()},again)});
+  box.querySelector('#lO').onclick=()=>{if(tie===H)st.gone=1;else st.pick=0;if(st.gone&&S.find(inp.value))st.pick=0;draw()}};
+ inp.addEventListener('input',draw);inp.addEventListener('words',draw);draw();
+ return it=>{const {tie}=now();if(tie===undefined)return;it.tie=tie;if(tie&&!autoTags(it.text).includes(tie.p))it.on=[tie.p]}}
 let hear=null;   // the listening in progress, dropped when its popup closes
 function micBind(card,inp){const b=card.querySelector('#lV'),say=card.querySelector('#lE');let t0=0,quiet=0;
  const msg=m=>{say.textContent=m||'';say.hidden=!m},off=()=>{b.classList.remove('on');inp.placeholder='Add a to-do';clearTimeout(quiet)};
@@ -451,14 +472,14 @@ function planPop(x){const hero=planHero(x);
  card.querySelector('#pE').onclick=()=>planEdit(x);
  card.querySelector('#pD').onclick=()=>{PLAN.splice(PLAN.indexOf(x)+1,0,Object.assign(JSON.parse(JSON.stringify(x)),{id:uid('p'),done:false,day:undefined}));planSave()};
  card.querySelector('#pX').onclick=()=>askDelete(hero,()=>{drop(PLAN,x);planSave()})}
-/* The loaded show's parts, each a chain that opens to its blocks. One tap ties the to-do to that block. */
-function blkPick(x,hero){const cur=tieOf(x),P=showParts();let open=cur?cur.b.p:P[0];
- const card=openPop(hero+`<div class="fx-scroll fx-pks"><div class="fx-cards" id="aL"></div></div><button class="big fx-ch" id="bN">No block</button>`,{fit:'full',cls:'fx-pkc'}),L=card.querySelector('#aL');
- const draw=()=>{L.innerHTML=P.map(p=>{const l=opts.show.blocks(p);return l.length?foldBox(p,p,`${l.length} block${l.length===1?'':'s'}`,p===open,`<div class="fx-grid fx-bks">${l.map(b=>tileBlock(Object.assign({},b,{name:b.m||'Start'}),null,(cur&&cur.b.p===b.p&&cur.b.k===b.k?'pk':'')+`" role="button" tabindex="0" data-k="${b.k}`)).join('')}</div>`):''}).join('')||'<div class="fx-empty">This show has no blocks yet.</div>';
+/* The loaded show's parts, each a chain that opens to its blocks. One tap ties the to-do to that block. yes(tie) and back(): for the add box, which has no to-do yet. */
+function blkPick(x,hero,yes,back){yes=yes||(t=>{x.tie=t;planSave()});const cur=tieOf(x),P=showParts();let open=cur?cur.b.p:P[0];
+ const card=openPop(hero+`<div class="fx-scroll fx-pks"><div class="fx-cards" id="aL"></div></div><button class="big fx-ch" id="bN">No block</button>`,{fit:'full',cls:'fx-pkc',onClose:back}),L=card.querySelector('#aL');
+ const draw=()=>{L.innerHTML=P.map(p=>{const l=opts.show.blocks(p);return l.length?foldBox(p,p,`${l.length} block${l.length===1?'':'s'}`,p===open,`<div class="fx-grid fx-bks">${l.map(b=>tileShow(b,(cur&&cur.b.p===b.p&&cur.b.k===b.k?'pk':'')+`" role="button" tabindex="0" data-k="${b.k}`)).join('')}</div>`):''}).join('')||'<div class="fx-empty">This show has no blocks yet.</div>';
   L.querySelectorAll('.pk').forEach(e=>e.insertAdjacentHTML('afterbegin','<i class="ck">✓</i>'));
   L.querySelectorAll('[data-f]').forEach(e=>tapKey(e,()=>{open=open===e.dataset.f?null:e.dataset.f;draw()}));
-  L.querySelectorAll('[data-k]').forEach(e=>tapKey(e,()=>{x.tie=opts.show.tie(open,+e.dataset.k);planSave()}))};
- card.querySelector('#bN').onclick=()=>{x.tie=0;planSave()};draw();const e=L.querySelector('.pk')||L.querySelector('[aria-expanded=true]');if(e)e.scrollIntoView({block:'nearest'})}
+  L.querySelectorAll('[data-k]').forEach(e=>tapKey(e,()=>yes(opts.show.tie(open,+e.dataset.k))))};
+ card.querySelector('#bN').onclick=()=>yes(0);draw();const e=L.querySelector('.pk')||L.querySelector('[aria-expanded=true]');if(e)e.scrollIntoView({block:'nearest'})}
 /* A month to tap a day in. With hero it is for one item and has No day. */
 function calPop(cur,yes,hero){const now=dKey(new Date()),m=dOf(cur||now);m.setDate(1);
  const card=openPop(`${hero||''}<div class="fx-mo"><button id="cL" aria-label="Month before">${chev('l')}</button><span id="cM" aria-live="polite"></span><button id="cR" aria-label="Next month">${chev('r')}</button></div><div class="fx-cal" id="cG"></div>${hero?'<button class="big fx-ch" id="cN">No day</button>':''}`,{cls:hero?'fx-calp':'fx-calp solo'});
@@ -479,7 +500,7 @@ function bindPlan(){const day=UI.plan.tab==='day';$('#fxNewP').onclick=()=>day?c
  $$('[data-pt]').forEach(b=>b.onclick=()=>{if(UI.plan.tab!==b.dataset.pt){UI.plan.tab=b.dataset.pt;render()}});
  $$('[data-f]').forEach(e=>tapKey(e,()=>{const f=e.dataset.f;if(UI.plan.tab==='todo')UI.plan.sec=UI.plan.sec===f?'':f;else foldSet(f,!planOpen(f));planDraw()}));
  $$('[data-add]').forEach(e=>tapKey(e,()=>dayAdd(e.dataset.add)));
- $$('[data-p]').forEach(el=>{const x=PLAN.find(y=>y.id===el.dataset.p);tapKey(el.querySelector('.ck'),()=>{x.done=!x.done;planSave()});el.querySelectorAll('p,.fx-k').forEach(e=>e.onclick=()=>planPop(x));const b=el.querySelector('[data-tie]');if(b)b.onclick=()=>{const t=tieOf(x);if(t)opts.show.open(t.b)}})}
+ $$('[data-p]').forEach(el=>{const x=PLAN.find(y=>y.id===el.dataset.p);tapKey(el.querySelector('.ck'),()=>{x.done=!x.done;planSave()});el.querySelectorAll('p,.fx-k').forEach(e=>e.onclick=()=>planPop(x));const b=el.querySelector('[data-tie]');if(b)b.onclick=()=>{const t=tieOf(x);if(t)opts.show.open(t.b,x.tie)}})}
 function bindBuild(){
  $$('[data-tab]').forEach(b=>b.onclick=()=>{DB.tab=b.dataset.tab;UI.chain=null;save();render()});
  $$('[data-sort]').forEach(b=>b.onclick=()=>sortPop(b.dataset.sort));
