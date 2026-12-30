@@ -90,8 +90,8 @@ const CSS=`
  position:relative;height:100%;width:100%;overflow:hidden;background:#f4f5f2;color:var(--text);font-family:Inter,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
  display:flex;flex-direction:column;gap:8px;padding:12px 12px calc(34px + env(safe-area-inset-bottom,0px));box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .fxm *{box-sizing:border-box}
-.fxm input{user-select:text;-webkit-user-select:text}
-.fxm input::placeholder{color:#8a9bb0}
+.fxm input,.fxm textarea{user-select:text;-webkit-user-select:text}
+.fxm input::placeholder,.fxm textarea::placeholder{color:#8a9bb0}
 .fx-edb .btns .fx-cv{display:flex;justify-content:center;gap:6px}
 .fx-edb .btns .fx-cv button{flex:none;width:28px!important;height:28px!important;padding:0!important;border-radius:6px!important;border:1px solid var(--main)!important;background:#fff!important;color:var(--main)!important;display:flex;align-items:center;justify-content:center}
 .fx-edb .btns .fx-cv button.on{background:var(--main)!important;color:#fff!important}
@@ -190,7 +190,7 @@ const CSS=`
 @media (max-width:430px){.fx-bks{padding:8px 6px}.fx-bks .fx-ts{padding:14px 0 6px}.fx-bks .ts{left:7px;top:4px}}@media (min-width:500px){.fx-bks{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .fx-at{display:flex;align-items:center;gap:14px}.fx-at[hidden]{display:none}.fx-at .fx-ts{flex:none;width:107px;box-sizing:border-box}.fx-at .nm{flex:1;min-width:0;display:flex;align-items:center;gap:9px;color:var(--main)}.fx-at .nm .fx-ic{width:28px;height:28px;flex:none}.fx-at .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-at button{flex:none;width:52px;height:44px;display:grid;place-items:center}.fx-at button svg{width:15px;height:15px}
 .fx-pa{display:flex;align-items:center;gap:16px;border-top:1.5px solid #e3ebf5;height:46px;padding-left:16px;color:var(--main);cursor:pointer}.fx-pa .bi{width:22px;height:22px}
-.fx-pf{display:flex;gap:10px}.fx-pf input{flex:1;min-width:0;height:56px;box-sizing:border-box}
+.fx-pf{display:flex;gap:10px}.fx-pf input,.fx-pf textarea{flex:1;min-width:0;height:56px;box-sizing:border-box}.fx-pf textarea{height:min(240px,32vh);resize:none;outline:0}
 .fx-pf .fx-mic{flex:none;width:56px!important;display:grid;place-items:center;touch-action:none}
 .fx-say{font-size:14px;line-height:1.35;color:#b3261e}
 .fx-mo{display:flex;align-items:center;justify-content:space-between}.fx-mo button{width:44px;height:40px;display:grid;place-items:center}.fx-mo .cv{width:20px;height:20px}
@@ -426,11 +426,33 @@ const tapKey=(el,f)=>{el.onclick=f;el.onkeydown=e=>{if(e.key===' '||e.key==='Ent
 /* The add box. opts.listen (the full app) puts the mic beside the words: hold it and talk like VOICE COMMANDS, or tap it and it stops when you do. */
 /* PLAN opened from the Drill: a new to-do starts out tied to the block you were at (opts.show.here). Words that name another spot win over it, a block picked here wins over both, X takes it off.
    st keeps the box as it was while the block picker is up: text, pick (a tie, 0 = none), gone (X). */
-function planEdit(x,st){const H=!x&&opts.show&&opts.show.here();st=st||{text:''};const card=openPop(`<div class="fx-pf"><input id="lN" maxlength="200" placeholder="Add a to-do" autocomplete="off" value="${esc(x?x.text:st.text)}">${opts.listen?`<button class="big fx-ch fx-mic" id="lV" aria-label="Speak it">${opts.mic||''}</button>`:''}</div><div class="fx-say" id="lE" role="status" hidden></div>${x?'<div class="fx-kws" id="lK"></div>':H?'<div class="fx-at" id="lB" hidden></div>':''}<button class="big fx-act" id="lS">Save</button>`,{fit:'top'}),inp=card.querySelector('#lN'),kw=x&&kwFix(card,inp,x);if(!x)inp.focus();
+function planEdit(x,st){const H=!x&&opts.show&&opts.show.here();st=st||{text:''};const card=openPop(`<div class="fx-pf"><input id="lN" maxlength="200" placeholder="Add a to-do" autocomplete="off" value="${esc(x?x.text:st.text)}">${opts.listen?`<button class="big fx-ch fx-mic" id="lV" aria-label="Speak it">${opts.mic||''}</button>`:''}</div><div class="fx-say" id="lE" role="status" hidden></div>${x?'<div class="fx-kws" id="lK"></div>':H?'<div class="fx-at" id="lB" hidden></div>':''}<button class="big fx-act" id="lS">Save</button>${x?'':`<button class="big fx-ch" id="lP">${BI.paste}Paste a list</button>`}`,{fit:'top'}),inp=card.querySelector('#lN'),kw=x&&kwFix(card,inp,x);if(!x)inp.focus();
  const at=H?atSpot(card,inp,H,st):null;
  const ok=()=>{const t=inp.value.trim();if(!t){inp.focus();return}let it=x;if(x){x.text=t;kw()}else {PLAN.push(it={id:uid('p'),text:t,done:false});if(at)at(it)}if(UI.plan.tab==='todo'){const s=UI.plan.sec;if(s!=='all'&&!tagsOf(it).some(k=>'t:'+k===s))UI.plan.sec='all'}planSave();
   if(!x){const r=$(`[data-p="${it.id}"]`);if(r)r.scrollIntoView({block:'nearest'})}};
- card.querySelector('#lS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};if(opts.listen)micBind(card,inp)}
+ card.querySelector('#lS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};if(opts.listen)micBind(card,inp);
+ if(!x){card.querySelector('#lP').onclick=async()=>{const p=pop;let t='';try{t=await navigator.clipboard.readText()}catch(e){}if(pop!==p)return;pasteList(t)};
+  inp.onpaste=e=>{const t=(e.clipboardData&&e.clipboardData.getData('text'))||'';if(listItems(t).length>1){e.preventDefault();pasteList(t)}}}}
+/* Paste a list: text in, to-dos out. Now one line = one to-do; anything smarter later (AI that reads loose notes) replaces only this step.
+   Bullets, numbers and check boxes in front are dropped. A line that is only a heading (a keyword, a part, or a few words with a colon) isn't a to-do: it is a keyword for the lines under it,
+   and under a part's heading a line that names no spot of its own goes with that part. */
+const BUL=/^(?:[-*+•●○◦▪■□‣·–—✓✔☐☑☒]|\[[ xX]?\]|\(?\d{1,3}[.)])\s+/;
+function listHead(t){const h=t.replace(/^#+\s*/,''),n=h.replace(/\s*:$/,'').trim(),mark=h!==t||n!==h;if(!kwN(n).trim()||/^(all|other)$/i.test(n))return null;
+ const k=[...KW.map(x=>x[0]),...showParts(),...ownKW()].find(k=>kwN(k)===kwN(n));if(k)return[k];if(/^part (\d{1,2}|[a-z]+)$/i.test(n)&&planTags(n).length)return planTags(n);
+ if(!mark||n.length>24||n.split(' ').length>3)return null;const a=autoTags(n);return a.length?a:[n]}
+function listItems(text){let H=[];const out=[];String(text||'').split(/[\r\n\u2028\u2029]+/).forEach(l=>{l=l.replace(/[\u200b\ufeff]/g,'').replace(/\s+/g,' ').trim();while(BUL.test(l))l=l.replace(BUL,'');
+  if(!/[\p{L}\p{N}]/u.test(l))return;const h=listHead(l);if(h){H=h;return}
+  const x={id:uid('p'),text:l.slice(0,200),done:false},S=opts.show,p=S&&H.find(k=>S.parts().includes(k));
+  if(p&&!S.find(x.text)){const o=S.find(p+' '+x.text);if(o&&o.b.p===p)x.tie=S.tie(p,o.b.k)}
+  const a=autoOf(x.text,x),on=H.filter(k=>!a.includes(k));if(on.length)x.on=on;out.push(x)});return out}
+function pasteList(text){const list=listItems(text);if(!list.length){listBox();return}
+ const P=new Set(list.map(x=>x.id)),card=openPop(`<div class="fx-hl fx-dh">${BI.paste.replace('class="bi"','class="fx-ic"')}<span class="fx-ttl">Paste a list</span></div><div class="fx-scroll fx-pks"><div class="fx-cards"><div class="fx-cc fx-fd" id="aL"></div></div></div><button class="big fx-act" id="aS"></button>`,{fit:'full',cls:'fx-pkc'}),L=card.querySelector('#aL'),go=card.querySelector('#aS');
+ const draw=()=>{L.innerHTML=list.map(x=>planRow(x,P.has(x.id),1,0,0,1)).join('');go.disabled=!P.size;go.textContent=P.size?`Add ${P.size} to-do${P.size===1?'':'s'}`:'Add to-dos';
+  L.querySelectorAll('[data-p]').forEach(e=>{const f=()=>{const i=e.dataset.p;P.has(i)?P.delete(i):P.add(i);draw()};tapKey(e.querySelector('.ck'),f);e.querySelector('.tx').onclick=f})};
+ go.onclick=()=>{const add=list.filter(x=>P.has(x.id));if(!add.length)return;PLAN.push(...add);UI.plan.sec='all';planSave();const r=$(`[data-p="${add[0].id}"]`);if(r)r.scrollIntoView({block:'nearest'})};draw()}
+/* the phone wouldn't hand over what was copied, or there was nothing: paste it by hand */
+function listBox(){const card=openPop(`<div class="fx-pf"><textarea id="lL" placeholder="Paste your list here" autocomplete="off"></textarea></div><button class="big fx-act" id="lG">Next</button>`,{fit:'top'}),t=card.querySelector('#lL');t.focus();
+ t.onpaste=()=>setTimeout(()=>{if(t.isConnected&&t.value.trim())pasteList(t.value)});card.querySelector('#lG').onclick=()=>t.value.trim()?pasteList(t.value):t.focus()}
 /* The block under the words. Returns what Save does with it: the tie. */
 function atSpot(card,inp,H,st){const box=card.querySelector('#lB'),S=opts.show;
  const now=()=>{if(st.pick!==undefined)return{tie:st.pick,o:st.pick?S.get(st.pick):null};const w=S.find(inp.value),h=S.get(H);

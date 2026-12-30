@@ -866,7 +866,8 @@ ${onPhone(['#fcMode>button svg'],['.fx-sw>button svg'])}{width:clamp(0px,calc(($
 .fx-at .nm span{${HEAD}font-size:26px!important;line-height:1!important;padding-bottom:4px!important;color:var(--k-main)!important}
 .fxm .fx-at button{padding:0 0 3px!important;margin:0!important}
 .fx-pa{${HEAD}font-size:19px!important;letter-spacing:.3px!important}
-.fx-pf input{${box('field')}${TEXT}padding:0 14px!important;font-size:18px!important;font-weight:500!important;color:#1c2733!important}
+.fx-pf input,.fx-pf textarea{${box('field')}${TEXT}padding:0 14px!important;font-size:18px!important;font-weight:500!important;color:#1c2733!important}
+.fx-pf textarea{padding:12px 14px!important;line-height:1.35!important}
 .fx-card .fx-mic{padding:0 0 3px!important}.fx-mic svg{width:26px!important;height:26px!important;margin:0!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important;stroke-linecap:round!important}
 .fxm .fx-mic.on{${box('act')}color:#fff!important}
 .fx-mo span{${HEAD}font-size:25px!important;color:var(--k-main)!important}
