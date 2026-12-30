@@ -412,15 +412,19 @@ function foldSet(k,v){FOLD[k]=v?1:0;try{localStorage.setItem(PLANF,JSON.stringif
 function planHTML(){planLoad();const day=UI.plan.tab==='day';let h;
  if(day){const D=[...new Set(PLAN.filter(x=>x.day).map(x=>x.day))].sort();
   h=D.map(d=>{const l=PLAN.filter(x=>x.day===d);return foldBox('d:'+d,dLab(d),doneOf(l),planOpen('d:'+d),l.map(x=>planRow(x,x.done,0,0,1)).join('')+`<div class="fx-pa" role="button" tabindex="0" data-add="${d}">${BI.plus}ADD TO-DOS</div>`)}).join('')||'<div class="fx-empty">Nothing scheduled yet. Tap + NEW DAY.</div>'}
- /* ALL has every to-do; each keyword in use has its own section under it. One is open at a time (UI.plan.sec), ALL when PLAN opens. */
+ /* ALL has every to-do; each keyword in use has its own section under it. One is open at a time (UI.plan.sec), the one that was open last time when PLAN opens (PLAST). */
  else if(PLAN.length){const S=[['all','All',PLAN],...planHeads(PLAN).filter(([k])=>k!=='Other').map(([k,l])=>['t:'+k,k,l])];if(UI.plan.sec&&!S.some(s=>s[0]===UI.plan.sec))UI.plan.sec='all';
   h=S.map(([f,k,l])=>foldBox(f,k,doneOf(l),f===UI.plan.sec,l.map(x=>planRow(x,x.done,0,0,1,1)).join(''))).join('')}
  else h='<div class="fx-empty">Nothing on the list yet. Tap + NEW ITEM.</div>';
  return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${day?BI.cal.replace('class="bi"','class="fx-ic"'):ICON.plan}<span class="fx-ttl">${day?'Schedule':'To-do'}</span></div><button class="fx-act fx-new" id="fxNewP">+ ${day?'NEW DAY':'NEW ITEM'}</button></div>
  <div class="fx-scroll"><div class="fx-cards">${h}</div></div></div>`}
 /* done(): called by RETURN. It answers true when it closed the whole layer; otherwise BUILD comes back as it was. */
-function plan(done){const sc=$('.fx-scroll');UI.plan={done,tab:'todo',sec:'all',top:sc?sc.scrollTop:0};render()}
-function planPage(){const t=UI.plan.tab;root.innerHTML=`<div class="fx-top"><button class="fx-act fx-ret" id="fxRet">${ICON.ret}<span>RETURN</span></button><div class="fx-sw fx-psw"><button data-pt="todo" class="${t==='todo'?'on':''}">TO-DO</button><button data-pt="day" class="${t==='day'?'on':''}">SCHEDULE</button></div></div>`+planHTML();bindPlan();
+/* PLAN comes back the way it was left (GO, RETURN): the side, the open section and the scroll spot, until the app is closed. A section that has nothing left, or all of them closed, is ALL again. */
+const PLAST={tab:'todo',sec:'all',y:0};
+function plan(done){const sc=$('.fx-scroll'),y=PLAST.sec?PLAST.y:0,sec=PLAST.sec||'all';UI.plan={done,tab:PLAST.tab,sec,top:sc?sc.scrollTop:0};render();
+ if(UI.plan.sec===sec){const s=$('.fx-panel .fx-scroll'),go=()=>{if(s&&s.isConnected)s.scrollTop=y};go();requestAnimationFrame(go)}}
+function planPage(){const t=UI.plan.tab;root.innerHTML=`<div class="fx-top"><button class="fx-act fx-ret" id="fxRet">${ICON.ret}<span>RETURN</span></button><div class="fx-sw fx-psw"><button data-pt="todo" class="${t==='todo'?'on':''}">TO-DO</button><button data-pt="day" class="${t==='day'?'on':''}">SCHEDULE</button></div></div>`+planHTML();bindPlan();Object.assign(PLAST,{tab:t,sec:UI.plan.sec,y:0});
+ const sc=$('.fx-panel .fx-scroll');sc.addEventListener('scroll',()=>{if(sc.isConnected)PLAST.y=sc.scrollTop});
  $('#fxRet').onclick=()=>{const p=UI.plan;UI.plan=null;if(p.done&&p.done()===true)return;render();const sc=$('.fx-scroll');if(sc)sc.scrollTop=p.top}}
 const tapKey=(el,f)=>{el.onclick=f;el.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();f()}}};
 /* The add box. opts.listen (the full app) puts the mic beside the words: hold it and talk like VOICE COMMANDS, or tap it and it stops when you do. */
@@ -447,7 +451,7 @@ function pasteList(text){const list=listItems(text);if(!list.length){listBox();r
  const P=new Set(list.map(x=>x.id)),card=openPop(`<div class="fx-hl fx-dh">${BI.paste.replace('class="bi"','class="fx-ic"')}<span class="fx-ttl">Paste a list</span></div><div class="fx-scroll fx-pks"><div class="fx-cards"><div class="fx-cc fx-fd" id="aL"></div></div></div><button class="big fx-act" id="aS"></button>`,{fit:'full',cls:'fx-pkc'}),L=card.querySelector('#aL'),go=card.querySelector('#aS');
  const draw=()=>{L.innerHTML=list.map(x=>planRow(x,P.has(x.id),1,0,0,1)).join('');go.disabled=!P.size;go.textContent=P.size?`Add ${P.size} to-do${P.size===1?'':'s'}`:'Add to-dos';
   L.querySelectorAll('[data-p]').forEach(e=>{const f=()=>{const i=e.dataset.p;P.has(i)?P.delete(i):P.add(i);draw()};tapKey(e.querySelector('.ck'),f);e.querySelector('.tx').onclick=f})};
- go.onclick=()=>{const add=list.filter(x=>P.has(x.id));if(!add.length)return;PLAN.push(...add);UI.plan.sec='all';planSave();const r=$(`[data-p="${add[0].id}"]`);if(r)r.scrollIntoView({block:'nearest'})};draw()}
+ go.onclick=()=>{const add=list.filter(x=>P.has(x.id));if(!add.length)return;PLAN.push(...add);UI.plan.tab='todo';UI.plan.sec='all';planSave();const r=$(`[data-p="${add[0].id}"]`);if(r)r.scrollIntoView({block:'nearest'})};draw()}
 /* the phone wouldn't hand over what was copied, or there was nothing: paste it by hand */
 function listBox(){const card=openPop(`<div class="fx-pf"><textarea id="lL" placeholder="Paste your list here" autocomplete="off"></textarea></div><button class="big fx-act" id="lG">Next</button>`,{fit:'top'}),t=card.querySelector('#lL');t.focus();
  t.onpaste=()=>setTimeout(()=>{if(t.isConnected&&t.value.trim())pasteList(t.value)});card.querySelector('#lG').onclick=()=>t.value.trim()?pasteList(t.value):t.focus()}
