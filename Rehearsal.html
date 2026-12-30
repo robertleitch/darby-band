@@ -540,6 +540,8 @@ body.met.freem #met{display:none!important}
 .addpop .note{font-size:12.5px;color:var(--muted);background:#f4f5f2;border-radius:8px;padding:8px 10px}
 .addpop .go{display:flex;gap:10px}.addpop .go button{flex:1;height:48px;border-radius:12px;border:0;font:600 16px system-ui;cursor:pointer}.addpop .go .ok{background:#3b4fd8;color:#fff}.addpop .go .no{background:#eceeec}
 #setList .row.added{background:#eef0fb}#setList .row.added .n::after{content:' +';color:#3b4fd8}
+@media(max-height:470px){#addPop{gap:7px!important;padding-top:11px!important;padding-bottom:12px!important}#apPad .fx-kp{zoom:.88}}
+@media(max-height:410px){#addPop{zoom:.88}#apPad .fx-kp{zoom:.8}}
 #ssu .pt{gap:8px}#ssu .pt .addm{flex:none;margin-left:auto}
 #setList .row.added.cur{background:color-mix(in srgb,#3b4fd8 22%,transparent)}
 
@@ -2184,7 +2186,7 @@ const D=(()=>{ try{ if(TEST_SRC) return buildTestShow(TEST_SRC); if(SBX.on) retu
 /* ADD MEASURES (Show Setup): extra measures the director adds, kept on the device as a list and applied to the show before anything else is built.
    Each is a set of its own where everyone holds the spot they are in. The show's own measure numbers never change: added ones are +1, +2 ...
    {after: the set they follow, l: their own name, meas, ts, bpm (quarters), lab: the text, before: they belong to the part of the set after them, first: before set 1 (the start is then set 0)} */
-function loadAdds(){ try{ const a=JSON.parse(localStorage.getItem('rm_added')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function loadAdds(){ try{ const a=JSON.parse(sessionStorage.getItem('fc_rmadds')||localStorage.getItem('rm_added')||'[]');   /* fc_rmadds: while this phone is a remote, the main phone's */ return Array.isArray(a)?a:[]; }catch(e){ return []; } }
 function applyAdds(D0,list){ const adds=(list||loadAdds()).slice().sort((a,b)=>(b.first?1:0)-(a.first?1:0)); if(!adds.length) return D0;
   const D=JSON.parse(JSON.stringify(D0)); D.sync0=D0.sync; if(!D.mv) D.mv=[]; D.mv[9]={score:'Added by director (no music)',reh:[]};
   (D.rits||[]).forEach(r=>{ if(r.k===undefined) r.k=r.a; });
@@ -3558,7 +3560,7 @@ function apUI(){ const now=AP.edit?SETS.find(s=>s.key===AP.edit):null, dup=!AP.e
   { const e=b.querySelector('.sel'); if(e) b.scrollLeft=e.offsetLeft-b.offsetLeft-(b.clientWidth-e.offsetWidth)/2; }
   const k=+AP.ts.split('/')[0]*AP.meas, stay=s.foll?` · m. ${s.foll.m} stays m. ${s.foll.m}`:'';
   $('apNote').innerHTML=dup?'There is already a set 0. Tap it in the list to make it longer.':`<b>${k} counts</b> ${s.at===0&&(apFirst()||now&&now.nm)?'at the start of the show':s.prev?`after m. ${c2Esc(s.prev.m)}`:''}${s.foll?stay:' · at the end of the show'}`; }
-function openAdd(o){ o=o||{}; if(TEST_SRC||SBX.on||typeof EMBED==='string'){ FCLook.tell('Adding measures works on the real show, not a test show.'); return; }
+function openAdd(o){ o=o||{}; if(rehRemote()){ FCLook.tell("Can't edit on remote"); return; } if(TEST_SRC||SBX.on||typeof EMBED==='string'){ FCLook.tell('Adding measures works on the real show, not a test show.'); return; }
   Object.assign(AP,{edit:null,where:'after',i:Math.max(apMin(),o.i??cur),meas:2,own:{}}); $('apText').value='';
   const ad=o.edit&&apAdd(o.edit); if(ad){ Object.assign(AP,{edit:ad.l,meas:ad.meas,ts:ad.ts}); AP.bpm=Math.round(ad.bpm/apDot()); $('apText').value=ad.lab||''; } else apMusic();
   $('addScrim').hidden=false; $('addPop').hidden=false; apUI();
@@ -3591,7 +3593,7 @@ function addsPut(list,l,ad){ const out=list.filter(a=>a.l!==l||ad).map(a=>a.l===
   if(ad&&!gone) out.push(ad); if(!ad&&gone) out.forEach(a=>{ if(a.after===l){ if(gone.first){ a.after='1'; } else { a.after=gone.after; if(gone.before&&!a.first) a.before=true; } } }); return out; }
 /* Save a new list of added measures and load the show again with them. What points at sets by number (A-B chains, the loaded run, the rehearsal's list) moves along by the sets' names;
    Show Setup's edits are fitted to the new blocks after the reload (ovFit). */
-function addsSave(list,h,goTo){ const keys=SETS.map(s=>s.l), now=applyAdds(EMBED,list).sets.map(s=>s.l), mv=i=>{ for(let k=i;k>=0;k--){ const j=now.indexOf(keys[k]); if(j>=0) return j; } return Math.max(0,now.indexOf('1')); };
+function addsSave(list,h,goTo){ if(rehRemote()){ FCLook.tell("Can't edit on remote"); return; } const keys=SETS.map(s=>s.l), now=applyAdds(EMBED,list).sets.map(s=>s.l), mv=i=>{ for(let k=i;k>=0;k--){ const j=now.indexOf(keys[k]); if(j>=0) return j; } return Math.max(0,now.indexOf('1')); };
   const id=v=>{ const m=String(v).match(/^v:(\d+):(\d+)$/); if(!m) return v; const a=mv(+m[1]), b=mv(+m[2]); return a<b?`v:${a}:${b}`:'show'; };
   if(playing) stop(); if(testing){ if(C2.on) c2Stop(); else testStop(); }
   const sel=String(prefs.run).startsWith('s:')?sections[+prefs.run.slice(2)]:null; const runNow=RUN.id&&FC.metChain?RUN.id:'', loaded=String(runNow||'').startsWith('s:')?sections[+runNow.slice(2)]:null;
@@ -6873,7 +6875,7 @@ function start(){ strip(); if(typeof moCloseSettings==='function') moCloseSettin
   else { // the remote shows the main phone's chains and blocks while linked; nothing it shows is saved on this phone
     if(!RM.borrowed){ RM.borrowed=true; keep(true); window.c2Save=c2Save=function(){}; window.libSave=libSave=function(){}; } } }
 async function end(tell){ const c=RM.code; stopES(); clearInterval(RM.poll); const was=RM.borrowed; RM.role=null; RM.code=null; RM.linked=false; close(); strip();
-  try{ sessionStorage.removeItem('fc_rm'); }catch(e){}
+  try{ sessionStorage.removeItem('fc_rm'); sessionStorage.removeItem('fc_rmadds'); }catch(e){}
   if(tell&&c){ try{ await api(c,'','DELETE'); }catch(e){} }
   if(was){ keep(false); location.replace(HERE); } }   // the remote phone goes back to its own chains and blocks
 function stopES(){ if(RM.es){ RM.es.close(); RM.es=null; } }
@@ -6886,7 +6888,7 @@ function strip(){ let s=document.getElementById('rmStrip');
   s.querySelector('button').onclick=()=>end(true); }
 // ---------- MAIN: publish what the remote needs to show, and press its own buttons for the remote ----------
 function pubState(){ if(RM.role!=='main'||!RM.linked) return;
-  const g=document.getElementById('fGo2'), st={bpm:(document.getElementById('dVal')||{}).textContent||'',go:g?g.textContent.trim():'',gc:g?g.className:'',ts:freeTs(),mc:!!FC.metChain,run:METONLY?'':runId(RUN.id),chf:CHF,sel:CHS.sel,on:!!C2.on,cur:C2.on?C2.cur:-1,cue:C2.cueI==null?-1:C2.cueI,ttl:(document.getElementById('metTitle')||{}).textContent||''};
+  const g=document.getElementById('fGo2'), st={bpm:(document.getElementById('dVal')||{}).textContent||'',go:g?g.textContent.trim():'',gc:g?g.className:'',ts:freeTs(),mc:!!FC.metChain,run:METONLY?'':runId(RUN.id),ad:METONLY?'':JSON.stringify(loadAdds()),chf:CHF,sel:CHS.sel,on:!!C2.on,cur:C2.on?C2.cur:-1,cue:C2.cueI==null?-1:C2.cueI,ttl:(document.getElementById('metTitle')||{}).textContent||''};
   const j=JSON.stringify(st); if(j!==RM.last){ RM.last=j; api(RM.code,'/state','PUT',st).catch(()=>{}); }
   const lj=JSON.stringify({blocks:LIB.blocks,chains:CHS.list,reh:REH}); if(lj!==RM.lib){ RM.lib=lj; api(RM.code,'/lib','PUT',{j:lj}).catch(()=>{}); } }
 const q=s=>document.querySelector(s);
@@ -6910,7 +6912,10 @@ function runCmd(c){ if(!c||!c.k) return; const v=c.v;
 // ---------- REMOTE: show the main phone, send presses instead of playing ----------
 function applyLib(l){ let d; try{ d=JSON.parse(l.j); }catch(e){ return; } if(!d||!Array.isArray(d.chains)) return;
   LIB.blocks.splice(0,LIB.blocks.length,...d.blocks); CHS.list.splice(0,CHS.list.length,...d.chains); REH.day=d.reh&&d.reh.day||''; REH.shows=d.reh&&Array.isArray(d.reh.shows)?d.reh.shows:[]; try{ c2RenderGrid(); }catch(e){} }
-function applyState(st){ RM.st=st;
+function applyState(st){
+  // the main phone's added measures: load the show with the same ones, or a set picked here would be a different set there. end() puts this phone's own back
+  if(!METONLY&&RM.borrowed&&st.ad&&st.ad!==JSON.stringify(loadAdds())) try{ sessionStorage.setItem('fc_rmadds',st.ad); if(JSON.stringify(loadAdds())===st.ad){ location.reload(); return; } }catch(e){}
+  RM.st=st;
   if(st.mc&&st.run&&!METONLY){ if(runId(RUN.id)!==st.run||!FC.metChain) try{ metLoadRun(st.run,true); }catch(e){} }
   else if(st.mc&&(!FC.metChain||RUN.id||CHS.sel!==st.sel)&&CHS.list[st.sel]) metLoadChain(st.sel);
   else if(!st.mc&&FC.metChain) metUnload();
