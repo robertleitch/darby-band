@@ -504,7 +504,7 @@ function blkPick(x,hero,yes,back){yes=yes||(t=>{x.tie=t;planSave()});const cur=t
  const draw=()=>{L.innerHTML=P.map(p=>{const l=opts.show.blocks(p);return l.length?foldBox(p,p,`${l.length} block${l.length===1?'':'s'}`,p===open,`<div class="fx-grid fx-bks">${l.map(b=>tileShow(b,(cur&&cur.b.p===b.p&&cur.b.k===b.k?'pk':'')+`" role="button" tabindex="0" data-k="${b.k}`)).join('')}</div>`):''}).join('')||'<div class="fx-empty">This show has no blocks yet.</div>';
   L.querySelectorAll('.pk').forEach(e=>e.insertAdjacentHTML('afterbegin','<i class="ck">✓</i>'));
   L.querySelectorAll('[data-f]').forEach(e=>tapKey(e,()=>{open=open===e.dataset.f?null:e.dataset.f;draw()}));
-  L.querySelectorAll('[data-k]').forEach(e=>tapKey(e,()=>yes(opts.show.tie(open,+e.dataset.k))))};
+  L.querySelectorAll('[data-k]').forEach(e=>tapKey(e,()=>{const k=e.dataset.k;yes(opts.show.tie(open,k[0]==='@'?k:+k))}))};
  card.querySelector('#bN').onclick=()=>yes(0);draw();const e=L.querySelector('.pk')||L.querySelector('[aria-expanded=true]');if(e)e.scrollIntoView({block:'nearest'})}
 /* A month to tap a day in. With hero it is for one item and has No day. */
 function calPop(cur,yes,hero){const now=dKey(new Date()),m=dOf(cur||now);m.setDate(1);
@@ -646,13 +646,14 @@ async function incoming(k){let d;try{d=await FCPack.shareIn(k)}catch(e){console.
 const CRVK=['lin','early','late','s'];
 function crvIcon(k,up){const f=CRV[k]||CRV.lin,w=18,h=14,pts=[];for(let i=0;i<=20;i++){const t=i/20,y=f(t);pts.push((2+t*(w-4)).toFixed(1)+','+(up?h-2-y*(h-4):2+y*(h-4)).toFixed(1))}
  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><polyline points="${pts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`}
-function numPad(lab,cur,lo,hi,unit,done){let v='';const ov=document.createElement('div');ov.className='fx-kp-ov';
+/* host: where it opens when BUILD isn't (Show Setup). A computer's keyboard types into it too. */
+function numPad(lab,cur,lo,hi,unit,done,host){let v='';const ov=document.createElement('div');ov.className='fx-kp-ov';
  ov.innerHTML=`<div class="fx-kp"><div class="lab">${lab}</div><div class="val"><span>${cur}</span><i></i></div><div class="rng">${lo} to ${hi} ${unit}</div><div class="g">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}<button class="dk" data-c>C</button><button data-n="0">0</button><button class="dk" data-bk>⌫</button></div><div class="r"><button class="cn">Cancel</button><button class="ok">Set</button></div></div>`;
- root.appendChild(ov);const sp=ov.querySelector('.val span'),show=()=>{sp.textContent=v};show();
- ov.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{if(v.length<3){v=(v+b.dataset.n).replace(/^0+/,'');show()}});
- ov.querySelector('[data-c]').onclick=()=>{v='';show()};ov.querySelector('[data-bk]').onclick=()=>{v=v.slice(0,-1);show()};
- const close=()=>ov.remove();ov.querySelector('.cn').onclick=close;ov.addEventListener('click',e=>{if(e.target===ov)close()});
- ov.querySelector('.ok').onclick=()=>{close();if(v!=='')done(Math.max(lo,Math.min(hi,+v)))}}
+ (host||root).appendChild(ov);const sp=ov.querySelector('.val span'),show=()=>{sp.textContent=v};show();
+ const add=n=>{if(v.length<3){v=(v+n).replace(/^0+/,'');show()}},bk=()=>{v=v.slice(0,-1);show()};ov.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>add(b.dataset.n));
+ ov.querySelector('[data-c]').onclick=()=>{v='';show()};ov.querySelector('[data-bk]').onclick=bk;
+ const close=()=>{ov.remove();removeEventListener('keydown',key,true)},key=e=>{if(!ov.isConnected){close();return}if(e.metaKey||e.ctrlKey||e.altKey)return;e.stopPropagation();e.preventDefault();if(/^\d$/.test(e.key))add(e.key);else if(e.key==='Backspace')bk();else if(e.key==='Enter'&&!e.repeat)ok();else if(e.key==='Escape')close()};addEventListener('keydown',key,true);ov.querySelector('.cn').onclick=close;ov.addEventListener('click',e=>{if(e.target===ov)close()});
+ const ok=()=>{close();if(v!=='')done(Math.max(lo,Math.min(hi,+v)))};ov.querySelector('.ok').onclick=ok}
 /* day: the REHEARSAL chain it was opened from; a saved block then stays as it is and the chain gets its own */
 function blockEditor(id,after,day){const src=id?blk(id):null;const e=src?JSON.parse(JSON.stringify(src)):{id:null,name:'',ts:[4,4],a:120,b:120,bars:4,chg:'smooth',crv:'lin'};let two=e.a!==e.b;
  const tile=()=>tileBlock(Object.assign({},e,{name:e.name||'Name'}));
@@ -875,10 +876,10 @@ function chainTick(){const x=P.ctx,h=x.currentTime+HORIZON;let g=0;
   P.next+=sp;C.beat++;if(C.beat>=n){C.beat=0;C.bar++}}}
 
 /* ---------------- public ---------------- */
-let cssDone=false;
-function mount(el,o){opts=o||{};if(!cssDone){const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s);cssDone=true}
+let cssDone=false;const css=()=>{if(!cssDone){const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s);cssDone=true}};
+function mount(el,o){opts=o||{};css();
  if(opts.store)loadStore();else load();root=el;root.classList.add('fxm');UI.chain=null;UI.plan=null;if(!opts.store&&DB.loaded&&chn(DB.loaded))resetChain();else{DB.loaded=null;C=null}render()}
 function resize(){if(root&&$('#fxDial')){dialSize();dial()}}
 addEventListener('resize',resize);addEventListener('resize',()=>requestAnimationFrame(()=>requestAnimationFrame(fitPop)));
-window.FCMet={mount,incoming,plan,paste:pasteList,stop:()=>{stop()},resize,_db:()=>DB,_reset:()=>{localStorage.removeItem(KEY)},_queued:()=>queued.map(q=>q.at)};
+window.FCMet={mount,pad(...a){css();numPad(...a)},hold,incoming,plan,paste:pasteList,stop:()=>{stop()},resize,_db:()=>DB,_reset:()=>{localStorage.removeItem(KEY)},_queued:()=>queued.map(q=>q.at)};
 })();

@@ -580,7 +580,18 @@ body.fc-prog #stage{margin-top:4px!important}
 #addPop button.sel,#addPop .chips button.on{${box('act')}color:#fff!important}
 #addPop .lb{${HEAD}font-size:17px!important;color:var(--k-main)!important}
 #addPop .st b{${HEAD}font-size:27px!important;color:#1c2733!important}
-#addPop #apName{${box('field')}${HEAD}font-size:24px!important}
+#addPop #apName{${HEAD}font-size:36px!important;line-height:38px!important;color:var(--k-main)!important}
+#addPop .apnew .lb,#addPop .apsw button{width:auto!important;font-size:14px!important}#addPop .apnew .lb{line-height:1!important;color:var(--k-second-deep,#406a96)!important}
+#addPop .apsw{${box('ch')}box-sizing:border-box}
+#addPop .apsw button{background:none!important;border:0!important;border-image:none!important;min-height:0!important;height:auto!important;padding:0 0 3px!important}
+#addPop .apsw button.on:first-child{${box('actl')}margin:-1px 0 -1px -1px!important;color:#fff!important}
+#addPop .apsw button.on:last-child{${box('actr')}margin:-1px -1px -1px 0!important;color:#fff!important}
+#addPop #apText{${box('field')}${HEAD}font-size:20px!important;text-transform:none!important;color:#1c2733!important;padding:0 12px!important}#addPop #apText::placeholder{color:#8a9bb0!important}
+#addPop .go .dl{${box('del')}color:#b3261e!important}#addPop .go button:disabled{opacity:.45!important}
+#addPop,#addScrim{z-index:9100!important}#addScrim{z-index:9099!important}
+#apPad{display:none!important}#apPad:not(:empty){display:block!important;position:fixed!important;inset:0!important;z-index:9110!important;background:none!important}
+#addPop #apTs button{display:flex!important;align-items:center!important;justify-content:center!important;height:38px!important;padding:0 0 4px!important}
+#setGrid .sbk .ms{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #addPop .note{border-radius:0!important;background:var(--k-tint)!important}
 #addPop .go button{height:50px!important;font-size:22px!important;padding-bottom:7px!important}
 #addPop .go .ok{${box('act')}color:#fff!important}
