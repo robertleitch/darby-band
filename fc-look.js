@@ -608,7 +608,7 @@ body.fc-prog #stage{margin-top:4px!important}
 #syncView #syTap small{${TEXT}font-style:normal!important;text-transform:none!important;letter-spacing:0!important;font-weight:500!important;font-size:15px!important}
 #syncView #syTime{${HEAD}font-size:26px!important}
 #syncView select{${box('field')}}
-#settings .sslink{${box('act')}margin:0 12px 8px!important;width:auto!important;color:#fff!important}
+#settings .sslink{${box('act')}margin:0 12px 8px!important;width:calc(100% - 24px)!important;box-sizing:border-box!important;color:#fff!important}
 #settings .sslink b{${HEAD}font-size:21px!important;letter-spacing:.3px!important;color:#fff!important}
 #settings .sslink small{color:#cfdbea!important}
 #settings #gdCard>div,#settings .gdbox{border-radius:0!important}
