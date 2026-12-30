@@ -414,7 +414,7 @@ function planHTML(){planLoad();const day=UI.plan.tab==='day';let h;
   h=D.map(d=>{const l=PLAN.filter(x=>x.day===d);return foldBox('d:'+d,dLab(d),doneOf(l),planOpen('d:'+d),l.map(x=>planRow(x,x.done,0,0,1)).join('')+`<div class="fx-pa" role="button" tabindex="0" data-add="${d}">${BI.plus}ADD TO-DOS</div>`)}).join('')||'<div class="fx-empty">Nothing scheduled yet. Tap + NEW DAY.</div>'}
  /* ALL has every to-do; each keyword in use has its own section under it. One is open at a time (UI.plan.sec), the one that was open last time when PLAN opens (PLAST). */
  else if(PLAN.length){const S=[['all','All',PLAN],...planHeads(PLAN).filter(([k])=>k!=='Other').map(([k,l])=>['t:'+k,k,l])];if(UI.plan.sec&&!S.some(s=>s[0]===UI.plan.sec))UI.plan.sec='all';
-  h=S.map(([f,k,l])=>foldBox(f,k,doneOf(l),f===UI.plan.sec,l.map(x=>planRow(x,x.done,0,0,1,1)).join(''))).join('')}
+  h=S.map(([f,k,l])=>foldBox(f,k,doneOf(l),f===UI.plan.sec,l.map(x=>planRow(x,x.done,0,0,1,1)).join('')+(f==='all'&&l.some(x=>x.done)?`<div class="fx-pa del" role="button" tabindex="0" id="fxClr">${BI.del}CLEAR DONE</div>`:''))).join('')}
  else h='<div class="fx-empty">Nothing on the list yet. Tap + NEW ITEM.</div>';
  return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${day?BI.cal.replace('class="bi"','class="fx-ic"'):ICON.plan}<span class="fx-ttl">${day?'Schedule':'To-do'}</span></div><button class="fx-act fx-new" id="fxNewP">+ ${day?'NEW DAY':'NEW ITEM'}</button></div>
  <div class="fx-scroll"><div class="fx-cards">${h}</div></div></div>`}
@@ -522,7 +522,9 @@ function dayAdd(day){const list=PLAN.filter(x=>!x.done&&x.day!==day),P=new Set()
   L.querySelectorAll('[data-f]').forEach(e=>tapKey(e,()=>{const k=e.dataset.f;open.has(k)?open.delete(k):open.add(k);draw()}));
   L.querySelectorAll('[data-p]').forEach(e=>{const f=()=>{const i=e.dataset.p;P.has(i)?P.delete(i):P.add(i);draw()};tapKey(e.querySelector('.ck'),f);e.querySelector('p').onclick=f})};
  go.onclick=()=>{if(!P.size)return;PLAN.forEach(x=>{if(P.has(x.id))x.day=day});foldSet('d:'+day,1);planSave()};draw()}
-function bindPlan(){const day=UI.plan.tab==='day';$('#fxNewP').onclick=()=>day?calPop(null,dayAdd):planEdit(null);
+/* CLEAR DONE, at the end of ALL when something is ticked: asks, then deletes every ticked to-do. */
+function clearDone(){const n=PLAN.filter(x=>x.done).length;askDelete(planHero({text:`${n} done to-do${n===1?'':'s'}`}),()=>{PLAN=PLAN.filter(x=>!x.done);planSave()},'Yes, clear')}
+function bindPlan(){const cl=$('#fxClr');if(cl)tapKey(cl,clearDone);const day=UI.plan.tab==='day';$('#fxNewP').onclick=()=>day?calPop(null,dayAdd):planEdit(null);
  $$('[data-pt]').forEach(b=>b.onclick=()=>{if(UI.plan.tab!==b.dataset.pt){UI.plan.tab=b.dataset.pt;render()}});
  $$('[data-f]').forEach(e=>tapKey(e,()=>{const f=e.dataset.f;if(UI.plan.tab==='todo')UI.plan.sec=UI.plan.sec===f?'':f;else foldSet(f,!planOpen(f));planDraw()}));
  $$('[data-add]').forEach(e=>tapKey(e,()=>dayAdd(e.dataset.add)));
