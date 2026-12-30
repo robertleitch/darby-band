@@ -1813,7 +1813,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=108" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=109" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2132,7 +2132,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=108"></script>
+<script src="/fc-look.js?v=109"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -6255,7 +6255,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=108;
+const APP_V=109;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6659,8 +6659,12 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
       const see=()=>{ const el=document.querySelector('#setGrid .sbk.cued'); if(el) el.scrollIntoView({block:'center'}); }; see(); requestAnimationFrame(see); } };
   // PLAN: a full page over whatever is on the screen (Met, Drill or BUILD). Nothing under it changes or stops, so RETURN only takes the page away.
   let planUp=false;
-  window.fcPlanOpen=()=>{ if(planUp) return; closeSet(); tieMemo={}; const own=!layer; showTie.spot=null; if(own&&!METONLY&&onDrill()) try{ showTie.spot=showTie.mark(); }catch(e){ console.warn(e); } planUp=true; rotApply(); openBuild(undefined,()=>FCMet.plan(()=>{ planUp=false; if(own) closeBuild(); rotApply(); requestAnimationFrame(layFit); return own; })); layFit(); };
+  window.fcPlanOpen=then=>{ if(planUp) return; closeSet(); tieMemo={}; const own=!layer; showTie.spot=null; if(own&&!METONLY&&onDrill()) try{ showTie.spot=showTie.mark(); }catch(e){ console.warn(e); } planUp=true; rotApply(); openBuild(undefined,()=>{ FCMet.plan(()=>{ planUp=false; if(own) closeBuild(); rotApply(); requestAnimationFrame(layFit); return own; }); if(then) then(); }); layFit(); };
   window.fcPlanIsOpen=()=>planUp;
+  // Settings > PROGRAM, under SHOW SETUP: a copied list becomes to-dos. PLAN opens with the lines to check (FCMet.paste); when the phone won't hand over what was copied, it shows a box to paste into.
+  if(!METONLY&&$('ssuOpen')){ const at=$('ssuOpen'), r=at.cloneNode(true); r.id='pasteOpen'; SETPROG.add(r.id); r.querySelector('b').textContent='PASTE A TO-DO LIST'; r.querySelector('small').textContent='Turns your notes into to-dos in PLAN';
+    r.querySelector('.ic').innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5a3 3 0 0 1 6 0V7H9zM9 12h6M9 16h4"/></svg>';
+    r.onclick=async()=>{ let t=''; try{ t=await navigator.clipboard.readText(); }catch(e){} if(!dlg.open) return; dlg.close(); fcPlanOpen(()=>FCMet.paste(t)); }; at.after(r); }
   { const b=document.createElement('button'); b.id='planBtn'; b.innerHTML=PLANI+'<span>PLAN</span>'; b.onclick=()=>fcPlanOpen(); $('bMic').before(b); }
   function closeBuild(){ if(!layer) return; planUp=false; layer.remove(); layer=null; document.body.classList.remove('mobuild','planS'); rotApply(); try{ c2Render(); c2RenderTray(); }catch(e){} try{ metDrawer(); fGoUI(); }catch(e){} }
   const _fcMode=fcMode; fcMode=function(m){ closeSet(); if(m==='prog'){ if(FC.mode!=='prog') openBuild(); return; } closeBuild(); return _fcMode(m); };

@@ -426,14 +426,12 @@ const tapKey=(el,f)=>{el.onclick=f;el.onkeydown=e=>{if(e.key===' '||e.key==='Ent
 /* The add box. opts.listen (the full app) puts the mic beside the words: hold it and talk like VOICE COMMANDS, or tap it and it stops when you do. */
 /* PLAN opened from the Drill: a new to-do starts out tied to the block you were at (opts.show.here). Words that name another spot win over it, a block picked here wins over both, X takes it off.
    st keeps the box as it was while the block picker is up: text, pick (a tie, 0 = none), gone (X). */
-function planEdit(x,st){const H=!x&&opts.show&&opts.show.here();st=st||{text:''};const card=openPop(`<div class="fx-pf"><input id="lN" maxlength="200" placeholder="Add a to-do" autocomplete="off" value="${esc(x?x.text:st.text)}">${opts.listen?`<button class="big fx-ch fx-mic" id="lV" aria-label="Speak it">${opts.mic||''}</button>`:''}</div><div class="fx-say" id="lE" role="status" hidden></div>${x?'<div class="fx-kws" id="lK"></div>':H?'<div class="fx-at" id="lB" hidden></div>':''}<button class="big fx-act" id="lS">Save</button>${x?'':`<button class="big fx-ch" id="lP">${BI.paste}Paste a list</button>`}`,{fit:'top'}),inp=card.querySelector('#lN'),kw=x&&kwFix(card,inp,x);if(!x)inp.focus();
+function planEdit(x,st){const H=!x&&opts.show&&opts.show.here();st=st||{text:''};const card=openPop(`<div class="fx-pf"><input id="lN" maxlength="200" placeholder="Add a to-do" autocomplete="off" value="${esc(x?x.text:st.text)}">${opts.listen?`<button class="big fx-ch fx-mic" id="lV" aria-label="Speak it">${opts.mic||''}</button>`:''}</div><div class="fx-say" id="lE" role="status" hidden></div>${x?'<div class="fx-kws" id="lK"></div>':H?'<div class="fx-at" id="lB" hidden></div>':''}<button class="big fx-act" id="lS">Save</button>`,{fit:'top'}),inp=card.querySelector('#lN'),kw=x&&kwFix(card,inp,x);if(!x)inp.focus();
  const at=H?atSpot(card,inp,H,st):null;
  const ok=()=>{const t=inp.value.trim();if(!t){inp.focus();return}let it=x;if(x){x.text=t;kw()}else {PLAN.push(it={id:uid('p'),text:t,done:false});if(at)at(it)}if(UI.plan.tab==='todo'){const s=UI.plan.sec;if(s!=='all'&&!tagsOf(it).some(k=>'t:'+k===s))UI.plan.sec='all'}planSave();
   if(!x){const r=$(`[data-p="${it.id}"]`);if(r)r.scrollIntoView({block:'nearest'})}};
- card.querySelector('#lS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};if(opts.listen)micBind(card,inp);
- if(!x){card.querySelector('#lP').onclick=async()=>{const p=pop;let t='';try{t=await navigator.clipboard.readText()}catch(e){}if(pop!==p)return;pasteList(t)};
-  inp.onpaste=e=>{const t=(e.clipboardData&&e.clipboardData.getData('text'))||'';if(listItems(t).length>1){e.preventDefault();pasteList(t)}}}}
-/* Paste a list: text in, to-dos out. Now one line = one to-do; anything smarter later (AI that reads loose notes) replaces only this step.
+ card.querySelector('#lS').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};if(opts.listen)micBind(card,inp);}
+/* Paste a list (Settings, PASTE A TO-DO LIST): text in, to-dos out. Now one line = one to-do; anything smarter later (AI that reads loose notes) replaces only this step.
    Bullets, numbers and check boxes in front are dropped. A line that is only a heading (a keyword, a part, or a few words with a colon) isn't a to-do: it is a keyword for the lines under it,
    and under a part's heading a line that names no spot of its own goes with that part. */
 const BUL=/^(?:[-*+•●○◦▪■□‣·–—✓✔☐☑☒]|\[[ xX]?\]|\(?\d{1,3}[.)])\s+/;
@@ -876,5 +874,5 @@ function mount(el,o){opts=o||{};if(!cssDone){const s=document.createElement('sty
  if(opts.store)loadStore();else load();root=el;root.classList.add('fxm');UI.chain=null;UI.plan=null;if(!opts.store&&DB.loaded&&chn(DB.loaded))resetChain();else{DB.loaded=null;C=null}render()}
 function resize(){if(root&&$('#fxDial')){dialSize();dial()}}
 addEventListener('resize',resize);addEventListener('resize',()=>requestAnimationFrame(()=>requestAnimationFrame(fitPop)));
-window.FCMet={mount,incoming,plan,stop:()=>{stop()},resize,_db:()=>DB,_reset:()=>{localStorage.removeItem(KEY)},_queued:()=>queued.map(q=>q.at)};
+window.FCMet={mount,incoming,plan,paste:pasteList,stop:()=>{stop()},resize,_db:()=>DB,_reset:()=>{localStorage.removeItem(KEY)},_queued:()=>queued.map(q=>q.at)};
 })();
