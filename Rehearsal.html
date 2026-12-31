@@ -1713,7 +1713,8 @@ html.rotP dialog[open]{transform:rotate(var(--ra))!important;max-width:calc(var(
 #dL{display:none}
 body.dLon #dL{position:fixed;inset:0;z-index:30;display:grid;grid-template-columns:minmax(0,1fr) 22px 92px;grid-template-rows:minmax(0,1fr) 74px;background:#fff;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);box-sizing:border-box}
 html body.dLon main>section{visibility:hidden!important}
-html body.dLon #edge,html body.dLon #notePeek{display:none!important}
+html body.dLon #edge{display:none!important}
+html body.dLon #notePeek{max-height:calc(100vh - 150px)}
 #dLf{grid-column:1;grid-row:1;position:relative;overflow:hidden;background:var(--field-2);min-width:0;min-height:0}
 html body.dLon #dLf #stage:not(#a#b#c){position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;border-radius:0!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important}
 #dLnx{position:absolute;left:8px;bottom:12px;width:min(340px,60%);box-sizing:border-box;background:rgba(0,0,0,.55);color:#fff;border-radius:3px;padding:5px 10px;font:500 13px/1.25 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:3;pointer-events:none}
@@ -1820,7 +1821,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=113" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=114" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2140,7 +2141,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=113"></script>
+<script src="/fc-look.js?v=114"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -3979,7 +3980,8 @@ const _setDial0=setDial; setDial=function(b,f){ _setDial0(b,f); tickPos(); };
 /* note pop-up opens right under its tag (drill view) */
 (function peekUnderChip(){ requestAnimationFrame(peekUnderChip); const pk=$('notePeek'); if(pk.hidden||view!=='drill'||noteChip.hidden) { if(pk.dataset.ch){ pk.dataset.ch=''; if(!pk.dataset.mv) pk.style.top=pk.style.left=pk.style.right=pk.style.transform=pk.style.maxWidth=''; } return; }
   const c=noteChip.getBoundingClientRect(), st=$('stage').getBoundingClientRect(); pk.dataset.ch='1';
-  pk.style.transform='none'; pk.style.right='auto'; pk.style.left=c.left+'px'; pk.style.maxWidth=Math.min(420,st.right-c.left-12)+'px'; pk.style.top=(c.bottom+8)+'px'; })();
+  pk.style.transform='none'; pk.style.right='auto'; pk.style.left=c.left+'px'; pk.style.maxWidth=Math.min(420,st.right-c.left-12)+'px'; pk.style.top=(c.bottom+8)+'px';
+  if(document.body.classList.contains('dLon')){ pk.style.left='auto'; pk.style.maxWidth=Math.min(420,c.right-$('dLf').getBoundingClientRect().left-8)+'px'; pk.style.setProperty('right',(document.documentElement.clientWidth-c.right)+'px','important'); } })();   // the tag is on the right there, so the note hangs from its right edge
 /* sideways: Start sits beside the dial instead of under it */
 (function goPlace(){ requestAnimationFrame(goPlace); if(!freeOn||view!=='met') return; const port=$('free').classList.contains('port');
   const want=port||fPage!=='tempo'?$('free'):document.querySelector('#fpTempo .fside'); if(fGo.parentNode!==want) want.appendChild(fGo); })();
@@ -6384,7 +6386,7 @@ html body.pc.dLon #dLname:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14
 html body.pc.dLon #dLnx:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:16px!important;left:18px!important;bottom:66px!important;height:34px!important;line-height:20px!important;padding:7px 14px!important;max-width:none!important;width:max(200px,min(440px,calc(50vw - 280px)))!important;box-sizing:border-box!important}
 html body.pc.dLon #dLf #dLme:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:16px!important;left:auto!important;right:172px!important;bottom:66px!important;height:34px!important;line-height:20px!important;padding:7px 14px!important;width:max(200px,min(480px,calc(50vw - 240px)))!important}
 html body.pc.dLon #dLf #noteChip:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){right:14px!important;left:auto!important;top:calc(16.93vh - 100.3px)!important;transform:scale(1.15)!important;transform-origin:right top}
-html body.pc.dLon #notePeek:not([hidden]):not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){display:block!important;left:auto!important;right:200px!important;max-width:min(420px,46vw)!important;max-height:calc(100vh - 290px);overflow:auto;z-index:33}
+html body.pc.dLon #notePeek:not([hidden]):not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){max-height:calc(100vh - 290px);z-index:33}
 html body.pc.dLon #dLbot:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){grid-template-columns:112px minmax(0,1fr) 112px 64px 92px 64px var(--pcPlay)!important;grid-template-rows:54px!important;gap:10px!important;padding:6px 12px 8px!important}
 html body.pc.dLon #dLbot>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:24px!important;height:54px!important}
 html body.pc.dLon #dLbot>#dLgo:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:30px!important}
@@ -6433,7 +6435,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=113;
+const APP_V=114;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
