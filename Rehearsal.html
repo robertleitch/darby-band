@@ -1821,7 +1821,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=123" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=124" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2145,7 +2145,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=123"></script>
+<script src="/fc-drive.js?v=124"></script><script src="/fc-look.js?v=124"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const SONGI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/></svg>';
@@ -6007,133 +6007,98 @@ const _c2Square57=c2Square; c2Square=function(item,s,i,mini,L){ const el=_c2Squa
   return el; };
 (function(){ const st=document.createElement('style'); st.textContent='.c2sq.mlab>.n{font-size:9px!important;letter-spacing:0!important;white-space:nowrap}'; document.head.appendChild(st); })();
 try{ asRunUI(); mABUI(); }catch(e){}
-/* ================= v58: Google Drive: pick the band's folder, set up its folders, choose which files the app uses ================= */
-const GD_SUBS=[['SHOW',['Scores','Drill','Audio','Video']],['SETUP',['AppData']]];
-const GD_SHOWN=['Drill','Scores','Audio','Video'];
-const GD_FOLDER='application/vnd.google-apps.folder';
-let GD=(()=>{ try{ return JSON.parse(localStorage.getItem('rm_gdrive')||'{}'); }catch(e){ return {}; } })();
-GD.keys=GD.keys||{cid:'',key:''}; GD.ids=GD.ids||{}; GD.files=GD.files||{}; GD.sel=GD.sel||{}; GD.seen=GD.seen||{};
-let GD_TOK=null, GD_EXP=0, GD_OPEN=false, GD_SUBOPEN={}, GD_BUSY='', GD_MSG='';
-const gdSave=()=>{ try{ localStorage.setItem('rm_gdrive',JSON.stringify(GD)); }catch(e){} };
+/* ================= v124: APP SETUP: paste a Google Drive folder link and YouTube playlist links; CHECK FOR NEW looks at both =================
+   Links only: the director never sees a code or signs in. The folder has to be shared "Anyone with the link"; the app only ever reads. The reading itself is in fc-drive.js. */
+const GD_SHOWN=['Drill','Scores','Audio'], GD_KEEP=['Drill','Show Music','Other Music','Audio'];
+const YTP=[['guard','Color Guard Videos'],['show','Show Videos'],['other','Other Videos']];
+const ldJ=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'{}')||{}; }catch(e){ return {}; } }, svJ=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+let GD=ldJ('rm_gdrive'), YT=ldJ('rm_yt');
+GD.sel=GD.sel||{}; GD.files=GD.files||{}; GD.seen=GD.seen||{};
+// saved before v124: Scores was one list and Video was a folder; what was seen was a list of names without dates
+if(GD.files.Scores){ GD.files['Show Music']=GD.files.Scores; delete GD.files.Scores; } delete GD.files.Video; delete GD.keys;
+{ const old=GD.seen; if(Object.values(old).some(Array.isArray)){ GD.seen={}; Object.values(old).flat().forEach(id=>GD.seen[id]=''); GD.first=false; } }
+let GD_SUBOPEN={}, GD_MSG='', YT_MSG={}, CHK_BUSY=false, CHK_MSG='';
+const gdSave=()=>svJ('rm_gdrive',GD), ytSave=()=>svJ('rm_yt',YT);
 const gdEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const gdReady=()=>!!(GD.keys.cid&&GD.keys.key);
-const gdFoldersReady=()=>GD_SUBS.every(([p,kids])=>GD.ids[p]&&kids.every(k=>GD.ids[p+'/'+k]));
-function gdLoad(src){ return new Promise((ok,no)=>{ if(document.querySelector(`script[src="${src}"]`)){ ok(); return; } const s=document.createElement('script'); s.src=src; s.async=true; s.onload=()=>ok(); s.onerror=()=>no(new Error('Could not reach Google. Check the internet connection.')); document.head.appendChild(s); }); }
-let GD_LIBS=null;
-function gdLibs(){ if(!GD_LIBS) GD_LIBS=Promise.all([gdLoad('https://accounts.google.com/gsi/client'),gdLoad('https://apis.google.com/js/api.js')])
-  .then(()=>new Promise(ok=>gapi.load('picker',ok))).catch(e=>{ GD_LIBS=null; throw e; }); return GD_LIBS; }
-const gdLibsOk=()=>!!(window.google&&google.accounts&&google.accounts.oauth2&&google.picker);
-// sign-in: Google's own window asks; the app only keeps the short-lived pass (about an hour) in memory
-function gdToken(){ return new Promise((ok,no)=>{ if(GD_TOK&&Date.now()<GD_EXP) return ok(GD_TOK);
-  const tc=google.accounts.oauth2.initTokenClient({client_id:GD.keys.cid,scope:'https://www.googleapis.com/auth/drive',
-    callback:r=>{ if(r&&r.access_token){ GD_TOK=r.access_token; GD_EXP=Date.now()+((+r.expires_in||3600)-60)*1000; ok(GD_TOK); } else no(new Error(r&&r.error_description||'Google sign-in did not finish.')); },
-    error_callback:e=>no(new Error(e&&e.type==='popup_closed'?'The Google sign-in window was closed.':'Google sign-in did not open. Allow pop-ups for this site and try again.')) });
-  tc.requestAccessToken({prompt:GD_TOK?'':(GD.id?'':'consent'),login_hint:GD.email||undefined}); }); }
-async function gdApi(path,opt={}){ const t=await gdToken();
-  const r=await fetch('https://www.googleapis.com/drive/v3/'+path,{...opt,headers:{Authorization:'Bearer '+t,...(opt.body?{'Content-Type':'application/json'}:{})}});
-  if(r.status===401){ GD_TOK=null; throw new Error('Google sign-in ran out. Tap again.'); }
-  const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error((j.error&&j.error.message)||('Drive said no ('+r.status+').')); return j; }
-const gdQ=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-async function gdList(q,fields){ let out=[], pt='';
-  do{ const j=await gdApi('files?'+new URLSearchParams({q,fields:'nextPageToken,files('+fields+')',pageSize:'200',supportsAllDrives:'true',includeItemsFromAllDrives:'true',...(pt?{pageToken:pt}:{})}));
-    out=out.concat(j.files||[]); pt=j.nextPageToken||''; }while(pt); return out; }
-async function gdFind(parent,name){ const f=await gdList(`'${parent}' in parents and name='${gdQ(name)}' and mimeType='${GD_FOLDER}' and trashed=false`,'id,name'); return f[0]||null; }
-async function gdMake(parent,name){ return gdApi('files?supportsAllDrives=true&fields=id,name',{method:'POST',body:JSON.stringify({name,mimeType:GD_FOLDER,parents:[parent]})}); }
-async function gdEnsure(parent,name){ return (await gdFind(parent,name))||(await gdMake(parent,name)); }
-// the one Google step that needs a tap: run it straight from the button so the sign-in window isn't blocked
-function gdTap(fn){ if(!gdReady()){ GD_MSG='Enter the Google keys first.'; gdRender(); return; }
-  if(!gdLibsOk()){ GD_MSG='Connecting to Google… tap again in a moment.'; gdRender(); gdLibs().then(()=>{ GD_MSG=''; gdRender(); },e=>{ GD_MSG=e.message; gdRender(); }); return; }
-  GD_MSG=''; Promise.resolve().then(fn).catch(e=>{ GD_BUSY=''; GD_MSG=e.message||String(e); gdRender(); }); }
-async function gdPick(){ const tok=await gdToken();
-  try{ const me=await gdApi('about?fields=user(emailAddress,displayName)'); GD.email=me.user&&me.user.emailAddress||''; GD.who=me.user&&me.user.displayName||''; }catch(e){}
-  const wasOpen=dlg.open; if(wasOpen) dlg.close(); // the picker can't sit above the settings window
-  const view=new google.picker.DocsView(google.picker.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes(GD_FOLDER).setOwnedByMe(false);
-  const mine=new google.picker.DocsView(google.picker.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes(GD_FOLDER).setOwnedByMe(true);
-  const tab=SETT, back=()=>{ if(wasOpen){ openSettings(); setTab(tab); const c=$('gdCard'); if(c) setTimeout(()=>c.scrollIntoView({block:'start'}),50); } };
-  new google.picker.PickerBuilder().setTitle("Pick the band's folder").setOAuthToken(tok).setDeveloperKey(GD.keys.key).addView(mine).addView(view)
-    .enableFeature(google.picker.Feature.SUPPORT_DRIVES).setCallback(d=>{ const a=d[google.picker.Response.ACTION];
-      if(a===google.picker.Action.PICKED){ const f=d[google.picker.Response.DOCUMENTS][0];
-        if(f.id!==GD.id){ GD.ids={}; GD.files={}; GD.sel={}; GD.seen={}; }
-        GD.id=f.id; GD.name=f.name; GD.url=f.url||('https://drive.google.com/drive/folders/'+f.id);
-        BR.drive=GD.url; try{ brSave(); }catch(e){} gdSave(); GD_OPEN=false; back(); gdRender(); gdCheck(); }
-      else if(a===google.picker.Action.CANCEL) back(); }).build().setVisible(true); }
-// SET UP FOLDERS: SHOW (Scores, Drill, Audio, Video) and SETUP (AppData); folders already there are left alone
-async function gdSetup(){ GD_BUSY='setup'; gdRender();
-  for(const [p,kids] of GD_SUBS){ const pf=await gdEnsure(GD.id,p); GD.ids[p]=pf.id; for(const k of kids){ const kf=await gdEnsure(pf.id,k); GD.ids[p+'/'+k]=kf.id; } }
-  gdSave(); GD_BUSY=''; gdRender(); await gdScan(); }
-// quietly find folders that already exist (no new ones) after picking or on a fresh sign-in
-async function gdCheck(){ try{ for(const [p,kids] of GD_SUBS){ const pf=await gdFind(GD.id,p); if(!pf) continue; GD.ids[p]=pf.id; for(const k of kids){ const kf=await gdFind(pf.id,k); if(kf) GD.ids[p+'/'+k]=kf.id; } }
-  gdSave(); gdRender(); if(gdFoldersReady()) await gdScan(); }catch(e){ GD_MSG=e.message; gdRender(); } }
-const gdUsable=n=>!/\.(sib|sibz|tmp|ds_store)$/i.test(n);
-// read what's in Drill, Scores, Audio, Video. The first look ticks every usable file; files that show up later come in unticked, marked NEW
-async function gdScan(){ GD_BUSY='scan'; gdRender();
-  for(const s of GD_SHOWN){ const id=GD.ids['SHOW/'+s]; if(!id) continue; const first=!GD.seen[s];
-    const fs=await gdList(`'${id}' in parents and trashed=false and mimeType!='${GD_FOLDER}'`,'id,name,modifiedTime,size');
-    fs.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
-    const seen=new Set(GD.seen[s]||[]);
-    GD.files[s]=fs.map(f=>({id:f.id,n:f.name,t:f.modifiedTime||'',nw:!first&&!seen.has(f.id)}));
-    fs.forEach(f=>{ if(!(f.id in GD.sel)) GD.sel[f.id]=first&&gdUsable(f.name); });
-    GD.seen[s]=[...new Set([...(GD.seen[s]||[]),...fs.map(f=>f.id)])]; }
-  GD.scanned=Date.now(); gdSave(); GD_BUSY=''; gdRender(); }
-const DRVI='<svg class="gdi" viewBox="0 0 87.3 78" aria-hidden="true"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>';
+const nOf=(n,w)=>n+' '+w+(n===1?'':'s');
+const gdUsable=n=>!/\.(sib|sibz|tmp|ds_store)$/i.test(n)&&!/^\./.test(n);
+// the first look ticks every usable file; after that a file that is new, or was changed in Drive, comes in marked NEW
+async function gdCheck(){ if(!GD.id) return 0; const id=GD.id, r=await gdRead(id); if(GD.id!==id) return 0; const first=GD.first!==false; let nw=0;
+  GD.name=r.name; GD.miss=r.miss; GD.subs=r.subs; const seen={};
+  for(const k of GD_KEEP){ GD.files[k]=r.got[k].map(f=>{ const was=GD.seen[f.id], n=!first&&(was===undefined||(was!==''&&was!==f.t)); if(n) nw++; if(!(f.id in GD.sel)) GD.sel[f.id]=first&&gdUsable(f.n); seen[f.id]=f.t; return n?{...f,nw:true,up:was!==undefined}:f; }); }
+  GD.seen=seen; GD.first=false; gdSave(); return nw; }
+async function ytCheck(k){ const p=YT[k]; if(!p||!p.id) return 0; const id=p.id;
+  const inf=await gGet('youtube/v3/playlists',{part:'snippet',id,fields:'items(snippet(title))'}); if(!(inf.items||[]).length) throw Object.assign(new Error('nope'),{code:404});
+  const it=await gAll('youtube/v3/playlistItems',{part:'snippet,status',playlistId:id,maxResults:'50',fields:'nextPageToken,items(snippet(title,resourceId(videoId)),status(privacyStatus))'},10);
+  if(!YT[k]||YT[k].id!==id) return 0; const vis=x=>x.status&&(x.status.privacyStatus==='public'||x.status.privacyStatus==='unlisted'), old=p.vids&&new Set(p.vids.map(v=>v.id));
+  p.title=inf.items[0].snippet.title; p.vids=it.filter(vis).map(x=>({id:x.snippet.resourceId.videoId,t:x.snippet.title})); p.hid=it.length-p.vids.length; p.nw=old?p.vids.filter(v=>!old.has(v.id)).length:0; ytSave(); return p.nw; }
+const ytWhy=e=>e.code===404?'The app can’t open this playlist. In YouTube, set it to Public or Unlisted, then tap CHECK FOR NEW.':e.message;
+// CHECK FOR NEW: Drive and every playlist in one go; only = 'gd' or a playlist, after its link is pasted
+async function chkNew(only){ if(CHK_BUSY) return; CHK_BUSY=true; CHK_MSG=''; apsRender(); let g=0, y=0, bad=0, any=0;
+  if(GD.id&&(!only||only==='gd')){ any++; GD_MSG=''; try{ g=await gdCheck(); }catch(e){ bad++; GD_MSG=gdWhy(e); } }
+  for(const [k] of YTP) if(YT[k]&&(!only||only===k)){ any++; delete YT_MSG[k]; try{ y+=await ytCheck(k); }catch(e){ bad++; YT_MSG[k]=ytWhy(e); } }
+  CHK_BUSY=false; if(!only){ if(any>bad){ GD.scanned=Date.now(); gdSave(); }
+    const l=[g&&g+' new in Google Drive',y&&y+' new on YouTube'].filter(Boolean).join(' · '); CHK_MSG=!any?'Add a link below first':l||(bad?'':'Nothing new')||''; if(bad) CHK_MSG+=(CHK_MSG?' · ':'')+(any===bad?'Could not check, see below':'Some could not be checked, see below'); }
+  apsRender(); }
+async function gdLink(){ const v=await FCLook.ask('Paste the link to your Google Drive folder',GD.url||''); if(v==null||!v.trim()) return; const id=gdLinkId(v);
+  if(!id){ await FCLook.tell('That isn’t a Google Drive folder link. In Drive, open the folder’s menu, tap Share, then Copy link.'); return; }
+  if(id!==GD.id) GD={sel:{},files:{},seen:{}}; GD.id=id; GD.url=v.trim(); BR.drive=GD.url; try{ brSave(); }catch(e){} gdSave(); GD_MSG=''; await chkNew('gd'); }
+async function ytLink(k){ const nm=YTP.find(p=>p[0]===k)[1], had=YT[k], v=await FCLook.ask('Paste the YouTube playlist link for '+nm,had?had.url:'',had?{del:'Remove'}:{}); if(v==null) return;
+  if(!v.trim()){ if(had){ delete YT[k]; delete YT_MSG[k]; ytSave(); apsRender(); } return; } const id=ytLinkId(v);
+  if(!id){ await FCLook.tell('That isn’t a YouTube playlist link. Open the playlist on YouTube, tap Share, then Copy link.'); return; }
+  YT[k]=had&&had.id===id?{...had,url:v.trim()}:{id,url:v.trim()}; delete YT_MSG[k]; ytSave(); await chkNew(k); }
 const FOLDI='<svg class="gdf" viewBox="0 0 24 20" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h6l2 3h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="#8ab8e8" stroke="#3d658f" stroke-width="1.2"/></svg>';
-function gdKeysHtml(){ return `<div class="gdkeys"><small>One-time Google setup: paste the two values from Google Cloud (see the setup steps).</small>
-  <label>Client ID<input id="gdCid" autocomplete="off" spellcheck="false" placeholder="….apps.googleusercontent.com" value="${gdEsc(GD.keys.cid)}"></label>
-  <label>API key<input id="gdKey" autocomplete="off" spellcheck="false" placeholder="AIza…" value="${gdEsc(GD.keys.key)}"></label></div>`; }
-function gdRender(){ const w=$('gdCard'); if(!w) return; let h='<div class="sl">Google Drive</div>';
-  const msg=GD_MSG?`<small class="gdmsg">${gdEsc(GD_MSG)}</small>`:'';
-  if(!GD.id){
-    h+=`<div class="gdbox"><div class="gdrow">${DRVI}<div><b>Google Drive: not connected</b><small>Pick the band's Drive folder. The app keeps its scores, drill and audio there.</small></div></div>
-      ${gdReady()&&!GD_OPEN?'':gdKeysHtml()}<button class="gdbtn pri" data-a="pick">Connect Google Drive</button>${msg}
-      ${gdReady()?`<button class="gdlink" data-a="keys">${GD_OPEN?'Hide':'Change'} Google keys</button>`:''}</div>`;
-  } else {
-    const ready=gdFoldersReady();
-    h+=`<button class="gdbox gdsum" data-a="toggle" aria-expanded="${GD_OPEN}">${DRVI}<span class="gdtx"><b>${gdEsc(GD.name||'Drive folder')}</b>
-      <small class="${ready?'ok':''}">${ready?'✓ Connected · folders ready':'Connected · folders not set up yet'}</small></span><span class="gdgo">${GD_OPEN?'⌄':'›'}</span></button>`;
-    if(GD_OPEN){ h+=`<div class="gdbox gdopen">${GD.email?`<small>Connected as ${gdEsc(GD.email)}</small>`:''}
-      <button class="gdbtn" data-a="pick">Change folder</button>
-      ${ready?`<button class="gdbtn done" data-a="setup">✓ Folders ready</button>`:`<button class="gdbtn pri" data-a="setup" ${GD_BUSY?'disabled':''}>${GD_BUSY==='setup'?'Setting up…':FOLDI.replace('gdf','gdf w')+' Set up folders'}</button>
-      <small>Makes these inside ${gdEsc(GD.name||'the folder')} (skips any already there): SHOW (with Scores, Drill, Audio, Video inside) and SETUP (with AppData inside)</small>`}
-      ${msg}<button class="gdlink" data-a="keys2">Google keys</button>${GD_OPEN==='keys'?gdKeysHtml():''}</div>`; }
-    else if(msg) h+=msg;
-    if(ready){ h+='<div class="gdlist">'; GD_SHOWN.forEach(s=>{ const fs=GD.files[s], op=!!GD_SUBOPEN[s];
-        const cnt=fs?`${fs.length} file${fs.length===1?'':'s'} · ${fs.filter(f=>GD.sel[f.id]).length} in use`:(GD_BUSY==='scan'?'reading…':'tap to read');
-        h+=`<button class="gdfh" data-a="sub" data-s="${s}" aria-expanded="${op}"><span class="ch">${op?'▾':'▸'}</span>${FOLDI}${s}<span class="cnt">${cnt}</span></button>`;
-        if(op&&fs){ if(!fs.length) h+=`<div class="gdfi empty">Nothing in ${s} yet. Add files to SHOW / ${s} in Google Drive.</div>`;
-          fs.forEach(f=>{ const on=!!GD.sel[f.id], sib=/\.sibz?$/i.test(f.n);
-            h+=`<label class="gdfi"><input type="checkbox" data-f="${f.id}" ${on?'checked':''}><span class="bx"></span><span class="nm">${gdEsc(f.n)}<small>${sib?'Sibelius file: export MusicXML to use it':(f.t?'changed '+new Date(f.t).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'')}</small></span>${f.nw?'<span class="nw">NEW</span>':''}</label>`; }); } });
-      h+=`<button class="gdlink" data-a="scan">${GD_BUSY==='scan'?'Reading Drive…':'↻ Check Drive for new files'}</button></div>`; } }
-  w.innerHTML=h;
-  w.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{ e.preventDefault(); const a=b.dataset.a;
-    if(a==='pick') gdTap(gdPick);
-    else if(a==='toggle'){ GD_OPEN=!GD_OPEN; GD_MSG=''; gdRender(); }
-    else if(a==='keys'){ GD_OPEN=!GD_OPEN; gdRender(); }
-    else if(a==='keys2'){ GD_OPEN=GD_OPEN==='keys'?true:'keys'; gdRender(); }
-    else if(a==='setup'){ if(gdFoldersReady()) return; gdTap(gdSetup); }
-    else if(a==='scan') gdTap(gdScan);
-    else if(a==='sub'){ const s=b.dataset.s; GD_SUBOPEN[s]=!GD_SUBOPEN[s]; if(GD_SUBOPEN[s]&&!GD.files[s]) gdTap(gdScan); else gdRender(); } });
-  w.querySelectorAll('input[data-f]').forEach(c=>c.onchange=()=>{ GD.sel[c.dataset.f]=c.checked; gdSave(); gdRender(); });
-  const ci=$('gdCid'), ki=$('gdKey'); const keyCh=()=>{ GD.keys={cid:(ci.value||'').trim(),key:(ki.value||'').trim()}; gdSave(); if(gdReady()) gdLibs().catch(()=>{}); };
-  if(ci) ci.onchange=keyCh; if(ki) ki.onchange=keyCh; }
-(function(){ const st=document.createElement('style'); st.textContent=`html body dialog#settings #gdCard:not(#zz#yy#xx){padding:14px 4px 16px!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .sl{font-weight:600!important;font-size:19px!important;margin-bottom:6px!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdbox{display:block!important;width:100%!important;text-align:left!important;border:1.5px solid var(--b-act)!important;border-radius:12px!important;padding:12px!important;background:#fff!important;font:inherit!important;color:inherit!important;margin-top:8px!important;box-sizing:border-box!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdrow{display:flex!important;align-items:center!important;gap:10px!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdi{width:34px!important;height:34px!important;flex:none!important}html body dialog#settings #gdCard:not(#zz#yy#xx) b{font-size:15px!important}html body dialog#settings #gdCard:not(#zz#yy#xx) small{display:block!important;color:#5b6b7b!important;font-size:12.5px!important;margin-top:2px!important;line-height:1.35!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdsum{display:flex!important;align-items:center!important;gap:12px!important;cursor:pointer!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdtx{flex:1!important;min-width:0!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdsum small.ok{color:#24713a!important;font-weight:600!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdgo{font-size:26px!important;color:var(--b-act)!important;line-height:1!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdbtn{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;height:44px!important;margin-top:10px!important;border-radius:9px!important;font:700 13px system-ui!important;letter-spacing:.1em!important;text-transform:uppercase!important;border:1.5px solid var(--b-act)!important;background:#fff!important;color:var(--b-deep)!important;cursor:pointer!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdbtn.pri{background:var(--b-deep)!important;color:#fff!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdbtn.done{color:#24713a!important;cursor:default!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdbtn:disabled{opacity:.7!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdf{width:20px!important;height:16px!important;flex:none!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdf.w path{fill:#fff!important;stroke:#fff!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdlink{border:0!important;background:none!important;padding:0!important;margin-top:10px!important;font:500 12.5px system-ui!important;color:var(--b-act)!important;text-decoration:underline!important;cursor:pointer!important;display:block!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdmsg{color:#8a3a14!important;margin-top:8px!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdkeys{margin-top:10px!important;display:flex!important;flex-direction:column!important;gap:8px!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdkeys label{display:flex!important;flex-direction:column!important;gap:3px!important;font:700 12px system-ui!important;color:var(--b-deep)!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdkeys input{border:1px solid var(--b-t2)!important;background:var(--b-t1)!important;border-radius:8px!important;padding:7px 9px!important;font:13px ui-monospace,monospace!important;color:inherit!important;min-width:0!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdlist{margin-top:10px!important;border:1.5px solid var(--b-act)!important;border-radius:12px!important;background:#fff!important;overflow:hidden!important;padding-bottom:10px!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdlist .gdlink{margin:10px 14px 0!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfh{display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;padding:12px 14px!important;border:0!important;border-top:1px solid #e3e8ee!important;background:#fff!important;font:600 15px system-ui!important;color:var(--b-deep)!important;cursor:pointer!important;text-align:left!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfh:first-child{border-top:0!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfh .cnt{margin-left:auto!important;font:500 12.5px system-ui!important;color:#5b6b7b!important;white-space:nowrap!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfh .ch{color:var(--b-act)!important;width:14px!important;text-align:center!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi{display:flex!important;align-items:center!important;gap:10px!important;padding:9px 14px 9px 46px!important;border-top:1px solid #eef1f5!important;font-size:13.5px!important;color:#1d2b38!important;background:#f7f9fb!important;cursor:pointer!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi.empty{color:#5b6b7b!important;cursor:default!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi input{position:absolute!important;opacity:0!important;pointer-events:none!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi .bx{width:20px!important;height:20px!important;border-radius:5px!important;border:1.8px solid var(--b-act)!important;flex:none!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;background:#fff!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi input:checked+.bx{background:var(--b-deep)!important;border-color:var(--b-deep)!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi input:checked+.bx::after{content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5l5 5.5L19.5 6.5'/%3E%3C/svg%3E");color:#fff!important;font:700 13px system-ui!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi .nm{flex:1!important;min-width:0!important;line-height:1.3!important;word-break:break-word!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi small{color:#7a8896!important;font-size:11.5px!important}html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfi .nw{font:700 10px system-ui!important;letter-spacing:.08em!important;background:#e6eef7!important;color:var(--b-deep)!important;padding:2px 6px!important;border-radius:5px!important}
-html body dialog#settings #gdCard:not(#zz#yy#xx) button::after{content:none!important}
-html body dialog#settings #gdCard:not(#zz#yy#xx) button{box-shadow:none!important;outline-offset:2px}
-html body dialog#settings #gdCard:not(#zz#yy#xx) .gdbtn{box-shadow:none!important}
-html body dialog#settings #gdCard:not(#zz#yy#xx) .gdbox.gdsum{height:auto!important;padding:12px 14px!important;white-space:normal!important;justify-content:flex-start!important;text-transform:none!important;letter-spacing:0!important;font:inherit!important;color:inherit!important;background:#fff!important;border:1.5px solid var(--b-act)!important;border-radius:12px!important}
-html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfh{height:auto!important;border-radius:0!important;border-top:1px solid #e3e8ee!important;text-transform:none!important;letter-spacing:0!important;justify-content:flex-start!important}
-html body dialog#settings #gdCard:not(#zz#yy#xx) .gdfh:first-child{border-top:0!important}
-html body dialog#settings #gdCard:not(#zz#yy#xx) .gdlink{height:auto!important;text-transform:none!important;letter-spacing:0!important;display:block!important;border-radius:0!important;border:0!important;background:none!important;line-height:1.4!important;font:500 12.5px system-ui!important;padding:0!important}`;
-  document.head.appendChild(st);
-  const d=$('settings'); if(!d) return; const c=document.createElement('div'); c.id='gdCard'; c.className='srow col';
-  const at=$('ssuOpen')||$('ssOpen'); if(at&&at.parentElement===d) at.after(c); else { const ah=d.querySelector('.admhead'); if(ah) ah.before(c); else d.appendChild(c); }
-  SETPROG.add('gdCard');
-  // the old link box and the "server comes next" button give way to this card
-  const ad=$('adDrive'); if(ad&&ad.closest('.ar')) ad.closest('.ar').style.display='none';
-  const ck=$('drvCheck'); if(ck) ck.style.display='none';
-  const _fr=fileRows; fileRows=function(){ _fr(); const m=$('drvMsg'); if(m) m.textContent=GD.id?`Drive folder: ${GD.name} (PROGRAM › Google Drive). Until the app reads Drive, it plays the files built into this version:`:'Connect Google Drive under PROGRAM › Google Drive. Until then the app plays the files built into this version:'; };
-  try{ fileRows(); }catch(e){}
-  gdRender(); if(gdReady()) gdLibs().catch(()=>{});
-  const _os=openSettings; openSettings=function(){ _os(); gdRender(); }; $('bGear').onclick=openSettings; })();
+const lkRow=(name,sub,btn,a,msg,busy)=>`<div class="lkr"><div><b>${name}</b><small>${sub}</small></div><button data-a="${a}" ${busy?'disabled':''}>${btn}</button></div>${msg?`<small class="gdmsg">${gdEsc(msg)}</small>`:''}`;
+function apsRender(){ const c=$('chkCard'), w=$('gdCard'), y=$('ytCard'); if(!c||!w||!y) return;
+  const day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  c.innerHTML=`<button data-a="chk" ${CHK_BUSY?'disabled':''}>${CHK_BUSY?'Checking…':'CHECK FOR NEW'}</button><small role="status">${gdEsc(CHK_MSG||'Google Drive and YouTube'+(GD.scanned?' · last checked '+day(GD.scanned):''))}</small>`;
+  c.querySelector('button').onclick=()=>chkNew();
+  const F=k=>GD.files[k]||[], inUse=fs=>fs.filter(f=>GD.sel[f.id]).length, n=GD_KEEP.reduce((s,k)=>s+F(k).length,0), read=GD.first===false&&GD.id;
+  let h='<div class="sl">Google Drive</div>'+lkRow('Band folder',GD.id?gdEsc(GD.name||'Drive folder')+(read&&!GD_MSG?' · '+nOf(n,'file')+' found':''):'No folder yet',GD.id?'CHANGE':'ADD LINK','gdl',GD_MSG,CHK_BUSY);
+  if(read){ const fh=(key,name,fs,lv)=>{ const op=!!GD_SUBOPEN[key], nw=fs.filter(f=>f.nw).length;
+      return `<button class="gdfh lv${lv}" data-s="${gdEsc(key)}" aria-expanded="${op}"><span class="ch">${op?'▾':'▸'}</span>${FOLDI}<span class="fn">${gdEsc(name)}</span>${nw?`<span class="nw">${nw} NEW</span>`:''}<span class="cnt">${nOf(fs.length,'file')}${lv<2&&inUse(fs)?' · '+inUse(fs)+' in use':''}</span></button>`; };
+    const fi=(fs,lv,where)=>fs.length?fs.map(f=>{ const sib=/\.sibz?$/i.test(f.n);
+        return `<label class="gdfi lv${lv}"><input type="checkbox" data-f="${f.id}" ${GD.sel[f.id]?'checked':''}><span class="bx"></span><span class="nm">${gdEsc(f.n)}<small>${sib?'Sibelius file: export MusicXML to use it':f.t?'changed '+day(f.t):''}</small></span>${f.nw?`<span class="nw">${f.up?'UPDATED':'NEW'}</span>`:''}</label>`; }).join(''):where?`<div class="gdfi empty lv${lv}">Nothing in ${where} yet.</div>`:'';
+    h+='<div class="gdlist">'+fh('Drill','Drill',F('Drill'),0)+(GD_SUBOPEN.Drill?fi(F('Drill'),0,'Drill'):'');
+    h+=fh('Scores','Scores',[...F('Show Music'),...F('Other Music')],0);
+    if(GD_SUBOPEN.Scores){ h+=fh('Show Music','Show Music',F('Show Music'),1)+(GD_SUBOPEN['Show Music']?fi(F('Show Music'),1,'Show Music'):'');
+      const o=F('Other Music'), sb=GD.subs||[]; h+=fh('Other Music','Other Music',o,1);
+      if(GD_SUBOPEN['Other Music']){ h+=fi(o.filter(f=>!f.sub),1,sb.length?'':'Other Music'); sb.forEach(s=>{ const fs=o.filter(f=>f.sub===s), k='o:'+s; h+=fh(k,s,fs,2)+(GD_SUBOPEN[k]?fi(fs,2,gdEsc(s)):''); }); } }
+    h+=fh('Audio','Audio',F('Audio'),0)+(GD_SUBOPEN.Audio?fi(F('Audio'),0,'Audio'):'')+'</div>';
+    if((GD.miss||[]).length) h+=`<small class="gdnote">No ${GD.miss.join(' or ')} folder in it yet. Make one in Google Drive with that name.</small>`;
+    if(!SBX.on) h+='<small class="gdnote">For now the app still plays the show built into this version. Reading a new show from these files comes next.</small>';
+    else h+='<small class="gdnote">The app can see these files. Building the show from them comes next.</small>'; }
+  else if(!GD.id) h+='<small class="gdnote">Share the folder as “Anyone with the link” in Google Drive, then paste its link here.</small>';
+  w.innerHTML=h; w.querySelector('[data-a=gdl]').onclick=gdLink;
+  w.querySelectorAll('.gdfh').forEach(b=>b.onclick=()=>{ const s=b.dataset.s; GD_SUBOPEN[s]=!GD_SUBOPEN[s]; apsRender(); });
+  w.querySelectorAll('input[data-f]').forEach(i=>i.onchange=()=>{ GD.sel[i.dataset.f]=i.checked; gdSave(); apsRender(); });
+  y.innerHTML='<div class="sl">YouTube Playlists</div>'+YTP.map(([k,nm])=>{ const p=YT[k]; return lkRow(nm,!p?'No playlist yet':p.vids?nOf(p.vids.length,'video')+(p.nw?` · <b class="ynw">${p.nw} NEW</b>`:'')+(p.hid?` · ${p.hid} private, can’t be shown`:''):'youtube.com/playlist?list='+gdEsc(p.id.slice(0,4))+'…',p?'CHANGE':'ADD LINK',k,YT_MSG[k],CHK_BUSY); }).join('');
+  y.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>ytLink(b.dataset.a)); }
+// APP SETUP is its own page inside Settings; SHOW SETUP stays what it was
+let APS=false; const APSET=new Set(); let apsBack=()=>{};
+(function(){ const d=$('settings'); if(!d) return; const st=document.createElement('style'), S='html body dialog#settings .apc:not(#zz#yy#xx)'; st.textContent=`${S}{padding:14px 14px 16px!important;display:flex;flex-direction:column;align-items:stretch!important;gap:0!important}${S}[hidden]{display:none!important}html body dialog#settings.aps>:not(.dhead):not(.sfoot):not(.acard):not(#zz#yy#xx#ww){display:none!important}
+${S} small{display:block!important;color:#5b6b7b!important;font-size:12.5px!important;margin-top:2px!important;line-height:1.35!important}${S} small.gdmsg{color:#a3261c!important;font-weight:600!important;margin:0 0 8px!important}${S} small.gdnote{margin-top:10px!important}
+${S} .lkr{display:flex!important;align-items:center!important;gap:10px!important;padding:9px 0!important}${S} .lkr>div{flex:1!important;min-width:0!important;overflow-wrap:anywhere}${S} .lkr b{font-size:15px!important}${S} .lkr .ynw{font-size:12.5px!important;color:var(--b-deep)!important}${S} .lkr button{flex:none!important;width:112px!important}
+#ytCard.apc:not(#zz#yy#xx) .lkr~.lkr{border-top:1px solid #cfdcec!important}#chkCard.apc:not(#zz#yy#xx) button{width:100%!important}#chkCard.apc:not(#zz#yy#xx) small{text-align:center!important;margin-top:9px!important}
+${S} .gdlist{display:flex!important;flex-direction:column!important;gap:5px!important;margin-top:6px!important}${S} .gdfh{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;text-align:left!important;min-width:0!important}${S} .gdfh>fc-x{flex:1!important;min-width:0!important}
+${S} .gdfh .fn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}${S} .gdfh .ch{width:16px;flex:none}${S} .gdf{width:20px!important;height:16px!important;flex:none!important}${S} .gdfh .cnt{margin-left:auto!important;font:500 12px system-ui!important;white-space:nowrap;color:#5b6b7b!important}
+${S} .gdfh .nw{margin-left:auto!important;font-size:13px!important;white-space:nowrap}${S} .gdfh .nw+.cnt{margin-left:8px!important}${S} .lv1{margin-left:20px!important}${S} .lv2{margin-left:40px!important}
+${S} .gdfi{display:flex!important;align-items:center!important;gap:12px!important;padding:8px 8px 8px 14px!important;min-height:44px;box-sizing:border-box;position:relative;font-size:14px!important;cursor:pointer}${S} .gdfi input{position:absolute;opacity:0;width:20px;height:20px}${S} .gdfi .bx{width:18px;height:18px;flex:none;border:1.5px solid var(--b-deep);background:#fff;box-sizing:border-box}
+${S} .gdfi input:checked+.bx{background:var(--b-deep) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4 9l3.4 3.4L14 5.6' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E") center/16px no-repeat}${S} .gdfi input:focus-visible+.bx{outline:2px solid var(--b-act);outline-offset:2px}${S} .gdfi .nm{flex:1;min-width:0;overflow-wrap:anywhere}${S} .gdfi>.nw{font:700 11px system-ui;letter-spacing:.06em;background:#dfeaf6;color:var(--b-deep);padding:3px 7px}${S} .gdfi.empty{color:#5b6b7b;cursor:default}`; document.head.appendChild(st);
+  const mk=id=>{ const c=document.createElement('div'); c.id=id; c.className='srow col acard apc'; return c; }, foot=d.querySelector('.sfoot'), cards=[...d.querySelectorAll('.acard')], by=t=>cards.find(e=>e.querySelector('.sl')&&e.querySelector('.sl').textContent.trim().startsWith(t));
+  const list=[mk('chkCard'),mk('gdCard'),mk('ytCard'),by('Band'),by('Files from Drive'),by('About')].filter(Boolean); list.forEach(e=>{ APSET.add(e); foot.before(e); }); list[0].style.setProperty('margin-top','16px','important'); const ts=$('tstRow'); if(ts) foot.before(ts);
+  const ah=d.querySelector('.admhead'); if(ah) ah.remove();
+  const so=$('ssuOpen'), row=so.cloneNode(true); row.id='apsOpen'; SETPROG.add('apsOpen'); row.querySelector('b').textContent='APP SETUP'; row.querySelector('small').textContent='Band name and logo, Google Drive, YouTube playlists';
+  const gear=document.querySelector('#bGear svg'); if(gear){ const g=gear.cloneNode(true); g.removeAttribute('id'); g.style.cssText='width:26px;height:26px;color:#fff;display:block!important'; row.querySelector('.ic').replaceChildren(g); }
+  so.before(row); so.querySelector('small').textContent='After the show is in: answer questions, fix tempos and holds, add measures, publish';
+  const ad=$('adDrive'); if(ad&&ad.closest('.ar')) ad.closest('.ar').style.display='none'; const ck=$('drvCheck'); if(ck) ck.style.display='none';
+  const _fr=fileRows; fileRows=function(){ _fr(); const m=$('drvMsg'); if(m) m.textContent='The app plays the files built into this version:'; }; try{ fileRows(); }catch(e){}
+  const fb=foot.querySelector('button'), nm=$('bhName'), sv=$('setVer'), _st=setTab, close=fb.onclick; let t0='', s0='', pos=0;
+  setTab=function(t){ _st(t); [...d.children].forEach(e=>{ if(e.classList.contains('dhead')||e===foot) return; if(APS) e.hidden=!APSET.has(e); else if(APSET.has(e)) e.hidden=true; }); };
+  const show=on=>{ if(on===APS) return; if(on){ t0=nm.textContent; s0=sv.textContent; pos=d.scrollTop; } APS=on; d.classList.toggle('aps',on); nm.textContent=on?'APP SETUP':t0; sv.textContent=on?t0:s0; fb.textContent=on?'‹ Back to settings':'✕  Close settings'; setTab('prog'); d.scrollTop=on?0:pos; if(on){ apsRender(); if(GD.id&&GD.first===undefined) chkNew('gd'); } };
+  apsBack=()=>show(false); fb.onclick=()=>APS?show(false):close(); row.onclick=()=>show(true);
+  const _os=openSettings; openSettings=function(){ if(APS) show(false); _os(); }; $('bGear').onclick=openSettings; window.fcAppSetup=()=>{ if(STU) return; openSettings(); show(true); };
+  apsRender(); setTab(SETT); })();
 /* v59 */ // Met: no way to the SHOW panel (no tab, no edge swipe; Chains is enough) · Settings: tap a set on the Met = Cue or Play
 const metNoShow=()=>FC.mode==='field'&&view==='met';
 const _applyUI59=applyUI; applyUI=function(){ if(ui.side&&metNoShow()){ ui.side=false; try{ uiSave(); }catch(e){} } _applyUI59(); };
@@ -6518,7 +6483,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=123;
+const APP_V=124;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6992,7 +6957,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   const _f=$('dLzo').onclick; $('dLzo').onclick=()=>{ const k=spot(); if(!DL.fol&&dc.k<0&&k>=0&&dlState()==='show') go(k); else _f(); };
   window.fcSpot={at:spot,pick:pickSec,nice,ui}; setTab('field'); })();
 </script>
-<script src="/fc-music.js?v=123"></script>
+<script src="/fc-music.js?v=124"></script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================
    One phone is MAIN (plays the clicks), the other is the REMOTE (play / stop, tempo, meter, pick chains and blocks; no editing).
