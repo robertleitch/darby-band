@@ -1821,7 +1821,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=124" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=125" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2145,7 +2145,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-drive.js?v=124"></script><script src="/fc-look.js?v=124"></script>
+<script src="/fc-drive.js?v=125"></script><script src="/fc-look.js?v=125"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const SONGI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/></svg>';
@@ -3806,7 +3806,7 @@ function fileRows(){ const box=$('fileRows'); box.innerHTML='';
   names.forEach((n,k)=>{ const m=MV[k]; const ok=m&&m.score; row(k?'':'Score',[['a',ok?`${m.score}.musicxml`:`${n} · no score`],later],ok?'ACTIVE':'MISSING',ok?'':'Add this part to the Drive folder to play its music'); });
   const ro=recEl?[['r',recName||'Recording']]:[]; row('Audio',[...ro,['none','None'],['load','Load a file from this device…']],recEl?'ACTIVE':'NONE','',(v,s)=>{ if(v==='load'){ $('recFile').click(); s.value=recEl?'r':'none'; } else if(v==='none'&&recEl){ $('recClear').click(); } });
   $('drvMsg').textContent=BR.drive?`Folder: ${BR.drive.length>52?BR.drive.slice(0,50)+'…':BR.drive}`:'No Drive folder yet: paste the link under Band below.'; }
-$('drvCheck').onclick=()=>{ $('drvMsg').textContent=BR.drive?'Reading Drive needs the Field Commander server, which comes next. Until then the app uses the files built into this version (shown below).':'Paste your Drive folder link under Band first.'; };
+$('drvCheck').onclick=()=>{ $('drvMsg').textContent=BR.drive?'Reading Drive needs the Field Commander server, which isn’t built yet. Until then the app uses the files built into this version (shown below).':'Paste your Drive folder link under Band first.'; };
 const _os=openSettings; openSettings=function(){ adInit(); fileRows(); _os(); }; $('bGear').onclick=openSettings;
 
 /* ---- layout modes: wide (iPad landscape), phone sideways, upright ---- */
@@ -6066,8 +6066,8 @@ function apsRender(){ const c=$('chkCard'), w=$('gdCard'), y=$('ytCard'); if(!c|
       if(GD_SUBOPEN['Other Music']){ h+=fi(o.filter(f=>!f.sub),1,sb.length?'':'Other Music'); sb.forEach(s=>{ const fs=o.filter(f=>f.sub===s), k='o:'+s; h+=fh(k,s,fs,2)+(GD_SUBOPEN[k]?fi(fs,2,gdEsc(s)):''); }); } }
     h+=fh('Audio','Audio',F('Audio'),0)+(GD_SUBOPEN.Audio?fi(F('Audio'),0,'Audio'):'')+'</div>';
     if((GD.miss||[]).length) h+=`<small class="gdnote">No ${GD.miss.join(' or ')} folder in it yet. Make one in Google Drive with that name.</small>`;
-    if(!SBX.on) h+='<small class="gdnote">For now the app still plays the show built into this version. Reading a new show from these files comes next.</small>';
-    else h+='<small class="gdnote">The app can see these files. Building the show from them comes next.</small>'; }
+    if(!SBX.on) h+='<small class="gdnote">The app plays the show built into this version, not these files.</small>';
+    else h+='<small class="gdnote">The app can see these files. It can’t build a show from them yet.</small>'; }
   else if(!GD.id) h+='<small class="gdnote">Share the folder as “Anyone with the link” in Google Drive, then paste its link here.</small>';
   w.innerHTML=h; w.querySelector('[data-a=gdl]').onclick=gdLink;
   w.querySelectorAll('.gdfh').forEach(b=>b.onclick=()=>{ const s=b.dataset.s; GD_SUBOPEN[s]=!GD_SUBOPEN[s]; apsRender(); });
@@ -6483,7 +6483,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=124;
+const APP_V=125;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6957,7 +6957,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   const _f=$('dLzo').onclick; $('dLzo').onclick=()=>{ const k=spot(); if(!DL.fol&&dc.k<0&&k>=0&&dlState()==='show') go(k); else _f(); };
   window.fcSpot={at:spot,pick:pickSec,nice,ui}; setTab('field'); })();
 </script>
-<script src="/fc-music.js?v=124"></script>
+<script src="/fc-music.js?v=125"></script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================
    One phone is MAIN (plays the clicks), the other is the REMOTE (play / stop, tempo, meter, pick chains and blocks; no editing).
