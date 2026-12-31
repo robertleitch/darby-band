@@ -184,6 +184,8 @@ body.real{background:#f4f5f2}
 .real .dmain{min-height:calc(100vh - 72px)}
 body.real.sbx .phone{height:calc(100dvh - 44px - env(safe-area-inset-top,0px))}body.sbx .logo-box{flex:none}body.sbx .wv{padding-top:6px}body.sbx .wv .wlogo{width:56px;height:56px;border-radius:13px}body.sbx .wv .wbox{margin-top:10px}
 @media (min-width:700px){.real .phone{max-width:520px;margin:0 auto}}
+/* iPhones zoom the page in on a text box with letters under 16px, and leave it zoomed */
+@media (pointer:coarse){html body .field,html body .num{font-size:16px!important}}
 @media (max-width:820px){.real .dmain{flex-direction:column}.real .side{width:auto;border-right:0;border-bottom:1px solid var(--line)}.real .center{padding:20px 16px}.real .right{width:auto;padding:0 16px 20px}.real .row2{flex-direction:column}.real .dhdr{flex-wrap:wrap;padding:12px 16px}.real .meter{width:140px}.real .dhdr h1{font-size:18px}.real .btns{flex-wrap:wrap}}
 </style></head><body>
 <script>
@@ -260,7 +262,7 @@ function phone(inner,{prog=null,foot=true,hdr=true}={}){
 /* ---------- desktop shell ---------- */
 const STEPS=['Director account','You and your band','Colors and logo','Google Folder','Show files','Review'];
 function desk(cur,inner,right=''){
- const left=cur==='after'?afterSide():`<h4>YOUR SETUP</h4>${STEPS.map((n,i)=>{const c=i+1<cur?'ok':(i+1===cur?'now':'');return `<div class="st"><div class="dot ${c}">${c==='ok'?'✓':i+1}</div>${c==='now'?'<b>'+n+'</b>':n}</div>`}).join('')}<div class="muted" style="margin-top:18px">Your progress saves as you go. Pick up on any device.</div>`;
+ const left=cur==='after'?afterSide():`<h4>YOUR SETUP</h4>${STEPS.map((n,i)=>{const c=i+1<cur?'ok':(i+1===cur?'now':'');return `<div class="st"><div class="dot ${c}">${c==='ok'?'✓':i+1}</div>${c==='now'?'<b>'+n+'</b>':n}</div>`}).join('')}<div class="muted" style="margin-top:18px">Your progress saves as you go, on this device only.</div>`;
  const left_t=S.tokens-S.used;
  return `<div class="desk"><div class="chrome"><div class="dots"><span style="background:#ff5f57"></span><span style="background:#febc2e"></span><span style="background:#28c840"></span></div><div class="url">🔒 setup.fieldcommander.app/director</div></div>
  <div class="dhdr"><img class="fc" src="${FC_LOGO}"><div><h1>Field Commander</h1><div class="sub">${cur==='after'?'DIRECTOR':'DIRECTOR SETUP'}</div></div><div style="margin-left:auto;display:flex;align-items:center;gap:12px">
