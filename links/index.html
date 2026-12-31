@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Field Commander links</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icon-192.png">
+<style>
+@font-face{font-family:"FC Head";src:url(/fc-head.woff2) format("woff2");font-weight:100 900;font-style:normal italic}
+@font-face{font-family:"FC Text";src:url(/fc-text-400.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#e9edf2,#0f1724);--card:light-dark(#fff,#1b2739);--ink:light-dark(#263a55,#e8eef7);--sub:light-dark(#4c5a6d,#a9b8cc);--line:light-dark(#9fb3cb,#46607f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "FC Text",system-ui,sans-serif}
+header{background:#263a55;color:#fff;padding:36px 20px 32px}
+header>*,main{max-width:860px;margin-inline:auto}
+h1,h2,b{font-family:"FC Head","Arial Narrow",sans-serif;font-style:italic;text-transform:uppercase;line-height:1.05}
+h1{font-size:44px;font-weight:800;margin-block:0}
+main{max-width:900px;padding:12px 20px 48px}
+h2{font-size:26px;margin:28px 0 12px}
+nav{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+a{--c:12px;display:block;padding:2px;background:var(--line);color:var(--ink);text-decoration:none;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}
+a>span{display:block;background:var(--card);padding:16px 20px;min-height:84px;clip-path:inherit}
+b{display:block;font-size:25px;font-weight:700}
+small{font-size:15px;color:var(--sub)}
+.main{background:#263a55}.main>span{background:#263a55;color:#fff}.main small{color:#c9d8ec}
+a:hover{background:var(--ink)}a:focus-visible>span{outline:3px solid #4a7ac0;outline-offset:-8px}
+</style></head><body>
+<header><h1>Field Commander links</h1></header>
+<main>
+<h2>The app</h2>
+<nav>
+<a class="main" href="https://darbybandscores.org/Rehearsal.html"><span><b>Open the app</b><small>Met, Drill, Music and Settings</small></span></a>
+<a href="https://darbybandscores.org/admin/#welcome"><span><b>Opening screen</b><small>What a new person sees first</small></span></a>
+</nav>
+<h2>Director setup</h2>
+<nav>
+<a href="https://darbybandscores.org/admin/#colors"><span><b>Colors and logo</b><small>Step 3</small></span></a>
+<a href="https://darbybandscores.org/admin/#drive"><span><b>Google Drive</b><small>Step 4, paste the folder link</small></span></a>
+<a href="https://darbybandscores.org/admin/#files"><span><b>Show files</b><small>Step 5</small></span></a>
+<a href="https://darbybandscores.org/admin/#review"><span><b>Review</b><small>Step 6</small></span></a>
+<a href="https://darbybandscores.org/admin/#analyze"><span><b>Analyze</b><small>After setup is saved</small></span></a>
+<a href="https://darbybandscores.org/admin/#publish"><span><b>Publish</b><small>After Analyze</small></span></a>
+</nav>
+</main></body></html>
