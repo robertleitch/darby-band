@@ -161,6 +161,8 @@ const CSS=`
 .fx-cc .r1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .fx-cc b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fx-cc small{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
 .fx-cc.pk{border:2px solid var(--main)}
+.fx-kid{margin-left:26px}.fx-cc.fx-sg{gap:3px}.fx-sg .r1{align-items:center}.fx-sg .r1 b{flex:1;min-width:0}.fx-sg .r1 .fx-ic{width:20px;height:20px;flex:none;color:var(--main)}
+.fx-pt{display:flex;gap:4px;margin:5px 2px 0}.fx-pt i{height:20px;min-width:0;transform:skewX(-18deg);background:#dbe6f2;display:flex;align-items:center;justify-content:center}
 .fx-strip{display:flex;gap:3px;height:10px}.fx-strip i{flex:1;border-radius:3px}
 .fx-go{flex:none;width:100%;height:56px!important;background:var(--go);color:#fff;border:1px solid var(--go);font-size:17px!important;letter-spacing:3px!important;display:flex;align-items:center;justify-content:center;gap:10px}
 .fx-go.on{background:var(--main);border-color:var(--main)}
@@ -200,7 +202,7 @@ const CSS=`
 .fx-dh{flex:none}.fx-card .fx-pks{margin:0 -6px;padding:2px 6px 22px}
 .fx-card button[disabled]{opacity:.4;cursor:default}
 /* a phone held sideways: the item and No day on the left, the month on the right */
-@media (max-height:500px) and (orientation:landscape){.fx-card.fx-itp{max-width:560px;display:grid;grid-template-columns:1fr 1fr}.fx-itp>.fx-pl,.fx-itp>#pX:nth-child(even){grid-column:1/-1}
+@media (max-height:500px) and (orientation:landscape){.fx-card.fx-two{max-width:560px;display:grid;grid-template-columns:1fr 1fr;height:max-content;max-height:none;flex:none;padding:14px 20px;gap:8px 10px}.fx-card.fx-two .big{height:48px!important}.fx-two>.fx-cc{grid-column:1/-1}.fx-card.fx-itp{max-width:560px;display:grid;grid-template-columns:1fr 1fr}.fx-itp>.fx-pl,.fx-itp>#pX:nth-child(even){grid-column:1/-1}
 .fx-cal span,.fx-cal button{height:min(38px,calc((100vh - 190px)/6))}
 .fx-calp:not(.solo){max-width:680px;display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto auto 1fr;gap:6px 20px;align-items:start}
 .fx-calp>.fx-pl{grid-column:1;grid-row:1/3}.fx-calp:not(.solo)>.fx-mo{grid-column:2;grid-row:1}.fx-calp:not(.solo)>.fx-cal{grid-column:2;grid-row:2/4}.fx-calp>#cN{grid-column:1;grid-row:3;align-self:end}}
@@ -345,14 +347,15 @@ function blocksHTML(){const list=sorted(saved(DB.blocks),DB.sortB,b=>b.a);
  return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${ICON.blocks}<span class="fx-ttl">Blocks</span><button class="fx-sortb" data-sort="B" aria-label="Sort">${ICON.sort}</button></div><button class="fx-act fx-new" id="fxNewB">+ NEW BLOCK</button></div>
  <div class="fx-scroll"><div class="fx-grid">${list.length?blockSections(list,b=>tileBlock(b,null,'" data-b="'+b.id)):'<div class="fx-gl">No blocks yet. Tap + NEW BLOCK.</div>'}</div></div></div>`}
 /* a chain from the show, drawn like any other (opts.reh.look reads it from the show) */
-function cardShow(id,extra){const o=opts.reh.look(id);return `<div class="fx-cc" ${extra||''}><div class="r1"><b>${esc(o.name)}</b><small>${esc(o.sub)}</small></div><div class="fx-strip">${o.strip||'<i></i>'}</div></div>`}
+function cardShow(id,extra,cls){const o=opts.reh.look(id);return `<div class="fx-cc fx-sg ${cls||''}" ${extra||''}><div class="r1">${o.made?ICON.chains:''}<b>${esc(o.name)}</b><small>${esc(o.sub)}</small></div>${o.where?`<small>${esc(o.where)}</small>`:''}${o.parts?`<div class="fx-pt">${o.parts.map(([n,t])=>`<i style="flex:${t}"><em>${esc(n)}</em></i>`).join('')}</div>`:''}</div>`}
 /* saved chains and blocks: not the day's copies (reh) and not what was changed inside them (sub) */
 const saved=l=>l.filter(x=>!x.reh&&!x.sub);
 function chainsHTML(){const R=opts.reh;if(R)R.purge();const day=R?R.list():[],shows=R?R.shows():[],heads=day.length||shows.length;
  const gl=(t,x)=>`<div class="fx-gl fx-gh"><span>${t}</span>${x||''}</div>`;
  const list=sorted(saved(DB.chains),DB.sortC,c=>{const s=resolve(flat(c.items).map(x=>x.it)).find(x=>x.k==='play');return s?s.a:0});
+ const tr=shows.length?R.tree(list):{top:[],rest:list},mine=(c,k)=>cardChain(c,k,`data-c="${c.id}"`);
  return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${ICON.chains}<span class="fx-ttl">Chains</span><button class="fx-sortb" data-sort="C" aria-label="Sort">${ICON.sort}</button></div><button class="fx-act fx-new" id="fxNewC">+ NEW CHAIN</button></div>
- <div class="fx-scroll"><div class="fx-cards">${day.length?gl('REHEARSAL',`<button class="fx-ch fx-day" id="fxDay">${BI.cal}${esc(R.label(R.d.day).toUpperCase())}</button>`)+day.map(x=>x.s?cardShow(x.s,`data-rs="${esc(x.s)}"`):cardChain(x.c,'',`data-c="${x.c.id}"`)).join(''):''}${shows.length?gl('SHOW')+shows.map(s=>cardShow(s,`data-s="${esc(s)}"`)).join(''):''}${list.length?(heads?gl('PRACTICE'):'')+list.map(c=>cardChain(c,'',`data-c="${c.id}"`)).join(''):'<div class="fx-empty">No chains yet. Tap + NEW CHAIN.</div>'}</div></div></div>`}
+ <div class="fx-scroll"><div class="fx-cards">${day.length?gl('REHEARSAL',`<button class="fx-ch fx-day" id="fxDay">${BI.cal}${esc(R.label(R.d.day).toUpperCase())}</button>`)+day.map(x=>x.s?cardShow(x.s,`data-rs="${esc(x.s)}"`):cardChain(x.c,'',`data-c="${x.c.id}"`)).join(''):''}${shows.length?gl(esc(R.title()))+tr.top.map(x=>cardShow(x.id,`data-s="${esc(x.id)}"`)+x.kids.map(k=>k.c?mine(k.c,'fx-kid'):cardShow(k.id,`data-s="${esc(k.id)}"`,'fx-kid')).join('')).join(''):''}${tr.rest.length?(heads?gl('PRACTICE'):'')+tr.rest.map(c=>mine(c,'')).join(''):list.length?'':'<div class="fx-empty">No chains yet. Tap + NEW CHAIN.</div>'}</div></div></div>`}
 function builderHTML(){const c=chn(UI.chain),f=info(c);let num=0,prevBpm=null;const segsTop=resolve(c.items.map(x=>x));
  const cells=c.items.map((it,i)=>{if(it.t==='div')return `<div class="fx-mk" data-i="${i}">⚑ ${esc(it.name||'Marker')}</div>`;num++;
    const s=segsTop[i];const pb=s&&(s.k==='loop'||it.t==='follow')?s.a:null;return tileItem(it,num,'" data-i="'+i,pb)}).join('');
@@ -562,9 +565,13 @@ function blockPop(id){const b=blk(id);if(!b)return;const card=openPop(tileBlock(
  card.querySelector('#pD').onclick=()=>{const n=dupBlock(b);save();render();toast(`Made “${n.name}”`)}}
 function dupBlock(b){const n=JSON.parse(JSON.stringify(b));n.id=uid('b');n.created=Date.now();n.name=copyName(b.name,saved(DB.blocks).map(x=>x.name));DB.blocks.push(n);return n}
 function copyName(n,all){let k=2,base=n.replace(/ \d+$/,'');let m=`${base} ${k}`;while(all.includes(m))m=`${base} ${++k}`;return m}
-function chainPop(id){const c=chn(id);if(!c)return;if(c.reh)return rehPop(c);const card=openPop(cardChain(c,'','style="cursor:default"')+`<button class="big fx-act" id="pE">${BI.edit}Edit</button>${opts.reh?`<button class="big fx-ch" id="pH">${BI.plus}Add to Rehearsal</button>`:''}<button class="big fx-ch" id="pD">${BI.dup}Duplicate</button>${opts.share?`<button class="big fx-ch" id="pS">${BI.share}Share</button>`:''}<button class="big fx-ch del" id="pX">${BI.del}Delete</button>`);
+/* the part of the show a saved chain goes with: SONGS lists it right under that part (c.part). None: it stays in PRACTICE */
+function partPop(c){const A=opts.reh.parts(),now=A.includes(c.part)?c.part:'',card=openPop(cardChain(c,'','style="cursor:default"')+['',...A].map(p=>`<button class="big ${p===now?'fx-act':'fx-ch'}" data-p="${esc(p)}">${p===now?'✓ ':''}${p?esc(p):'No part'}</button>`).join(''),{cls:'fx-two'});
+ card.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{if(b.dataset.p)c.part=b.dataset.p;else delete c.part;save();render();toast(b.dataset.p?`“${c.name}” is under ${c.part}`:`“${c.name}” is in Practice`)})}
+function chainPop(id){const c=chn(id);if(!c)return;if(c.reh)return rehPop(c);const card=openPop(cardChain(c,'','style="cursor:default"')+`<button class="big fx-act" id="pE">${BI.edit}Edit</button>${opts.reh?`<button class="big fx-ch" id="pH">${BI.plus}Add to Rehearsal</button>`:''}${opts.reh&&opts.reh.parts().length?`<button class="big fx-ch" id="pP">${BI.link}${opts.reh.parts().includes(c.part)?'Goes with '+esc(c.part):'Goes with a part'}</button>`:''}<button class="big fx-ch" id="pD">${BI.dup}Duplicate</button>${opts.share?`<button class="big fx-ch" id="pS">${BI.share}Share</button>`:''}<button class="big fx-ch del" id="pX">${BI.del}Delete</button>`,{cls:'fx-two'});
  if(opts.share)card.querySelector('#pS').onclick=()=>shareChain(c);
  if(opts.reh)card.querySelector('#pH').onclick=()=>rehAdd(c);
+ if(card.querySelector('#pP'))card.querySelector('#pP').onclick=()=>partPop(c);
  card.querySelector('#pX').onclick=()=>askDelete(cardChain(c,'','style="cursor:default"'),()=>{
   if(DB.loaded===c.id)unloadChain();if(opts.store&&opts.store.dropChain)opts.store.dropChain(DB.chains.indexOf(c));drop(DB.chains,c);DB.chains.forEach(x=>x.items=x.items.filter(it=>!(it.t==='chain'&&it.id===c.id)));DB.slots=DB.slots.map(s=>s===c.id?null:s);UI.chain=null;save();render()});
  card.querySelector('#pE').onclick=()=>{UI.chain=id;render()};
@@ -758,7 +765,7 @@ function drawerHTML(){const dn=ICON.up.replace('<path','<path transform="rotate(
  return `<button class="fx-drawer" id="fxDrawer">${dn}${ICON.chains}<span>CHAINS</span>${dn}</button>
  <div class="fx-panel"><div class="fx-lab" style="display:flex;align-items:center;gap:8px;color:var(--main)">${ICON.chains.replace('fx-ic','fx-ic" style="width:20px;height:20px')}CHAINS</div>
  <div class="fx-scroll"><div class="fx-cards">${DB.chains.map(c=>cardChain(c,DB.loaded===c.id?'pk':'',`data-pc="${c.id}"`)).join('')||'<div class="fx-empty">No chains yet. Make one in BUILD.</div>'}
- ${DB.loaded?'<button class="fx-ch del" id="fxUnl" style="width:100%;color:var(--red);letter-spacing:1.5px">⏏&nbsp; UNLOAD · BACK TO THE DIAL</button>':''}</div></div></div>
+ ${DB.loaded?'<button class="fx-ch del" id="fxUnl" style="width:100%;color:var(--red);letter-spacing:1.5px">⏏&nbsp; UNLOAD</button>':''}</div></div></div>
  <div class="fx-beats" id="fxBeats"></div><button class="fx-go" id="fxPlay"></button>`}
 function runHTML(){if(UI.drawer)return drawerHTML();const ticks=Array.from({length:30},(_,k)=>`<i class="${k%5===0?'tm':''}"></i>`).join('');const lc=DB.loaded&&chn(DB.loaded);
  return `<div class="fx-panel fx-metp" id="fxMet"><div class="fx-st" id="fxSt"></div><div class="fx-dial" id="fxDial"><div class="fx-tk" id="fxTk">${ticks}</div><div class="fx-knob" id="fxKnob"></div><div class="fx-cen" id="fxCen"><b id="fxBpm">${DB.bpm}</b><span>BPM</span></div></div>

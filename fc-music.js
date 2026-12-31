@@ -25,6 +25,10 @@ function posBuild(){ if(POS) return POS; HAS=!SBX.on&&MV.length===4&&(MV[1].reh|
   SETS.forEach((s,i)=>{ const g=GAP[s.l]; if(!g||!i) return; const A=SETS[i-1].s, tot=g.slice(1).reduce((x,y)=>x+y[1],0), k=(s.s-A)/tot; if(POS.some(q=>q.p>A+1e-6&&q.p<=s.s+1e-6)) return; let c=0;
     g.slice(1).forEach(([n,len])=>{ POS.push({p:A+1+c*k,mv:g[0],n,b:1,bar:len,ts:'',j:null}); c+=len; }); });
   return POS.sort((x,y)=>x.p-y.p); }
+// the printed measures between two sets ("m. 1–53"; bare: only the numbers), or of the app's beats j1 to j2. Nothing when this show has no music here
+const spanOf=(l,ends)=>{ const r=[]; l.forEach(q=>{ const x=r[r.length-1]; if(x&&x.mv===q.mv) x.z=q.n; else r.push({mv:q.mv,a:q.n,z:q.n}); }); return r.map(x=>{ const z=ends&&x.mv==='m5'&&x.z>=21?26:x.z; return x.a===z?String(z):x.a+'–'+z; }); };   // the last page goes on to m. 26 after the drill's last beat
+window.fcMuWhere=(a,z,bare)=>{ const l=posBuild(); if(!HAS) return ''; const A=SETS[a].s, B=SETS[z].s, r=spanOf(l.filter(q=>q.p>A+1e-6&&q.p<=B+1e-6),!bare); return bare?r.join(', '):r.map(x=>'m. '+x).join(', then '); };
+window.fcMuBars=(j1,j2)=>{ const l=posBuild(); return HAS?spanOf(l.filter(q=>q.j!=null&&q.j>=j1&&q.j<=j2)).join(', '):''; };
 const lastPos=c=>{ const a=posBuild(); let lo=-1, hi=a.length; while(hi-lo>1){ const m=(lo+hi)>>1; if(a[m].p<=c+1e-6) lo=m; else hi=m; } return lo; };
 // where the music is now: the sounding beat while it plays, else the beat PLAY would start on
 function where(){ const a=posBuild(); let live=false, c=count, ci=false, gap=!metLive();
@@ -160,6 +164,7 @@ html body.muup.dLon #dLf${N}{grid-column:1!important;grid-row:1!important}
 html body.muup.dLon #dLvp${N}{left:0!important;right:0!important;top:0!important;bottom:auto!important;width:auto!important;height:58px!important;display:flex!important;flex-direction:row!important;gap:6px!important;align-items:stretch!important}
 html body.muup.dLon #dLvp>button${N}{flex:1 1 0!important;width:auto!important;min-width:0!important;height:58px!important;margin:0!important;padding:3px 0 7px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;font-size:16px!important}
 html body.muup.dLon #dLvp>button svg${N}{width:20px!important;height:20px!important;margin:0!important}
+html body.muup.dLon #dLvp>#dLg fc-i${N}{width:26px!important;height:26px!important;margin:0!important}
 html body.muup.dLon #dLvp>#dLg svg${N}{width:26px!important;height:26px!important}
 html body.muup.dLon #muP${N}{left:0;right:0;top:68px;bottom:0;border:1px solid transparent;border-image:var(--k-panel) 14 fill / 14px;box-sizing:border-box}
 html body.muup #muH${N}{left:10px;right:10px;top:8px}
@@ -240,9 +245,10 @@ function pickPart(l,now,done){ if(STU){ const o=FCLook.popup(`<div class="lb big
 /* ---------- what the panel says when there is no music to show ---------- */
 let mKey='';
 function msg(k,t,p,bt,f){ if(mKey===k) return; mKey=k; M.hidden=!k; S.style.visibility=k?'hidden':''; if(!k) return; M.innerHTML=`<b>${t}</b><p>${p}</p>`; if(bt){ const e=mk('button','',`<span>${bt}</span>`,M); e.className='mubt act'; e.onclick=f; } }
+const EMPTY=['empty','Nothing loaded','Pick a song and its music shows here.','Songs',()=>moSheetOpen()], none=()=>unl()&&!playing&&!metLive()?EMPTY:null;
 function problem(){ if(!HAS) return ['none','No music for this show yet','Music mode has the music of the Hilliard Darby show only.'];
-  if(!STU) return null; const s=mySec(); if(!s) return ['spot','No drill spot picked','Pick yours in Settings and your music shows here.','Pick my spot',()=>fcSpot.pick()];
-  if(s==='none') return ['guard',c2Esc(P[fcSpot.at()].n)+' has no music','Switch Rehearsal to Drill in Settings to see the field.']; return null; }
+  if(!STU) return none(); const s=mySec(); if(!s) return ['spot','No drill spot picked','Pick yours in Settings and your music shows here.','Pick my spot',()=>fcSpot.pick()];
+  if(s==='none') return ['guard',c2Esc(P[fcSpot.at()].n)+' has no music','Switch Rehearsal to Drill in Settings to see the field.']; return none(); }
 
 /* ---------- moving around: rehearsal marks ---------- */
 function marks(l){ const seen=new Set(), out=[]; l.forEach((q,i)=>{ if(q.j==null) return; if(!out.length&&!seen.size) out.push(q); if(q.b!==1||!INFO||!INFO[q.mv].marks.includes(q.n)||seen.has(q.mv+q.n)) { seen.add(''); return; } seen.add(q.mv+q.n); if(out[0]!==q) out.push(q); }); return out; }
@@ -253,7 +259,11 @@ function goMark(d){ if(!INFO) return; const w=where(), l=marks(span(w.q)), at=w.
 const _play=drillPlayOnMet; drillPlayOnMet=function(){ if(!MU.on||(window.fcChainMine&&fcChainMine())) return _play(); const w=where(), id=prefs.run||'show', sp=speed();
   if(!runBuild(id)) return false; metLoadRun(id,true); FC.side='met'; try{ mcUI(); }catch(e){} setCHF(sp); let j=w.q.j; const js=Object.keys(RUN.btMap).map(Number).sort((x,y)=>x-y); if(!js.length) return false; if(j==null||RUN.btMap[j]==null) j=js.find(x=>x>=(j||0))??js[0];
   runFromBeat(j); try{ fGoUI(); }catch(e){} return true; };
-const _ds=dlState; dlState=function(){ const s=_ds(); return MU.on&&s==='none'?'show':s; };   // the music is there before anything is loaded; PLAY loads it
+// v118: UNLOAD empties Music like it empties the Drill, and it stays empty (also after the app is closed) until a song is picked
+const unl=()=>!FC.metChain&&lsGet('rm_unl')==='1';
+{ const _un=metUnload; metUnload=function(){ if(playing) stop(); lsSet('rm_unl','1'); fsClose(); const r=_un(); try{ fcUI(); }catch(e){} return r; };
+  const _lr=metLoadRun; metLoadRun=function(id,q){ const r=_lr(id,q); if(FC.metChain) lsSet('rm_unl',null); return r; }; const _lc=metLoadChain; metLoadChain=function(i){ const r=_lc(i); lsSet('rm_unl',null); return r; }; }
+const _ds=dlState; dlState=function(){ const s=_ds(); return MU.on&&s==='none'&&!unl()?'show':s; };   // the music is there before anything is loaded; PLAY loads it
 { const wrap=(id,f)=>{ const e=$id(id), o=e.onclick; e.onclick=x=>MU.on&&DL.on?f(x):o.call(e,x); }; wrap('dLp',()=>goMark(-1)); wrap('dLn',()=>goMark(1));
   const z=$id('dLzo'), o=z.onclick; z.onclick=e=>MU.on&&e&&e.isTrusted!==false?fsOpen():o.call(z,e); }
 
@@ -292,19 +302,19 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const l=$id('muL'
 /* ---------- on every frame: the numbers, the measure, the page ---------- */
 const tx=(e,v)=>{ if(e.textContent!==v) e.textContent=v; }, cls=(e,k,on)=>{ if(e.classList.contains(k)!==on) e.classList.toggle(k,on); }, hid=(e,on)=>{ if(e.hidden!==on) e.hidden=on; };
 let loadErr=false, retry=0; const trouble=()=>{ loadErr=true; page.want=full.want=''; };
-function numbers(w,l){ const q=w.q, k=IN.children, own=dlState()==='own', set=(i,v)=>tx(k[i].lastChild,own?'–':v), mm=INFO&&HAS?INFO[q.mv].marks:[], past=mm.filter(m=>m<=q.n), nx=mm.find(m=>m>q.n), n=+q.bar||4;
+function numbers(w,l){ const q=w.q, k=IN.children, own=dlState()!=='show', set=(i,v)=>tx(k[i].lastChild,own?'–':v), mm=INFO&&HAS?INFO[q.mv].marks:[], past=mm.filter(m=>m<=q.n), nx=mm.find(m=>m>q.n), n=+q.bar||4;
   set(0,past.length?String(past[past.length-1]):'–'); set(1,INFO?`${q.n}/${INFO[q.mv].last}`:String(q.n)); set(2,(w.live?q.b:'–')+'/'+(q.ts?q.ts.split('/')[0]:n)); set(3,q.ts||'–');
   let v=0; try{ const n=q.j!=null&&BT[q.j+1], d=n?T(n.p)-T(q.p):beatAt(q.p); v=Math.round(60/d*(metLive()?CHF:speed())); }catch(e){} set(4,v>0&&v<400?String(v):'–'); set(5,String((SETS[Math.min(NS-1,targetIdx(q.p))]||{}).p||'–').replace(/^Part\s*/i,'')); set(6,nx&&l.some(x=>x.mv===q.mv&&x.n>=nx)?String(nx):'–'); }
 let spKey='', lastSys=-1, lastLive=false;
 // the Met and Music always have the same chain: what Music shows is loaded, so the Met has it too (v117; before, Music showed the last chain by name with nothing loaded)
-let sameNo='', onAt=0; function same(){ if(playing||testing||FC.mode!=='field'||(window.fcChainMine&&fcChainMine())) return; const id=String(prefs.run||'show'); if((FC.metChain&&RUN.id===id&&!C2UI.unl)||sameNo===id) return;
+let sameNo='', onAt=0; function same(){ if(playing||testing||unl()||FC.mode!=='field'||(window.fcChainMine&&fcChainMine())) return; const id=String(prefs.run||'show'); if((FC.metChain&&RUN.id===id&&!C2UI.unl)||sameNo===id) return;
   const at=cur; if(!runBuild(id)){ if(id!=='show'&&!FC.metChain) metLoadRun('show',true); else sameNo=id; return; } metLoadRun(id,true); if(at>RUN.a&&at<=RUN.z) goSet(at); }
 (function tick(){ requestAnimationFrame(tick); cls(b,'muup',MU.on&&DL.on&&isPhoneDev()&&nIH()>nIW()); if(!MU.on) return; if(!DL.on&&!G.on){ onAt=0; return; } if(!INFO){ if(!busyFiles&&Date.now()>retry){ busyFiles=1; base().then(()=>{ loadErr=false; }).catch(()=>{ loadErr=true; retry=Date.now()+4000; }).finally(()=>{ busyFiles=0; }); } }
   posBuild(); if(!HAS){ msg(...problem()); return; }
   if(!DL.on||$id('splash')) onAt=0; else if(!onAt) onAt=Date.now(); else if(Date.now()-onAt>200) same();   // not while the app is still opening: it opens as a plain metronome
   const w=where(), l=span(w.q); numbers(w,l);
   const u=b.classList.contains('pcu')||b.classList.contains('muup'), to=u?P0:$id('dLinfo'); if(IN.parentNode!==to) to.insertBefore(IN,u?null:to.firstChild);
-  { const k=dlState()==='own'||FC.metChain?fcChainName():''; if(TT.dataset.k!==k){ TT.dataset.k=k; TT.innerHTML=k?CHAINI+'<span>'+c2Esc(k)+'</span>':''; } }
+  { const k=dlState()==='own'||FC.metChain?fcChainName():''; if(TT.dataset.k!==k){ TT.dataset.k=k; TT.innerHTML=k?songIcon(dlState()==='own'?'':prefs.run)+'<span>'+c2Esc(k)+'</span>':''; } }
   if(!INFO){ if(loadErr) msg('net','No signal','Your music is not saved on this device yet. It opens by itself when there is a signal.'); return; }
   const bad=problem(), ph=phone(), sc=!STU&&!ph&&V.view==='score', id=bad?null:sc?null:myPart(w.q.mv), ask=!bad&&!sc&&!id, L=lines(w.q.mv,l), one=L.length<2;
   hid(SP,STU||ph); hid(FAM,!sc); hid(INS,sc||!!bad||one||ask); hid(RET,!V.back||sc||ph); hid(FS,ph||isPC||sc||!!bad||ask); cls(P0,'fams',sc); cls(b,'munone',!!bad||ask);
@@ -349,7 +359,7 @@ const word=(e,a,z)=>{ const t=document.createTreeWalker(e,4); let n; while(n=t.n
 function mode(){ const on=MU.on; b.classList.toggle('mumode',on); b.classList.toggle('mupad',on&&isPad); if(!on) fsClose();
   FCSCR.field[1][1]=on?'Music':'Drill'; NAVI.drill=on?NOTEI:DRI; $id('dLzo').innerHTML=on?FULLI+'<span>FULL</span>':zoH0; $id('dLzo').setAttribute('aria-label',on?'Full screen':'Follow');
   if(!STU) $id('dLmu').innerHTML=on?SPKI+'<span>AUDIO</span>':muH0; SETT0.forEach(e=>on?word(e,'SET','MARK'):word(e,'MARK','SET'));
-  if(on&&RV==='sets') RV='music'; fcKey=''; mcKey=''; if(window.fcPcSet) fcPcSet(); fcUI(); try{ mcUI(); setGridUI(); layoutField(); }catch(e){} }
+  if(on&&RV==='sets') RV='music'; fcKey=''; mcKey=''; if(window.fcPcSet) fcPcSet(); fcUI(); try{ c2RenderGrid(); metTitle(); mcUI(); setGridUI(); layoutField(); runChips(); }catch(e){} }
 // a student who just picked a spot is asked which part they play, when their section has more than one (Trumpet 1, 2, 3)
 window.fcMuSpot={has:()=>{ posBuild(); return HAS; },ask:()=>{ if(!MU.on) return; posBuild(); if(!HAS) return; base().then(()=>{ const s=mySec(); if(!s||s==='none') return; const l=lines('m3'); if(l.length>1&&!l.some(p=>p[0]===lsGet('fc_mpart'))) pickPart(l,null); }).catch(()=>{}); }};
 window.fcRehearsal=v=>{ if((v==='music')===MU.on) return; MU.on=v==='music'; lsSet('fc_rmode',MU.on?'music':null); mode(); };
