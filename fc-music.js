@@ -21,11 +21,12 @@ function posBuild(){ if(POS) return POS; HAS=!SBX.on&&!!MV[3]&&!MV[4]&&(MV[1].re
   BT.forEach((t,j)=>{ let n=parseInt(t.m,10)||1; if(t.mv===2) n+=4;
     if(t.mv===2&&t.ts==='2/4'){ if(half==null) half=0; n=42+(half>>2); half++; }   // set 49: the app has four 2/4 bars where the music has two of 4/4
     // a measure the director added has no music of its own: the page stays where it is
-    const o=addAt(t.p)&&POS[POS.length-1], k=KEY[t.mv]||(o?o.mv:'m12'); if(o) n=o.n;
-    POS.push({p:t.p,mv:k,n,b:t.b,bar:t.bar,ts:t.ts,j}); });
+    const o=addAt(t.p)&&POS[POS.length-1], k=KEY[t.mv]||(o?o.mv:'m12'); if(o) n=o.n; const add=!!addAt(t.p);
+    POS.push({p:t.p,mv:k,n,b:t.b,bar:t.bar,ts:t.ts,j,add}); });
   SETS.forEach((s,i)=>{ const g=GAP[s.l]; if(!g||!i) return; const A=SETS[i-1].s, tot=g.slice(1).reduce((x,y)=>x+y[1],0), k=(s.s-A)/tot; if(POS.some(q=>q.p>A+1e-6&&q.p<=s.s+1e-6)) return; let c=0;
     g.slice(1).forEach(([n,len])=>{ POS.push({p:A+1+c*k,mv:g[0],n,b:1,bar:len,ts:'',j:null}); c+=len; }); });
-  return POS.sort((x,y)=>x.p-y.p); }
+  POS.sort((x,y)=>x.p-y.p); let o=null, c=0;   // an added measure after printed bar 40 is 40.01, 40.02 ... (0.01 before the first bar; after bar 26 at the very end)
+  POS.forEach((q,i)=>{ if(!q.add){ o=q; c=0; return; } if(q.b===1) c++; const l=o||POS.find(z=>!z.add); q.mv=l.mv; q.n=Math.round(((o?(o.mv==='m5'&&o.n>=21?26:o.n):0)+c/100)*100)/100; }); return POS; }
 // the printed measures between two sets ("m. 1–53"; bare: only the numbers), or of the app's beats j1 to j2. Nothing when this show has no music here
 const spanOf=(l,ends)=>{ const r=[]; l.forEach(q=>{ const x=r[r.length-1]; if(x&&x.mv===q.mv) x.z=q.n; else r.push({mv:q.mv,a:q.n,z:q.n}); }); return r.map(x=>{ const z=ends&&x.mv==='m5'&&x.z>=21?26:x.z; return x.a===z?String(z):x.a+'–'+z; }); };   // the last page goes on to m. 26 after the drill's last beat
 window.fcMuWhere=(a,z,bare)=>{ const l=posBuild(); if(!HAS) return ''; const A=SETS[a].s, B=SETS[z].s, r=spanOf(l.filter(q=>q.p>A+1e-6&&q.p<=B+1e-6),!bare); return bare?r.join(', '):r.map(x=>'m. '+x).join(', then '); };
@@ -62,7 +63,34 @@ function draw(s,W){ let h='';
   (s.o||[]).forEach(o=>{ h+=`<ellipse cx="${o[0]}" cy="${o[1]}" rx="${o[2]}" ry="${o[3]}" style="fill:#000!important"/>`; });
   for(const k in s.g){ const [c,z]=k.split(' '), a=s.g[k]; for(let i=0;i<a.length;i+=2) h+=`<use href="#mg${c}" transform="translate(${a[i]},${a[i+1]}) scale(${z})"/>`; }
   (s.t||[]).forEach(([x,y,an,l])=>{ h+=`<text x="${x}" y="${y}" text-anchor="${['start','middle','end'][an]}">`+l.map(([t,z,bo,it,lz,ox,oy])=>`<tspan${ox!=null?` x="${ox}"`:''}${oy!=null?` y="${oy}"`:''} style="font-size:${z}px!important;font-weight:${bo?700:400}!important;font-style:${it?'italic':'normal'}!important;font-family:${lz?'Leipzig':'&quot;FC Text&quot;'},Inter,sans-serif!important">${T1(t)}</tspan>`).join('')+'</text>'; });
+  if(s.cut) h=s.cut(h);
   return `<svg viewBox="${-X0} 0 ${W*10} ${s.h}" preserveAspectRatio="none" style="fill:#000!important">${h}</svg>`; }
+
+/* ---------- measures the director added: cut the line after the printed bar, put the added bars on a line of their own ---------- */
+const INK='#1f5fa8'; let clipN=0;
+const addRuns=mv=>{ const r=[]; posBuild().forEach(q=>{ if(q.mv!==mv||!(q.n%1)||q.b!==1) return; const a=addAt(q.p), at=Math.floor(q.n), x=r.find(x=>x.at===at&&x.a===a); if(x) x.n.push(q.n); else r.push({at,a,n:[q.n],ts:q.ts}); }); return r; };
+window.addBars=(mv,n)=>{ const r=addRuns(mv).filter(r=>r.at===Math.floor(n)); return r.reduce((s,x)=>s+x.n.length,0); };
+const headEnd=s=>{ const g=[]; for(const k in s.g){ const c=k.split(' ')[0]; if(/^E0[56]|^E26/.test(c)) for(let i=0;i<s.g[k].length;i+=2) g.push(s.g[k][i]); } g.sort((a,b)=>a-b); let e=g[0]||0; for(const v of g){ if(v-e>720) break; e=v; } return e+190; };
+const NT=h=>h.replace(/<text.*?<\/text>/g,'');
+const tsG=t=>String(t).split('').map(c=>'E08'+c);
+function splitAdds(d,mv,W,view){ const all=addRuns(mv), out=[]; if(!all.length||!d.length) return d;
+  const box=(id,x,y,w,h)=>`<clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath>`, nid=()=>'muc'+(++clipN), F="font-family:'FC Text',Inter,sans-serif!important";
+  // the added measures, on lines of their own in this instrument's clef and key
+  const added=(s,run)=>{ const z1=view.score==='full'?2.4:view.score?1.7:1, L0=s.m[0][1], hd=headEnd(s), staves=s.s, end=s.m[s.m.length-1][2]-10, per=Math.max(1,Math.floor((W*10-1500)/1900)), top=staves[0][0], bot=staves[staves.length-1][1], perc=view.part&&/snare|tenors|bass|front/.test((partIn(mv,view.part)||[])[2]);
+    for(let f=0;f<run.n.length;f+=per){ const ns=run.n.slice(f,f+per), first=!f, x0=hd+(first?480:200), full=Math.min(per,run.n.length), w=(end-hd-480)/full, up=first?420+Math.round(380*z1):420, dy=up-top, u=(c,x,y)=>`<use href="#mg${c}" transform="translate(${x},${y}) scale(0.72)" style="fill:${INK}!important"/>`, id=nid(); let g='', q='';
+      staves.forEach(([t,z])=>{ const T=t+dy, sp=(z-t)/4; for(let k=0;k<5;k++) q+=`M${L0} ${T+k*sp}H${x0+w*ns.length}`; ns.forEach((v,k)=>{ q+=`M${x0+w*(k+1)-7} ${T}V${z+dy}`; if(!perc) g+=u('E4E3',x0+w*(k+.5)-100,T+sp); });
+        if(first) String(run.ts||'4/4').split('/').forEach((v,r)=>tsG(v).forEach((c,k)=>{ g+=u(c,hd+(perc?130:60)+k*230-(v.length-1)*60,T+sp*(r?3:1)); })); });
+      if(first){ const nm=(run.a&&(run.a.nm||run.a.l))||'', lab=(run.a&&run.a.lab)||'', bw=nm.length*230+190, room=(end-L0)/z1-bw-200, fit=lab.length*205>room?` textLength="${room}" lengthAdjust="spacingAndGlyphs"`:'';
+        g+=`<g transform="translate(${L0+45},${up-370}) scale(${z1})"><rect x="0" y="-370" width="${bw}" height="370" rx="40" style="fill:${INK}!important"/><text x="${bw/2}" y="-60" text-anchor="middle"><tspan style="font-size:360px!important;font-weight:700!important;fill:#fff!important;${F}">${T1(nm)}</tspan></text><text x="${150+bw}" y="-60"${fit}><tspan style="font-size:370px!important;font-weight:700!important;fill:${INK}!important;${F}">${T1(lab)}</tspan></text></g>`; }
+      out.push({h:bot+90+dy,p:s.p,l:s.l,o:s.o,t:s.t,g:s.g,m:ns.map((v,k)=>[v,k?x0+w*k:L0,x0+w*(k+1)]),s:staves.map(([t,z])=>[t+dy,z+dy]),add:true,cut:h=>box(id,-X0,top-260,hd+X0,bot-top+520)+`<g transform="translate(0,${dy})"><g clip-path="url(#${id})">${view.part?NT(h):h}</g></g><path d="${q}" style="fill:none!important;stroke:${INK}!important;stroke-width:16px!important"/>`+g}); } };
+  all.filter(r=>r.at<d[0].m[0][0]).forEach(r=>added(d[0],r));
+  d.forEach(s=>{ let at=0; const ats=[...new Set(all.map(r=>r.at))].filter(a=>s.m.some(m=>m[0]===a)); if(!ats.length){ out.push(s); return; }
+    const hd=headEnd(s), top=s.s[0][0], bot=s.s[s.s.length-1][1];
+    const piece=(i,z)=>{ const M=s.m.slice(i,z); if(!M.length) return; const cut=M[M.length-1][2], a=nid(), b2=nid(), last=z>=s.m.length;
+      if(!i){ out.push(last?s:{...s,m:M,cut:h=>box(a,-X0,-400,cut+X0+8,s.h+900)+`<g clip-path="url(#${a})">${h}</g>`}); return; }
+      const from=M[0][1], sh=hd-from+20; out.push({...s,m:M.map(([v,p,q],k)=>[v,k?p+sh:s.m[0][1],q+sh]),cut:h=>box(b2,-X0,top-260,hd+X0,bot-top+520)+box(a,from+8,-400,last?W*10:cut-from,s.h+900)+`<g clip-path="url(#${b2})">${view.part?NT(h):h}</g><path d="${s.s.map(([t,z])=>[0,1,2,3,4].map(k=>`M${hd-10} ${t+(z-t)/4*k}h40`).join('')).join('')}" style="fill:none!important;stroke:#000!important;stroke-width:13px!important"/><g transform="translate(${sh},0)"><g clip-path="url(#${a})">${h}</g></g>`+(INFO[mv].marks.includes(M[0][0])?'':`<text x="${s.m[0][1]}" y="${top-200}"><tspan style="font-size:360px!important;font-style:italic!important;font-weight:400!important;${F}">${M[0][0]}</tspan></text>`)}); };
+    ats.sort((x,y)=>x-y).forEach(a=>{ const z=s.m.findIndex(m=>m[0]===a)+1; piece(at,z); all.filter(r=>r.at===a).forEach(r=>added(s,r)); at=z; }); piece(at,s.m.length); });
+  return out; }
 
 /* ---------- a sheet: the lines of music of what is loaded, one under the other ---------- */
 class Sheet{ constructor(host){ this.host=host; this.key=''; this.want=''; this.sys=[]; this.hl=mk('i','','',host); this.hl.className='muhl'; this.els=new Map(); }
@@ -73,7 +101,7 @@ class Sheet{ constructor(host){ this.host=host; this.key=''; this.want=''; this.
     const got=await Promise.all(r.map(async x=>{ if(view.score){ const ws=view.score==='full'?[5000,6700,8000]:[3000,4200], W=near(ws,px,view.score==='full'?11:20); return [x,W,await muGet(`score-${x.mv}-${view.score}-${W}`)]; }
       const p=partIn(x.mv,view.part), W=near(PW,px,small?28:33); return [x,W,p?(await muGet(`${p[2]}-${W}`))[x.mv][p[0]]:null,p]; }));
     if(this.want!==key) return; this.key=key; this.clear(); this.sys=[]; let y=0; const none=[];
-    got.forEach(([x,W,d])=>{ if(!d){ none.push(x.mv); return; } const k=px/(W*10); d.forEach(s=>{ const A=s.m[0][0], Z=s.m[s.m.length-1][0]; if(Z<x.a||A>x.z) return; this.sys.push({mv:x.mv,s,W,k,y,h:s.h*k,A,Z}); y+=s.h*k+Math.round((view.score?520:small?260:420)*k)+6; }); });
+    got.forEach(([x,W,d])=>{ if(!d){ none.push(x.mv); return; } const k=px/(W*10); splitAdds(d,x.mv,W,view).forEach(s=>{ const A=s.m[0][0], Z=s.m[s.m.length-1][0]; if(Z<x.a||A>x.z) return; this.sys.push({mv:x.mv,s,W,k,y,h:s.h*k,A,Z}); y+=s.h*k+Math.round((view.score?520:small?260:420)*k)+6; }); });
     this.H=y; this.none=none; this.px=px; this.view=view; this.host.style.height=Math.ceil(y)+'px'; done&&done(); }
   clear(){ this.els.forEach(e=>e.remove()); this.els.clear(); }
   at(mv,n){ return this.sys.findIndex(s=>s.mv===mv&&n>=s.A&&n<=s.Z); }
@@ -308,7 +336,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const l=$id('muL'
 const tx=(e,v)=>{ if(e.textContent!==v) e.textContent=v; }, cls=(e,k,on)=>{ if(e.classList.contains(k)!==on) e.classList.toggle(k,on); }, hid=(e,on)=>{ if(e.hidden!==on) e.hidden=on; };
 let loadErr=false, retry=0; const trouble=()=>{ loadErr=true; page.want=full.want=''; };
 function numbers(w,l){ const q=w.q, k=IN.children, own=dlState()!=='show', set=(i,v)=>tx(k[i].lastChild,own?'–':v), mm=INFO&&HAS?INFO[q.mv].marks:[], past=mm.filter(m=>m<=q.n), nx=mm.find(m=>m>q.n), n=+q.bar||4;
-  set(0,past.length?String(past[past.length-1]):'–'); set(1,INFO?`${q.n}/${INFO[q.mv].last}`:String(q.n)); set(2,(w.live?q.b:'–')+'/'+(q.ts?q.ts.split('/')[0]:n)); set(3,q.ts||'–');
+  set(0,past.length?String(past[past.length-1]):'–'); set(1,q.n%1?`+${Math.round(q.n%1*100)}/${window.addBars(q.mv,q.n)}`:INFO?`${q.n}/${INFO[q.mv].last}`:String(q.n)); set(2,(w.live?q.b:'–')+'/'+(q.ts?q.ts.split('/')[0]:n)); set(3,q.ts||'–');
   let v=0; try{ const n=q.j!=null&&BT[q.j+1], d=n?T(n.p)-T(q.p):beatAt(q.p); v=Math.round(60/d*(metLive()?CHF:speed())); }catch(e){} set(4,v>0&&v<400?String(v):'–'); set(5,String((SETS[Math.min(NS-1,targetIdx(q.p))]||{}).p||'–').replace(/^Part\s*/i,'')); set(6,nx&&l.some(x=>x.mv===q.mv&&x.n>=nx)?String(nx):'–'); }
 let spKey='', lastSys=-1, lastLive=false;
 // the Met and Music always have the same chain: what Music shows is loaded, so the Met has it too (v117; before, Music showed the last chain by name with nothing loaded)

@@ -161,7 +161,7 @@ const CSS=`
 .fx-cc .r1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .fx-cc b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fx-cc small{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
 .fx-cc.pk{border:2px solid var(--main)}
-.fx-kid{margin-left:26px}.fx-cc.fx-sg{gap:3px}.fx-sg .r1{align-items:center}.fx-sg .r1 b{flex:1;min-width:0}.fx-sg .r1 .fx-ic{width:20px;height:20px;flex:none;color:var(--main)}
+.fx-kid{margin-left:26px}.fx-ar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:-1px}.fx-ar small{min-width:0;overflow:hidden;text-overflow:ellipsis}.fx-ar .fx-am{flex:none;display:flex;align-items:center}.fx-cc.fx-sg{gap:3px}.fx-sg .r1{align-items:center}.fx-sg .r1 b{flex:1;min-width:0}.fx-sg .r1 .fx-ic{width:20px;height:20px;flex:none;color:var(--main)}
 .fx-pt{display:flex;gap:4px;margin:5px 2px 0}.fx-pt i{height:20px;min-width:0;transform:skewX(-18deg);background:#dbe6f2;display:flex;align-items:center;justify-content:center}
 .fx-strip{display:flex;gap:3px;height:10px}.fx-strip i{flex:1;border-radius:3px}
 .fx-go{flex:none;width:100%;height:56px!important;background:var(--go);color:#fff;border:1px solid var(--go);font-size:17px!important;letter-spacing:3px!important;display:flex;align-items:center;justify-content:center;gap:10px}
@@ -347,7 +347,9 @@ function blocksHTML(){const list=sorted(saved(DB.blocks),DB.sortB,b=>b.a);
  return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${ICON.blocks}<span class="fx-ttl">Blocks</span><button class="fx-sortb" data-sort="B" aria-label="Sort">${ICON.sort}</button></div><button class="fx-act fx-new" id="fxNewB">+ NEW BLOCK</button></div>
  <div class="fx-scroll"><div class="fx-grid">${list.length?blockSections(list,b=>tileBlock(b,null,'" data-b="'+b.id)):'<div class="fx-gl">No blocks yet. Tap + NEW BLOCK.</div>'}</div></div></div>`}
 /* a chain from the show, drawn like any other (opts.reh.look reads it from the show) */
-function cardShow(id,extra,cls){const o=opts.reh.look(id);return `<div class="fx-cc fx-sg ${cls||''}" ${extra||''}><div class="r1">${o.made?ICON.chains:''}<b>${esc(o.name)}</b><small>${esc(o.sub)}</small></div>${o.where?`<small>${esc(o.where)}</small>`:''}${o.parts?`<div class="fx-pt">${o.parts.map(([n,t])=>`<i style="flex:${t}"><em>${esc(n)}</em></i>`).join('')}</div>`:''}</div>`}
+function cardShow(id,extra,cls){const o=opts.reh.look(id),p=/^data-s=/.test(extra||'')&&id.startsWith('p:')&&opts.reh.adds?id.slice(2):'';return `<div class="fx-cc fx-sg ${cls||''}" ${extra||''}><div class="r1">${o.made?ICON.chains:''}<b>${esc(o.name)}</b><small>${esc(o.sub)}</small></div>${p?`<div class="fx-ar"><small>${esc(o.where||'')}</small><button class="fx-ch fx-am" data-am="${esc(p)}">+ MEASURES</button></div>`:o.where?`<small>${esc(o.where)}</small>`:''}${o.parts?`<div class="fx-pt">${o.parts.map(([n,t])=>`<i style="flex:${t}"><em>${esc(n)}</em></i>`).join('')}</div>`:''}</div>`}
+/* measures the director added, under their part: tap to change them */
+const cardAdds=id=>opts.reh.adds&&id.startsWith('p:')?opts.reh.adds(id.slice(2)).map(a=>`<div class="fx-cc fx-sg fx-kid fx-added" data-add="${esc(a.key)}"><div class="r1"><b>${esc(a.key)}</b><small>${esc(a.bars)}</small></div>${a.text?`<small>${esc(a.text)}</small>`:''}</div>`).join(''):'';
 /* saved chains and blocks: not the day's copies (reh) and not what was changed inside them (sub) */
 const saved=l=>l.filter(x=>!x.reh&&!x.sub);
 function chainsHTML(){const R=opts.reh;if(R)R.purge();const day=R?R.list():[],shows=R?R.shows():[],heads=day.length||shows.length;
@@ -355,7 +357,7 @@ function chainsHTML(){const R=opts.reh;if(R)R.purge();const day=R?R.list():[],sh
  const list=sorted(saved(DB.chains),DB.sortC,c=>{const s=resolve(flat(c.items).map(x=>x.it)).find(x=>x.k==='play');return s?s.a:0});
  const tr=shows.length?R.tree(list):{top:[],rest:list},mine=(c,k)=>cardChain(c,k,`data-c="${c.id}"`);
  return `<div class="fx-panel"><div class="fx-hd"><div class="fx-hl">${ICON.chains}<span class="fx-ttl">Chains</span><button class="fx-sortb" data-sort="C" aria-label="Sort">${ICON.sort}</button></div><button class="fx-act fx-new" id="fxNewC">+ NEW CHAIN</button></div>
- <div class="fx-scroll"><div class="fx-cards">${day.length?gl('REHEARSAL',`<button class="fx-ch fx-day" id="fxDay">${BI.cal}${esc(R.label(R.d.day).toUpperCase())}</button>`)+day.map(x=>x.s?cardShow(x.s,`data-rs="${esc(x.s)}"`):cardChain(x.c,'',`data-c="${x.c.id}"`)).join(''):''}${shows.length?gl(esc(R.title()))+tr.top.map(x=>cardShow(x.id,`data-s="${esc(x.id)}"`)+x.kids.map(k=>k.c?mine(k.c,'fx-kid'):cardShow(k.id,`data-s="${esc(k.id)}"`,'fx-kid')).join('')).join(''):''}${tr.rest.length?(heads?gl('PRACTICE'):'')+tr.rest.map(c=>mine(c,'')).join(''):list.length?'':'<div class="fx-empty">No chains yet. Tap + NEW CHAIN.</div>'}</div></div></div>`}
+ <div class="fx-scroll"><div class="fx-cards">${day.length?gl('REHEARSAL',`<button class="fx-ch fx-day" id="fxDay">${BI.cal}${esc(R.label(R.d.day).toUpperCase())}</button>`)+day.map(x=>x.s?cardShow(x.s,`data-rs="${esc(x.s)}"`):cardChain(x.c,'',`data-c="${x.c.id}"`)).join(''):''}${shows.length?gl(esc(R.title()))+tr.top.map(x=>cardShow(x.id,`data-s="${esc(x.id)}"`)+cardAdds(x.id)+x.kids.map(k=>k.c?mine(k.c,'fx-kid'):cardShow(k.id,`data-s="${esc(k.id)}"`,'fx-kid')).join('')).join(''):''}${tr.rest.length?(heads?gl('PRACTICE'):'')+tr.rest.map(c=>mine(c,'')).join(''):list.length?'':'<div class="fx-empty">No chains yet. Tap + NEW CHAIN.</div>'}</div></div></div>`}
 function builderHTML(){const c=chn(UI.chain),f=info(c);let num=0,prevBpm=null;const segsTop=resolve(c.items.map(x=>x));
  const cells=c.items.map((it,i)=>{if(it.t==='div')return `<div class="fx-mk" data-i="${i}">⚑ ${esc(it.name||'Marker')}</div>`;num++;
    const s=segsTop[i];const pb=s&&(s.k==='loop'||it.t==='follow')?s.a:null;return tileItem(it,num,'" data-i="'+i,pb)}).join('');
@@ -539,7 +541,7 @@ function bindBuild(){
  $$('[data-b]').forEach(el=>el.onclick=()=>blockPop(el.dataset.b));
  if($('#fxNewC'))$('#fxNewC').onclick=()=>opts.share?newChainPop():newChain();
  $$('[data-c]').forEach(el=>el.onclick=()=>chainPop(el.dataset.c));
- $$('[data-s]').forEach(el=>el.onclick=()=>showPop(el.dataset.s));
+ $$('[data-s]').forEach(el=>el.onclick=()=>showPop(el.dataset.s));$$('[data-am]').forEach(el=>el.onclick=e=>{e.stopPropagation();opts.reh.add(el.dataset.am)});$$('.fx-added').forEach(el=>el.onclick=()=>opts.reh.edit(el.dataset.add));
  $$('[data-rs]').forEach(el=>el.onclick=()=>rehShowPop(el.dataset.rs));
  if($('#fxDay'))$('#fxDay').onclick=dayPop;
  if($('#fxBGrid'))bindBuilder();}

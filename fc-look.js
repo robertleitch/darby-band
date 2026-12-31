@@ -360,7 +360,9 @@ ${['on','cue','rm'].map(s=>['st','acc','dec','stp','ci','loop','hold','fol','cha
 #moSheet .cc span{font-size:12px!important;font-weight:500!important}
 #moSheet .cc.sg span,.fxm .fx-sg .r1 small{font-size:15px!important}#moSheet .cc.sg.kid,#moSheet .cc.sg[data-i]{padding:9px 14px 11px!important}#moSheet .cc.sg.kid b,#moSheet .cc.sg[data-i] b{font-size:20px!important}
 #moSheet .pl em,.fxm .fx-pt em{${HEAD}transform:skewX(18deg);font-size:14px!important;line-height:1!important;color:var(--k-main)!important}
-.fxm .fx-sg>small{font-size:13px!important}
+.fxm .fx-sg>small,.fxm .fx-ar small{font-size:13px!important;margin:0!important}
+.fxm .fx-ar .fx-am{height:32px!important;min-height:0!important;width:auto!important;font-size:15px!important;letter-spacing:.3px!important;padding:0 9px 3px!important}
+.fx-cc.fx-added{${box('on-st')}}
 #moSheet #moUnl{${box('del')}${HEAD}color:#b3261e!important;font-size:20px!important;letter-spacing:.5px!important;padding-bottom:5px!important}
 #moSheet #moShBar{${HEAD}}
 
