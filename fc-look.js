@@ -15,7 +15,7 @@ const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 const mix=(a,b,t)=>{ const x=hex(a),y=hex(b); return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join(''); };
 const lines=c=>uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 393 659" preserveAspectRatio="none" fill="none" stroke="${c}" stroke-width="1.2" opacity=".55">${[0,9,18,27,36].map(i=>`<path vector-effect="non-scaling-stroke" d="M-20 ${60+i}Q160 ${20+i} 420 ${i-90}M${230+i} 690Q${330+i} 480 ${440+i} 380"/>`).join('')}</svg>`); // the faint background lines
 // chain and block tiles keep their own colors in every theme: [fill, line]
-const TILE={st:['#ffffff',null],acc:['#e9f8ef','#2e9d6a'],dec:['#fbede6','#d47a3c'],stp:['#fbe9e7','#b3261e'],ci:['#fbe9e7','#b3261e'],loop:['#e3f4f4','#0f8a8a'],hold:['#eef0f2','#5d6773'],fol:['#f3eefc','#7b4fd6'],chain:['#e6edf5',null],up:['#e6effb','#3b6fb6'],mark:['#e8eef5',null]};
+const TILE={st:['#ffffff',null],acc:['#e9f8ef','#2e9d6a'],dec:['#fbede6','#d47a3c'],stp:['#fbe9e7','#b3261e'],ci:['#fbe9e7','#b3261e'],loop:['#e3f4f4','#0f8a8a'],hold:['#eef0f2','#5d6773'],fol:['#f3eefc','#7b4fd6'],chain:['#e6edf5',null],up:['#e6effb','#3b6fb6'],mark:['#e8eef5',null],add:['#e3e6ea',null]};
 const keep=[]; // the drawings, decoded ahead of time so a button never blinks the first time it lights up
 function theme(main,sec,panel){ const W='#ffffff', soft=mix(main,W,.68), line=mix(sec,W,.5), pale=mix(sec,W,.72);
   const v={act:shape(main,main,soft),sec:shape(sec,sec,mix(sec,'#000000',.35)),ch:shape(W,main,soft),chs:shape(W,main,'',5),acts:shape(main,main,'',5),x:shape(W,line,'',5),
@@ -749,6 +749,11 @@ body.met.freem #hud,body.met.freem #infoRow{display:none!important}
 #setGrid .bk3.dn.now{${box('on-dec')}}
 #setGrid .bk3.up.cued,.c2sq.bk3.acc.cued{${box('cue-up')}}
 #setGrid .bk3.dn.cued{${box('cue-dec')}}
+/* measures the director added: slightly grey (v123) */
+#setGrid .bk3.add,.c2sq.bk3.add{${box('t-add')}}
+#setGrid .bk3.add.now,.c2sq.bk3.add.on{${box('on-add')}}
+#setGrid .bk3.add.cued,.c2sq.bk3.add.cued{${box('cue-add')}}
+.bk3.bk3.add .sbr,.bk3.bk3.add .mid{background:#c6ccd4!important}
 #setGrid .sbk.pickA{${box('on-st')}}
 .fx-voice.on,#topBar #bMic.on{${box('stop')}color:#fff!important}
 #topBar #bMic,.fx-voice{white-space:nowrap!important;justify-content:center!important;padding-left:4px!important;padding-right:4px!important;gap:clamp(3px,calc(var(--rw,100vw)*.08 - 27px),8px)!important;overflow:hidden!important}
