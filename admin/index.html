@@ -220,7 +220,7 @@ const GDRIVE_SVG='<svg width="22" height="20" viewBox="0 0 87.3 78"><path d="M6.
 const TEST=/test/i.test(location.hash+location.search);
 if(!TEST)document.body.classList.add('real');
 const LS=(()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');return localStorage}catch(e){const m={};return {getItem:k=>m[k]??null,setItem:(k,v)=>m[k]=String(v),removeItem:k=>delete m[k]}}})();
-const DEF={screen:'p_welcome',name:'Robert Leitch',title:'Director of Bands',sees:'Mr. Leitch',school:'Hilliard Darby High School',band:'Hilliard Darby Marching Band',city:'Hilliard',state:'Ohio',season:'2026',email:'rleitch@school.org',paid:false,tokens:25,used:0,main:'#253d56',accent:'#8ab8e8',logo:'',folder:null,files:[],saved:false};
+const DEF={screen:'p_welcome',name:'Robert Leitch',title:'Director of Bands',sees:'Mr. Leitch',school:'Hilliard Darby High School',band:'Hilliard Darby Marching Band',city:'Hilliard',state:'Ohio',season:'2026',email:'rleitch@school.org',paid:false,tokens:100,used:0,main:'#253d56',accent:'#8ab8e8',logo:'',folder:null,files:[],saved:false};
 // the Sandbox starts blank, like a new director's; only the logo is ready-made (tap the square)
 if(SBX.on) Object.assign(DEF,{name:'',sees:'',school:'',band:'',city:'',state:'',email:''});
 const TEST_LOGO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256"><rect width="64" height="64" fill="#7A1F2B"/><circle cx="44" cy="19" r="7" fill="#F2B632"/><path d="M4 50L23 20l11 16 6-8 20 22z" fill="#fff"/></svg>');
@@ -228,6 +228,7 @@ let S=Object.assign({},DEF,{files:[]},JSON.parse(LS.getItem('fcSetupTest')||'{}'
 if(S.filled&&!S.saved&&S.school==='Maple Ridge High School')S=Object.assign({},DEF,{files:[]});   // v80 filled a Sandbox in with a made-up band: one left unfinished starts blank
 if(SBX.on&&LS.getItem('fc_sbdone')&&LS.getItem('fc_testver')!=='free'&&!/[?&]home=1/.test(location.search))location.replace('/Rehearsal.html');   // the Sandbox's band is set up: open the app
 if(/[?&]home=1/.test(location.search)||S.screen==='p_metro'){S.screen='p_welcome';try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}
+if(S.tokens===25)S.tokens=100;   // a setup saved before the price was set
 const save=()=>LS.setItem('fcSetupTest',JSON.stringify(S));
 LS.removeItem('fcSetupGoogle');   // before v124 this held codes; now a pasted link is all it takes
 if(S.folder&&!S.folder.url){S.folder=null;S.files=[]}
@@ -238,7 +239,7 @@ function toast(t){const d=document.createElement('div');d.className='toast';d.te
 /* ---------- screens list ---------- */
 const SCREENS=[
  ['p_welcome','Phone 1 · Opening screen'],['p_metro','Phone · Metronome Only (free)'],['p_join','Phone · Join code'],
- ['p_signin','Phone 2 · Create director account'],['p_fee','Phone 3 · Setup fee $25'],['p_license','Phone 3b · License code'],
+ ['p_signin','Phone 2 · Create director account'],['p_fee','Phone 3 · Setup fee $24.99'],['p_license','Phone 3b · License code'],
  ['p_band','Phone 4 · You and your band'],['p_handoff','Phone 5 · Easier on a computer'],
  ['c_colors','Computer 3 · Colors and logo'],['c_folder','Computer 4 · Google Folder'],['c_files','Computer 5 · Show files'],
  ['c_review','Computer 6 · Review'],['c_analyze','Computer · Analyze (after Save)'],['c_publish','Computer · Publish (later)']];
@@ -300,14 +301,14 @@ V.p_join=()=>phone(`<h2 class="t">Join your band</h2><div class="lab">JOIN CODE<
 V.p_signin=()=>phone(`<h2 class="t">Create your director account.</h2>
  <button class="sso apple" data-act="signin">${APPLE_SVG}Sign in with Apple</button><button class="sso" data-act="signin">${GOOGLE_SVG}Sign in with Google</button><button class="sso" data-act="signin">✉️ Continue with email</button>
  <div class="muted">With email, we send you a 6-digit code. No password to remember.</div>
- <div class="muted" style="margin-top:10px">Free to download. Director setup is $25.</div>
+ <div class="muted" style="margin-top:10px">Free to download. Director setup is $24.99.</div>
  <div style="flex:1"></div><button class="link" style="align-self:center" data-go="p_welcome">Back</button>`,{prog:1});
 V.p_fee=()=>phone(`<h2 class="t">Setup fee</h2>
  <div class="fee" style="background:var(--navy);color:#fff;border-radius:14px;padding:22px 18px 18px;text-align:center;box-shadow:0 6px 18px rgba(37,61,86,.25)">
- <div class="big" style="font-size:56px;font-weight:800;line-height:1;letter-spacing:-1px">$25</div>
- <div class="tk" style="display:inline-flex;gap:6px;background:var(--green);border-radius:8px;padding:6px 12px;font-weight:700;font-size:14px;margin-top:12px">✦ 25 tokens included</div>
+ <div class="big" style="font-size:56px;font-weight:800;line-height:1;letter-spacing:-1px">$24.99</div>
+ <div class="tk" style="display:inline-flex;gap:6px;background:var(--green);border-radius:8px;padding:6px 12px;font-weight:700;font-size:14px;margin-top:12px">✦ 100 tokens included</div>
  <div style="border-top:1px solid rgba(255,255,255,.18);margin:20px 0 10px"></div>
- <div style="display:inline-block;text-align:left;font-size:14px;line-height:1.9;color:#dbe6f2">✓&nbsp; Your band and your show<br>✓&nbsp; Your Google Folder, organized<br>✓&nbsp; 25 AI analyses to start</div></div>
+ <div style="display:inline-block;text-align:left;font-size:14px;line-height:1.9;color:#dbe6f2">✓&nbsp; Your band and your show<br>✓&nbsp; Your Google Folder, organized<br>✓&nbsp; AI analysis (uses tokens)</div></div>
  <button class="btn green" style="margin-top:18px" data-act="pay">PURCHASE NOW</button>
  <div class="muted" style="text-align:center;font-size:12.5px">Secure checkout. Field Commander never sees your card number.</div>
  <button class="btn out" style="margin-top:18px" data-go="p_license">🔑&nbsp; I HAVE A LICENSE CODE</button>
@@ -416,10 +417,10 @@ function bind(){
 function readLogo(f){if(!f||!f.type.startsWith('image/'))return toast('Pick a PNG or JPG');const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');const s=Math.min(img.width,img.height);x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,256,256);S.logo=c.toDataURL('image/png');save();render()};img.src=r.result};r.readAsDataURL(f)}
 const ACT={
  signin:()=>go(S.paid?'p_band':'p_fee'),
- pay:()=>{modal(`<div style="padding:24px"><b style="font-size:18px">Checkout (test)</b><div class="muted" style="margin:8px 0 14px">The real app opens secure checkout here. In this test, nothing is charged.</div><div class="btns"><button class="btn out" id="mno">CANCEL</button><button class="btn green" id="myes">PAY $25 (TEST)</button></div></div>`);$('#mno').onclick=closeModal;$('#myes').onclick=()=>{S.paid=true;S.tokens=25;save();closeModal();toast('Paid (test). 25 tokens added.');go('p_band')}},
+ pay:()=>{modal(`<div style="padding:24px"><b style="font-size:18px">Checkout (test)</b><div class="muted" style="margin:8px 0 14px">The real app opens secure checkout here. In this test, nothing is charged.</div><div class="btns"><button class="btn out" id="mno">CANCEL</button><button class="btn green" id="myes">PAY $24.99 (TEST)</button></div></div>`);$('#mno').onclick=closeModal;$('#myes').onclick=()=>{S.paid=true;S.tokens=100;save();closeModal();toast('Paid (test). 100 tokens added.');go('p_band')}},
  // the opening screen's Sign in: straight to the paid app. No account check yet. fc_sbdone: a Sandbox with no band set up opens as New Band instead of coming back here
  openpaid:()=>{try{LS.setItem('fc_testver','paid');if(SBX.on)LS.setItem('fc_sbdone','1');sessionStorage.removeItem('fc_metonly')}catch(e){}location.replace('/Rehearsal.html')},
- license:()=>{if(!$('#lic').value.trim())return toast('Type a code');S.paid=true;S.tokens=25;save();toast('License code accepted (test)');go('p_band')},
+ license:()=>{if(!$('#lic').value.trim())return toast('Type a code');S.paid=true;S.tokens=100;save();toast('License code accepted (test)');go('p_band')},
  emaillink:()=>{toast('Test site: no email sent. Opening the computer screens.');setTimeout(()=>go('c_colors'),700)},
  clearlogo:()=>{S.logo='';save();render()},
  uselink:()=>{const v=$('#flink').value,id=gdLinkId(v);if(!id){fmsg='That isn\u2019t a Google Drive folder link. In Drive, open the folder\u2019s menu, tap Share, then Copy link.';return render()}readFolder(id,v.trim())},
