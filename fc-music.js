@@ -1,0 +1,321 @@
+/* ================= v116: Music mode =================
+   Settings > Rehearsal > Drill | Music (MU.on, remembered on this device as "fc_rmode"). The Met stays the same; the Drill's place shows the show's music.
+   Everything here sits on the Drill's own screen (#dL) and uses the Met's clock: PLAY, tempo and the 1 2 3 4 boxes are the Drill's, nothing here keeps time.
+   The music is in /m/, drawn ahead of time from the show's MusicXML: one file for each section and page width, plus the scores. muGet() is the only place
+   that opens those files, so a password can go there later. Directors can open everything; a student's drill spot picks the section. */
+(function(){ if(METONLY) return;
+const b=document.body, N=':not('+Array.from({length:30},(_,i)=>'#k'+i).join('')+')', $id=id=>document.getElementById(id);
+const mk=(tag,id,html,to)=>{ const e=document.createElement(tag); if(id) e.id=id; if(html) e.innerHTML=html; if(to) to.appendChild(e); return e; };
+const lsGet=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, lsSet=(k,v)=>{ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} };
+const ic=(d,w=2.6,x='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${x}>${d}</svg>`;
+const NOTEI=ic('<path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/>',2.2,'class="chi"'), SPKI=ic('<path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18.300 6.300a8 8 0 0 1 0 11.400"/>',2.4),
+  FULLI=ic('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), DOWNI=ic('<path d="M5 9l7 7 7-7"/>',3.2), RETI=ic('<path d="M8 5L4 9l4 4M4 9h11a5 5 0 0 1 0 10H9"/>'), XI=ic('<path d="M5 5l14 14M19 5L5 19"/>'), OKI=ic('<path d="M5 12.500l5 5 9-11"/>',3),
+  PLI='<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>', LFI='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 4v16L5 12z"/></svg>', RTI='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4v16l13-8z"/></svg>';
+
+/* ---------- which measure of the music goes with which count of the show ----------
+   The app's beats are matched to the bars printed on the music. In Part 4 and the start of Part 5 the printed numbers are 4 higher than the app's (the app calls the first four A to D);
+   the sets' counts add up exactly that way. A few sets have no beats in the app: their bars are listed in GAP, [printed bar, counts]. */
+const KEY=['m12','m3','m4','m5'], GAP={'36':['m4',[1,4],[2,4],[3,4],[4,4]],'40':['m4',[16,3],[17,4]],'42A':['m4',[26,4],[27,4]],'43':['m4',[28,6],[29,6]],'51A':['m4',[49,2],[50,3],[51,2],[52,3],[53,2],[54,3],[55,2],[56,3]],'56A':['m5',[13,2]]};
+let POS=null, HAS=false;
+function posBuild(){ if(POS) return POS; HAS=!SBX.on&&MV.length===4&&(MV[1].reh||[]).join()==='7,10,14,19,22,26,30,33,36,41,44,48'; POS=[]; let half=null;
+  BT.forEach((t,j)=>{ let n=parseInt(t.m,10)||1; if(t.mv===2) n+=4;
+    if(t.mv===2&&t.ts==='2/4'){ if(half==null) half=0; n=42+(half>>2); half++; }   // set 49: the app has four 2/4 bars where the music has two of 4/4
+    if(addAt(t.p)&&POS.length) n=POS[POS.length-1].n;
+    POS.push({p:t.p,mv:KEY[t.mv],n,b:t.b,bar:t.bar,ts:t.ts,j}); });
+  SETS.forEach((s,i)=>{ const g=GAP[s.l]; if(!g||!i) return; const A=SETS[i-1].s, tot=g.slice(1).reduce((x,y)=>x+y[1],0), k=(s.s-A)/tot; if(POS.some(q=>q.p>A+1e-6&&q.p<=s.s+1e-6)) return; let c=0;
+    g.slice(1).forEach(([n,len])=>{ POS.push({p:A+1+c*k,mv:g[0],n,b:1,bar:len,ts:'',j:null}); c+=len; }); });
+  return POS.sort((x,y)=>x.p-y.p); }
+const lastPos=c=>{ const a=posBuild(); let lo=-1, hi=a.length; while(hi-lo>1){ const m=(lo+hi)>>1; if(a[m].p<=c+1e-6) lo=m; else hi=m; } return lo; };
+// where the music is now: the sounding beat while it plays, else the beat PLAY would start on
+function where(){ const a=posBuild(); let live=false, c=count, ci=false, gap=!metLive();
+  if(metLive()&&ac){ const now=vNow(); let e=null; for(const x of tLog){ if(x.t<=now) e=x; else break; }
+    if(e&&!e.ci){ live=true; const r=metPos(); if(r) c=r.p; else if(e.hold){ let i=a.findIndex(q=>q.j!=null&&q.p>count+1e-6); const p1=i<0?LAST:a[i].p; if(i<0) i=a.length; while(i>0&&a[i-1].j==null) i--; const p0=a[i]&&a[i].j==null?a[i].p:Math.min(count,p1); gap=true; c=p0+Math.max(0,Math.min(.999,(now-e.t)/(e.dur||1)))*(p1-p0); } }
+    else ci=true, c=C2.startP!=null?C2.startP:SETS[RUN.a].s; }
+  else if(playing) live=true;
+  let i; if(live){ i=Math.max(0,lastPos(c)); if(!gap) while(i>0&&a[i].j==null) i--; } else { i=a.findIndex(q=>q.j!=null&&q.p>c+1e-6); if(i<0) i=a.length-1; }
+  return {q:a[i],live,ci}; }
+const runId=()=>FC.metChain&&RUN.id?RUN.id:prefs.run||'show';
+function span(q){ const f=id=>{ const r=rangeOf(id), A=SETS[r[0]].s, B=SETS[r[1]].s; return posBuild().filter(x=>x.p>A+1e-6&&x.p<=B+1e-6); }; let l=[]; try{ l=f(runId()); }catch(e){} if(!l.length||(q&&!l.includes(q))) l=f('show'); return l; }
+
+/* ---------- the files ---------- */
+const FILES={}, MUV=116; let INFO=null, busyFiles=0;
+function muGet(name){ return FILES[name]||(FILES[name]=fetch(`/m/${name}.json?v=${MUV}`).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).catch(e=>{ delete FILES[name]; throw e; })); }
+const GL={}; let glSvg=null;
+async function base(){ if(INFO) return; const [i,g]=await Promise.all([muGet('info'),muGet('glyphs')]); Object.assign(GL,g);
+  glSvg=mk('div','muGl','<svg width="0" height="0" aria-hidden="true"><defs>'+Object.keys(g).map(k=>`<path id="mg${k}" transform="scale(1,-1)" d="${g[k]}"/>`).join('')+'</defs></svg>',b); INFO=i; }
+const FAMS=[['full','FULL SCORE'],['w','WOODWINDS'],['b','BRASS'],['d','DRUMLINE'],['f','FRONT']], HEADS=[['w','WOODWINDS'],['b','BRASS'],['d','DRUMLINE'],['s','SOLO'],['f','FRONT ENSEMBLE']];
+// a line that is not in every part of the show: the one that plays in its place
+const STAND={ts2:'ts',as:'as12',fl:'fl12',cl:'cl12',bcl:'cl12',hn2:'hn1',tps:'tp1',tbs:'tb1'};
+const partIn=(mv,id)=>{ const l=INFO[mv].parts; return l.find(x=>x[0]===id)||l.find(x=>x[0]===STAND[id])||null; };
+const PW=[950,1700,2150,2550], near=(ws,px,want)=>ws.reduce((x,y)=>Math.abs(72*px/y-want)<Math.abs(72*px/x-want)?y:x);
+
+/* ---------- drawing one line of music ---------- */
+const X0=200, f1=v=>Math.round(v*100)/100, T1=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function draw(s,W){ let h='';
+  for(const k in s.p){ const [w,d]=k.split('|'); h+=`<path d="${s.p[k]}" style="fill:#000!important;stroke:#000!important;stroke-width:${w}px!important${d?`;stroke-dasharray:${d.replace(/ /g,',')}`:''}"/>`; }
+  (s.l||[]).forEach(([w,d])=>{ h+=`<path d="${d}" style="fill:none!important;stroke:#000!important;stroke-width:${w}px!important"/>`; });
+  (s.o||[]).forEach(o=>{ h+=`<ellipse cx="${o[0]}" cy="${o[1]}" rx="${o[2]}" ry="${o[3]}" style="fill:#000!important"/>`; });
+  for(const k in s.g){ const [c,z]=k.split(' '), a=s.g[k]; for(let i=0;i<a.length;i+=2) h+=`<use href="#mg${c}" transform="translate(${a[i]},${a[i+1]}) scale(${z})"/>`; }
+  (s.t||[]).forEach(([x,y,an,l])=>{ h+=`<text x="${x}" y="${y}" text-anchor="${['start','middle','end'][an]}">`+l.map(([t,z,bo,it,lz,ox,oy])=>`<tspan${ox!=null?` x="${ox}"`:''}${oy!=null?` y="${oy}"`:''} style="font-size:${z}px!important;font-weight:${bo?700:400}!important;font-style:${it?'italic':'normal'}!important;font-family:${lz?'Leipzig':'&quot;FC Text&quot;'},Inter,sans-serif!important">${T1(t)}</tspan>`).join('')+'</text>'; });
+  return `<svg viewBox="${-X0} 0 ${W*10} ${s.h}" preserveAspectRatio="none" style="fill:#000!important">${h}</svg>`; }
+
+/* ---------- a sheet: the lines of music of what is loaded, one under the other ---------- */
+class Sheet{ constructor(host){ this.host=host; this.key=''; this.want=''; this.sys=[]; this.hl=mk('i','','',host); this.hl.className='muhl'; this.els=new Map(); }
+  // view: {score:'full'|'w'|... } or {part:id}.  l = the bars to show
+  async set(key,view,l,px,small,done){ if(this.want===key) return; this.want=key;
+    const r=[]; for(const q of l){ let x=r.find(o=>o.mv===q.mv); if(!x) r.push(x={mv:q.mv,a:q.n,z:q.n}); x.a=Math.min(x.a,q.n); x.z=Math.max(x.z,q.n); }
+    r.forEach(x=>{ if(x.a===1) x.a=0; if(x.z>=INFO[x.mv].last-3||(x.mv==='m5'&&x.z>=21)) x.z=INFO[x.mv].last; });
+    const got=await Promise.all(r.map(async x=>{ if(view.score){ const ws=view.score==='full'?[5000,6700,8000]:[3000,4200], W=near(ws,px,view.score==='full'?11:20); return [x,W,await muGet(`score-${x.mv}-${view.score}-${W}`)]; }
+      const p=partIn(x.mv,view.part), W=near(PW,px,small?28:33); return [x,W,p?(await muGet(`${p[2]}-${W}`))[x.mv][p[0]]:null,p]; }));
+    if(this.want!==key) return; this.key=key; this.clear(); this.sys=[]; let y=0; const none=[];
+    got.forEach(([x,W,d])=>{ if(!d){ none.push(x.mv); return; } const k=px/(W*10); d.forEach(s=>{ const A=s.m[0][0], Z=s.m[s.m.length-1][0]; if(Z<x.a||A>x.z) return; this.sys.push({mv:x.mv,s,W,k,y,h:s.h*k,A,Z}); y+=s.h*k+Math.round((view.score?520:small?260:420)*k)+6; }); });
+    this.H=y; this.none=none; this.px=px; this.view=view; this.host.style.height=Math.ceil(y)+'px'; done&&done(); }
+  clear(){ this.els.forEach(e=>e.remove()); this.els.clear(); }
+  at(mv,n){ return this.sys.findIndex(s=>s.mv===mv&&n>=s.A&&n<=s.Z); }
+  // only the lines on or near the screen are in the page
+  show(a,z,off=0){ this.sys.forEach((s,i)=>{ const on=i>=a&&i<=z; let e=this.els.get(i); if(on&&!e){ e=document.createElement('div'); e.className='musy'; e.innerHTML=draw(s.s,s.W); this.host.appendChild(e); this.els.set(i,e); } else if(!on&&e){ e.remove(); this.els.delete(i); return; }
+      if(e){ const st=`top:${f1(s.y+off)}px;height:${f1(s.h)}px;width:${f1(this.px)}px`; if(e.dataset.st!==st){ e.dataset.st=st; e.style.cssText=st; } } }); }
+  mark(q,a,z,off=0){ const i=this.at(q.mv,q.n), s=this.sys[i], m=s&&i>=a&&i<=z&&s.s.m.find(m=>m[0]===q.n); let st='display:none'; if(m){ const c=s.s.s, one=!this.view.score, t=c[0][0]*s.k-14, bt=c[c.length-1][1]*s.k+(one?16:10); st=`left:${f1((m[1]+X0)*s.k)}px;width:${f1((m[2]-m[1])*s.k)}px;top:${f1(s.y+off+t)}px;height:${f1(bt-t)}px`; }
+    if(this.hl.dataset.st!==st){ this.hl.dataset.st=st; this.hl.style.cssText=st; } return i; } }
+
+/* ---------- the screen ---------- */
+const css=mk('style'); css.textContent=`
+@font-face{font-family:Leipzig;src:url(/leipzig.woff2) format("woff2");font-display:block}
+#muP{display:none}
+#muGl{position:absolute;width:0;height:0;overflow:hidden}
+.musy{position:absolute;left:0;pointer-events:none}.musy svg{display:block;width:100%;height:100%;overflow:visible}
+.muhl{position:absolute;background:#4f8fd6;opacity:.2;pointer-events:none;z-index:2}
+html body.mumode.dLon #dLf #stage${N},html body.mumode.dLon #dLnx${N},html body.mumode.dLon #dLme${N},html body.mumode.dLon #dLname${N},html body.mumode.dLon #dLf #noteChip${N},html body.mumode.dLon .dotcard${N},html body.mumode.dLon #notePeek${N}{visibility:hidden!important;pointer-events:none!important}
+html body.mumode.dLon #dLtab${N},html body.mumode.dLon #dLrail${N},html body.mumode.dLon #dLinfo .r1:not(#muInfo)${N},html body.mumode.dLon #dLinfo #dLme${N}{display:none!important}
+html body:not(.mumode) #muInfo${N}{display:none!important}
+html body.mumode.dLon #dL${N}{grid-template-columns:minmax(0,1fr) 0!important}
+html body.mumode.dLon:not(.pc) #dLf${N}{background:#fff!important}
+html body.pc.mumode.dLon #dL${N},html body.pc.mumode.dLon #dLf${N},html body.pc.mumode.dLon #dLbot${N}{background:none!important}
+html body.pc.mumode.dLon main${N}{visibility:hidden!important}
+html body.pc.mumode.dLon #dLbot${N}{padding-left:14px!important;padding-right:40px!important}
+html body.mumode.dLon #dLf #dLbar${N}{z-index:4}
+html body.mumode.dLon #muP${N}{display:block!important;position:absolute;left:12px;right:94px;top:0;bottom:4px;z-index:3}
+html body.pc.mumode.dLon #dLbar${N}{display:none!important}
+html body.pc.mumode.dLon #muP${N}{position:fixed;left:14px;right:auto;top:calc(74px + var(--pcT));bottom:auto;width:calc(100vw - 210px);height:calc(100vh - 226px - var(--pcT) - var(--pcB));box-sizing:border-box;border:1px solid transparent;border-image:var(--k-panel) 14 fill / 14px}
+#muH{position:absolute;left:0;right:0;top:8px;height:44px;display:flex;align-items:center;gap:10px;z-index:3;pointer-events:none}
+#muH>*{pointer-events:auto}
+html body.pc #muH${N}{left:14px;right:14px;top:9px}
+html body #muT${N}{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:8px;color:var(--k-main)!important;margin-right:auto;pointer-events:none}
+html body #muT span${N}{font:italic 800 26px/30px "FC Head"!important;letter-spacing:.3px!important;text-transform:uppercase;color:inherit!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
+html body.pc #muT span${N}{font-size:34px!important;line-height:38px!important}
+#muT svg{width:24px;height:24px;flex:none}html body.pc #muT svg${N}{width:30px;height:30px}
+html body:not(.pc) #muT${N}{margin-right:0}
+html body .mubt${N}{box-sizing:border-box!important;height:44px!important;min-height:0!important;min-width:0!important;margin:0!important;padding:0 12px 4px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;flex:none!important;background:none!important;border:1px solid transparent!important;border-radius:0!important;box-shadow:none!important;outline:0!important;border-image:var(--k-ch) 14 fill / 14px!important;color:var(--k-main)!important;font:italic 800 20px/1 "FC Head"!important;letter-spacing:.3px!important;text-transform:uppercase!important;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+html body .mubt[hidden]${N},html body #muFam[hidden]${N},html body #muSP[hidden]${N}{display:none!important}
+html body .mubt.act${N}{border-image:var(--k-act) 14 fill / 14px!important;color:#fff!important}
+html body .mubt.go${N}{border-image:var(--k-go,var(--k-act)) 14 fill / 14px!important;color:#fff!important}
+html body .mubt.go.on${N}{border-image:var(--k-stop) 14 fill / 14px!important}
+html body .mubt span${N}{font:inherit!important;letter-spacing:inherit!important;color:inherit!important;margin:0!important;overflow:hidden;text-overflow:ellipsis;padding-right:3px}
+html body .mubt svg${N}{width:19px!important;height:19px!important;flex:none!important;margin:0!important;position:static!important}
+#muInst{width:220px}html body.pc #muInst${N}{width:230px}
+html body #muFs${N}{width:56px!important;padding:0 0 4px!important}html body #muFs svg${N}{width:26px!important;height:26px!important}
+.museg{display:flex;height:44px;box-sizing:border-box;border:1px solid transparent;border-image:var(--k-ch) 14 fill / 14px;flex:none}
+html body .museg button${N}{flex:1 1 auto!important;min-width:0!important;min-height:0!important;height:auto!important;align-self:stretch!important;margin:0!important;padding:0 14px 4px!important;background:none!important;border:1px solid transparent!important;border-image:none!important;border-radius:0!important;box-shadow:none!important;outline:0!important;color:var(--k-main)!important;font:italic 800 19px/1 "FC Head"!important;letter-spacing:.3px!important;text-transform:uppercase!important;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+html body .museg button.on${N}{color:#fff!important;border-image:var(--k-actm) 14 fill / 14px!important;margin:-1px 0!important}
+html body .museg button.on:first-child${N}{border-image:var(--k-actl) 14 fill / 14px!important;margin:-1px 0 -1px -1px!important}
+html body .museg button.on:last-child${N}{border-image:var(--k-actr) 14 fill / 14px!important;margin:-1px -1px -1px 0!important}
+#muSP{width:180px}
+#muS{position:absolute;left:0;right:0;top:50px;bottom:0;overflow-x:hidden;overflow-y:auto;background:#fff;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;box-sizing:border-box}
+html body.pc #muS${N}{left:14px;right:14px;top:62px;bottom:14px;border:1px solid #cfdcec;padding:8px 8px 0}
+#muC{position:relative}#muC.sc{cursor:pointer}
+#muM{position:absolute;inset:56px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:10px 20px;background:#fff;box-sizing:border-box}
+#muM[hidden]{display:none}html body.pc #muM${N}{inset:62px 14px 14px;border:1px solid #cfdcec}
+html body #muM b${N}{font:italic 800 28px/1.1 "FC Head"!important;color:var(--k-main)!important;letter-spacing:.3px;text-transform:uppercase}
+html body #muM p${N}{font:500 17px/1.35 "FC Text",Inter,sans-serif!important;color:#1c2733!important;margin:0;max-width:420px}
+html body #muInfo${N}{width:100%}
+/* the iPad in Music mode stands in the computer's places, under its status bar; upright, the buttons are a row and the numbers sit in the panel */
+html body.pc.mupad{--pcT:env(safe-area-inset-top,0px);--pcB:min(10px,env(safe-area-inset-bottom,0px))}
+html body.pcu{--pcPlay:190px}
+html body.pcu.fc-field #dLvp${N}{left:14px;right:14px;top:calc(70px + var(--pcT));width:auto;flex-direction:row!important;gap:8px!important}
+html body.pcu.fc-field #dLvp>button${N}{flex:1 1 0!important;width:auto!important;height:50px!important;justify-content:center!important;padding:0 0 5px!important}
+html body.pcu.fc-field #dLvp>#dLzo${N}{display:none!important}
+html body.pcu.fc-field #dLvp>#dLg${N}{position:fixed!important;right:14px;top:calc(6px + var(--pcT));width:64px!important;flex:none!important;padding:0 7px 5px 0!important}
+html body.pcu.fc-field.met #fieldWrap${N}{top:calc(126px + var(--pcT))!important;width:100vw!important;height:calc(100vh - 278px - var(--pcT) - var(--pcB))!important}
+html body.pcu.fc-field #c2Beats${N}{width:calc(100vw - 30px)!important}
+html body.pcu.fc-field.met #fGo2${N}{right:14px!important}
+html body.pcu.fc-field.met #nudgeBar${N}{width:calc(100vw - 42px - var(--pcPlay))!important}
+html body.pcu.mumode.dLon #muP${N}{top:calc(138px + var(--pcT));width:calc(100vw - 28px);height:calc(100vh - 290px - var(--pcT) - var(--pcB))}
+html body.pcu.mumode.dLon #muS${N},html body.pcu.mumode.dLon #muM${N}{bottom:78px}
+html body.pcu.mumode.dLon #muP.fams #muS${N}{top:114px}
+html body.pcu.mumode.dLon #muFam${N}{position:absolute;left:0;right:0;top:53px}
+@media (max-width:1130px){html body.pc:not(.pcu).mumode.dLon #muP.fams #muS${N}{top:114px}html body.pc:not(.pcu).mumode.dLon #muFam${N}{position:absolute;left:0;right:0;top:53px}}
+html body.pcu.mumode.dLon #dLinfo${N}{display:none!important}
+html body.pcu.mumode.dLon #dLbot${N}{grid-template-columns:1fr 1fr .6fr .9fr .6fr var(--pcPlay)!important;padding-left:14px!important;padding-right:14px!important}
+html body.pcu.mumode #muP>#muInfo${N}{position:absolute;left:14px;width:auto!important;right:14px;bottom:14px;height:54px;box-sizing:border-box;padding:4px 14px 7px;border:1px solid transparent;border-image:var(--k-ch) 14 fill / 14px;display:grid!important;grid-template-columns:repeat(7,1fr)!important}
+html body.pcu.mumode #muP>#muInfo>div${N}{display:flex;flex-direction:column;align-items:center;min-width:0}
+html body.pcu.mumode #muP>#muInfo span${N}{font:italic 800 14px/15px "FC Head"!important;color:var(--k-sec-ink,#406a96)!important}
+html body.pcu.mumode #muP>#muInfo b${N}{font:italic 800 27px/27px "FC Head"!important;color:var(--k-main)!important;white-space:nowrap}
+html body.pc.mumode.fc-field.dLon #dLvp>#dLzo${N}{visibility:hidden!important}
+html body.mumode:not(.pc).dLon #dLvp>#dLzo.on${N}{border-image:var(--k-ch) 14 fill / 14px!important;color:var(--k-main)!important}
+/* full screen */
+#muF{position:fixed;inset:0;z-index:99900;background:#fff;overflow:hidden;display:none;touch-action:manipulation}
+#muF.on{display:block}
+html body.mumode.munone #dLzo${N}{visibility:hidden!important}
+#muF{--t:max(6px,env(safe-area-inset-top,0px));--l:max(8px,env(safe-area-inset-left,0px));--r:max(8px,env(safe-area-inset-right,0px));--bm:env(safe-area-inset-bottom,0px)}
+#muFC{position:absolute;left:var(--l);right:var(--r);top:0}
+html body #muF .t${N}{position:absolute;top:var(--t);height:44px;font:italic 800 20px/44px "FC Head"!important;color:var(--k-main)!important;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.3px}
+html body #muFn${N}{left:calc(var(--l) + 62px);max-width:calc(50vw - var(--l) - 108px);padding-right:4px}
+html body #muFp${N}{left:0;right:0;text-align:center;font-size:24px!important;pointer-events:none}
+html body #muF .i${N}{position:absolute;top:var(--t);width:44px!important;height:44px!important;min-height:0!important;min-width:0!important;margin:0!important;padding:0!important;display:flex!important;align-items:center;justify-content:center;background:none!important;border:0!important;border-image:none!important;box-shadow:none!important;outline:0!important;color:#7d92ab!important;cursor:pointer}
+html body #muF .i svg${N}{width:26px!important;height:26px!important}
+#muFx{right:var(--r)}#muFc{right:calc(var(--r) + 48px)}
+html body #muF .ar${N}{position:absolute;width:52px!important;height:52px!important;min-height:0!important;min-width:0!important;margin:0!important;padding:0!important;display:flex;align-items:center;justify-content:center;border-radius:50%!important;border:2px solid rgba(46,139,87,.5)!important;border-image:none!important;background:rgba(46,139,87,.2)!important;box-shadow:none!important;outline:0!important;color:rgba(46,139,87,.85)!important;cursor:pointer;z-index:4;touch-action:manipulation}
+html body #muF .ar[hidden]${N}{display:none!important}
+html body #muF .ar svg${N}{width:30px!important;height:30px!important}
+html body #muF .ar.c${N}{border-color:rgba(214,48,40,.5)!important;background:rgba(214,48,40,.2)!important;color:rgba(214,48,40,.85)!important}
+#muA{right:var(--r);bottom:calc(max(10px,var(--bm)) + var(--fb,0px))}#muB{right:var(--r);top:calc(var(--t) + 46px)}#muCt{left:var(--l);top:calc(var(--t) - 4px)}
+#muF.sys #muCt{left:calc(var(--l) + 64px)}html body #muF.sys #muFn${N}{left:calc(var(--l) + 124px);max-width:calc(50vw - var(--l) - 170px)}
+#muFb{position:absolute;left:0;right:0;bottom:0;display:none;gap:8px;padding:8px max(12px,var(--r)) calc(10px + var(--bm)) max(12px,var(--l));background:#f1f3f5;border-top:2px solid var(--k-main);box-sizing:border-box;z-index:3}
+#muF.ctl #muFb{display:flex}
+html body #muFb .mubt${N}{flex:1.3 1 0!important;height:52px!important;padding:0 2px 5px!important;font-size:22px!important;gap:6px!important}
+html body #muFb .mubt.n${N}{flex:.7 1 0!important}html body #muFb .mubt.go${N}{flex:2 1 0!important;font-size:27px!important}
+#muFi{position:absolute;top:var(--t);left:calc(var(--l) + 62px);z-index:4}html body #muFi${N}{display:none!important}html body #muF.ctl #muFi:not([hidden])${N}{display:flex!important;max-width:calc(50vw - var(--l) - 108px)}
+#muF.ctl.list #muFn{visibility:hidden}
+@media (max-width:500px){html body #muFb${N}{gap:5px;padding-left:8px;padding-right:8px}html body #muFb .mubt${N}{font-size:17px!important;gap:3px!important;padding:0 0 4px!important;letter-spacing:0!important}html body #muFb .mubt svg${N}{width:13px!important;height:13px!important;margin:0!important}html body #muFb .mubt.n${N}{flex:.62 1 0!important}html body #muFb #muFsp${N}{flex:.95 1 0!important}html body #muFb .mubt.go${N}{flex:1.75 1 0!important;font-size:21px!important;gap:6px!important}html body #muF.ctl #muFi:not([hidden])${N}{left:var(--l);max-width:calc(50vw - var(--l) - 42px)}html body #muF.sys.ctl #muFi${N}{left:calc(var(--l) + 62px)}html body #muF .t${N}{font-size:18px!important}html body #muFp${N}{font-size:22px!important}html body #muFi${N}{padding:0 6px 4px!important;font-size:16px!important}html body #muFi svg${N}{width:14px!important;height:14px!important}}
+/* the list of instruments (directors) */
+#muL{position:fixed;inset:0;z-index:99950;background:rgba(15,32,56,.5);display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top,0px)) 12px max(10px,env(safe-area-inset-bottom,0px));box-sizing:border-box}
+#muL .cd{box-sizing:border-box;width:100%;max-width:920px;max-height:100%;overflow-y:auto;padding:14px 14px 18px;border:1px solid transparent;border-image:var(--k-panel) 14 fill / 14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:start;overscroll-behavior:contain}
+#muL .co{display:flex;flex-direction:column;gap:10px}
+#muL .bx{border:1px solid transparent;border-image:var(--k-field,var(--k-ch)) 14 fill / 14px;padding:0 0 6px}
+html body #muL .hd${N}{font:italic 800 20px/40px "FC Head"!important;color:var(--k-main)!important;padding:0 14px;white-space:nowrap;letter-spacing:.3px}
+html body #muL button${N}{display:flex!important;align-items:center;justify-content:space-between;width:100%!important;height:39px!important;min-height:0!important;margin:0!important;padding:0 12px 0 14px!important;border:0!important;border-top:1px solid #cfdcec!important;border-image:none!important;border-radius:0!important;box-shadow:none!important;outline:0!important;background:none!important;color:#1c2733!important;font:600 15px/1.1 "FC Text",Inter,sans-serif!important;text-align:left;letter-spacing:0!important;text-transform:none!important;cursor:pointer}
+html body #muL button.on${N}{background:var(--k-main)!important;color:#fff!important}
+html body #muL button svg${N}{width:18px!important;height:18px!important;flex:none}
+@media (max-width:700px){#muL .cd{grid-template-columns:repeat(2,minmax(0,1fr))}}
+`; document.head.appendChild(css);
+
+const P0=mk('div','muP'), dLf=$id('dLf'); dLf.appendChild(P0);
+const H=mk('div','muH','',P0), TT=mk('div','muT','',H), RET=mk('button','muRet',RETI+'<span>RETURN</span>',H), INS=mk('button','muInst','<span></span>'+DOWNI,H), FAM=mk('div','muFam','',H), SP=mk('div','muSP','<button data-v="score">SCORE</button><button data-v="part">PART</button>',H), FS=mk('button','muFs',FULLI,H);
+const S=mk('div','muS','',P0), C=mk('div','muC','',S), M=mk('div','muM','',P0); M.hidden=true;
+[RET,INS,FS].forEach(e=>e.className='mubt'); RET.classList.add('act'); FAM.className=SP.className='museg'; FS.setAttribute('aria-label','Full screen'); FAM.innerHTML=FAMS.map(([k,t])=>`<button data-v="${k}">${t}</button>`).join('');
+const IN=mk('div','muInfo',[['MARK','a'],['MEAS','b'],['BEAT','c'],['METER','d'],['BPM','e'],['PART','f'],['NEXT','g']].map(([l,k])=>`<div><span>${l}</span><b data-k="${k}">–</b></div>`).join('')); IN.className='r1'; $id('dLinfo').insertBefore(IN,$id('dLinfo').firstChild);
+const page=new Sheet(C);
+const phone=()=>!b.classList.contains('pc');
+const V={view:lsGet('fc_mview')==='part'?'part':'score', fam:'full', back:null};
+
+/* ---------- whose music ---------- */
+const SEC={Flute:'flute',Clarinet:'clarinet',Sax:'alto','Tenor Sax':'tenorsax','Bari Sax':'barisax',Trumpet:'trumpet',Mello:'mello',Trombone:'trombone',Baritone:'baritone',Tuba:'tuba',Snare:'snare',Tenor:'tenors','Bass Drum':'bass'};
+function mySec(){ if(lsGet('fc_front')) return 'front'; const k=window.fcSpot?fcSpot.at():-1; return k<0?null:SEC[P[k].n]||'none'; }
+// every line there is (for a student: the section's), named as in the part of the show you are in
+function lines(mv,l){ const sec=STU?mySec():null, out=[], order=[mv,...KEY.filter(k=>k!==mv&&(!l||l.some(q=>q.mv===k)))]; if(STU) KEY.forEach(k=>{ if(!order.includes(k)) order.push(k); });
+  order.forEach(k=>INFO[k].parts.forEach(p=>{ if((!STU||p[2]===sec)&&!out.some(o=>o[0]===p[0])) out.push(p); }));
+  const at=p=>{ for(const k of KEY.slice().reverse()){ const i=INFO[k].parts.findIndex(x=>x[0]===p[0]); if(i>=0) return i; } }; return out.sort((x,y)=>at(x)-at(y)); }
+function myPart(mv){ const id=lsGet('fc_mpart'), l=lines(mv); if(l.some(p=>p[0]===id)) return id; return STU?(l.length===1?l[0][0]:null):'tp1'; }
+const partName=(mv,id)=>{ const p=partIn(mv,id); if(p) return p[1]; for(const k of KEY){ const q=INFO[k].parts.find(x=>x[0]===id); if(q) return q[1]; } return ''; };
+function pickPart(l,now,done){ if(STU){ const o=FCLook.popup(`<div class="lb big">Which part do you play?</div><p class="sub">You can change it any time from the button on your music.</p><div class="gr" style="--n:2">${l.map((p,i)=>`<button data-i="${i}" class="${p[0]===now?'go':''}">${c2Esc(p[1])}</button>`).join('')}</div>`,()=>{});
+    o.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{ const p=l[+e.dataset.i]; o.fcEnd(null); lsSet('fc_mpart',p[0]); done&&done(p[0]); }); return; }
+  const old=$id('muL'); if(old) old.remove(); const o=mk('div','muL'), g=k=>l.filter(p=>p[3]===k), box=k=>g(k).length?`<div class="bx"><div class="hd">${HEADS.find(h=>h[0]===k)[1]}</div>${g(k).map(p=>`<button data-id="${p[0]}" class="${p[0]===now?'on':''}"><span>${c2Esc(p[1])}</span>${p[0]===now?OKI:''}</button>`).join('')}</div>`:'';
+  o.innerHTML=`<div class="cd" role="dialog" aria-label="Instrument"><div class="co">${box('w')}</div><div class="co">${box('b')}</div><div class="co">${box('d')}${box('s')}</div><div class="co">${box('f')}</div></div>`; b.appendChild(o);
+  o.onclick=e=>{ e.stopPropagation(); const t=e.target.closest('[data-id]'); if(t||e.target===o||!e.target.closest('.bx')) o.remove(); if(t){ lsSet('fc_mpart',t.dataset.id); done&&done(t.dataset.id); } }; }
+
+/* ---------- what the panel says when there is no music to show ---------- */
+let mKey='';
+function msg(k,t,p,bt,f){ if(mKey===k) return; mKey=k; M.hidden=!k; S.style.visibility=k?'hidden':''; if(!k) return; M.innerHTML=`<b>${t}</b><p>${p}</p>`; if(bt){ const e=mk('button','',`<span>${bt}</span>`,M); e.className='mubt act'; e.onclick=f; } }
+function problem(){ if(!HAS) return ['none','No music for this show yet','Music mode has the music of the Hilliard Darby show only.'];
+  if(!STU) return null; const s=mySec(); if(!s) return ['spot','No drill spot picked','Pick yours in Settings and your music shows here.','Pick my spot',()=>fcSpot.pick()];
+  if(s==='none') return ['guard',c2Esc(P[fcSpot.at()].n)+' has no music','Switch Rehearsal to Drill in Settings to see the field.']; return null; }
+
+/* ---------- moving around: rehearsal marks ---------- */
+function marks(l){ const seen=new Set(), out=[]; l.forEach((q,i)=>{ if(q.j==null) return; if(!out.length&&!seen.size) out.push(q); if(q.b!==1||!INFO||!INFO[q.mv].marks.includes(q.n)||seen.has(q.mv+q.n)) { seen.add(''); return; } seen.add(q.mv+q.n); if(out[0]!==q) out.push(q); }); return out; }
+function goBeat(j){ if(metLive()){ if(RUN.btMap[j]!=null) runFromBeat(j); return; } if(playing) stop();
+  count=Math.max(j>0?BT[j-1].p:SETS[0].s,BT[j].p-1); cur=Math.min(NS-1,setIdxAtCount(count)); lastPanel=-1; try{ render(); infoLine(); }catch(e){} }
+function goMark(d){ if(!INFO) return; const w=where(), l=marks(span(w.q)), at=w.q.p; const t=d<0?l.filter(q=>q.p<at-1e-6).pop():l.find(q=>q.p>at+1e-6); if(t) goBeat(t.j); }
+// PLAY starts on the measure that is marked, on the Met's clock like the Drill's PLAY
+const _play=drillPlayOnMet; drillPlayOnMet=function(){ if(!MU.on||(window.fcChainMine&&fcChainMine())) return _play(); const w=where(), id=prefs.run||'show', sp=speed();
+  if(!runBuild(id)) return false; metLoadRun(id,true); FC.side='met'; try{ mcUI(); }catch(e){} setCHF(sp); let j=w.q.j; const js=Object.keys(RUN.btMap).map(Number).sort((x,y)=>x-y); if(!js.length) return false; if(j==null||RUN.btMap[j]==null) j=js.find(x=>x>=(j||0))??js[0];
+  runFromBeat(j); try{ fGoUI(); }catch(e){} return true; };
+const _ds=dlState; dlState=function(){ const s=_ds(); return MU.on&&s==='none'?'show':s; };   // the music is there before anything is loaded; PLAY loads it
+{ const wrap=(id,f)=>{ const e=$id(id), o=e.onclick; e.onclick=x=>MU.on&&DL.on?f(x):o.call(e,x); }; wrap('dLp',()=>goMark(-1)); wrap('dLn',()=>goMark(1));
+  const z=$id('dLzo'), o=z.onclick; z.onclick=e=>MU.on&&e&&e.isTrusted!==false?fsOpen():o.call(z,e); }
+
+/* ---------- the panel's buttons ---------- */
+const inst=()=>{ const w=where(); pickPart(lines(w.q.mv,span(w.q)),myPart(w.q.mv),()=>{ V.view='part'; }); };
+INS.onclick=inst; FS.onclick=()=>fsOpen();
+SP.querySelectorAll('button').forEach(e=>e.onclick=()=>{ V.view=e.dataset.v; V.back=null; lsSet('fc_mview',V.view); });
+FAM.querySelectorAll('button').forEach(e=>e.onclick=()=>{ V.fam=e.dataset.v; });
+RET.onclick=()=>{ const k=V.back; if(!k) return; V.back=null; V.view='score'; V.fam=k.fam; V.top=k.top; };
+// tap an instrument's line in the score: that instrument, at that measure. RETURN goes back
+C.addEventListener('click',e=>{ if(!INFO||!page.view||!page.view.score) return; const r=C.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, s=page.sys.find(s=>y>=s.y-10&&y<=s.y+s.h+10); if(!s) return;
+  const u=x/s.k-X0, v=(y-s.y)/s.k; let bi=0, bd=1e9; s.s.s.forEach(([a,z],i)=>{ const d=v<a?a-v:v>z?v-z:0; if(d<bd){ bd=d; bi=i; } });
+  let k=0, p=null; for(const q of INFO[s.mv].parts.filter(q=>page.view.score==='full'||q[3]===page.view.score)){ if(bi<k+q[4]){ p=q; break; } k+=q[4]; } if(!p) return;
+  const m=s.s.m.find(m=>u>=m[1]&&u<=m[2])||(u<s.s.m[0][1]?s.s.m[0]:s.s.m[s.s.m.length-1]); V.back={fam:V.fam,top:S.scrollTop}; lsSet('fc_mpart',p[0]); V.view='part';
+  if(!metLive()&&!playing){ const l=span(where().q), q=l.find(q=>q.j!=null&&q.mv===s.mv&&q.n>=m[0]); if(q) goBeat(q.j); } });
+
+/* ---------- full screen: one long page, moved by the arrows ----------
+   A (bottom right) = down, the last whole line becomes the first; B = back one page; C = back to the top. */
+const F=mk('div','muF',`<div id="muFC"></div><div class="t" id="muFn"></div><div class="t" id="muFp"></div><button class="i" id="muFc" aria-label="Controls">${PLI}</button><button class="i" id="muFx" aria-label="Leave full screen">${XI}</button><button class="mubt" id="muFi"><span></span>${DOWNI}</button>
+ <button class="ar" id="muA" aria-label="Next page">${ic('<path d="M12 5v14M5.500 12.500l6.500 6.500 6.500-6.500"/>',2.8)}</button><button class="ar" id="muB" aria-label="Back one page">${ic('<path d="M12 19V5M5.500 11.500L12 5l6.500 6.500"/>',2.8)}</button><button class="ar c" id="muCt" aria-label="Back to the top">${ic('<path d="M5 4.500h14M12 20V9M6 14.500L12 8.500l6 6"/>',2.8)}</button>
+ <div id="muFb"><button class="mubt act" data-a="dLp">${LFI}<span>MARK</span></button><button class="mubt act" data-a="dLn"><span>MARK</span>${RTI}</button><button class="mubt act n" data-a="dLmi"><span>−</span></button><button class="mubt act n" id="muFsp"><span>100%</span></button><button class="mubt act n" data-a="dLpl"><span>+</span></button><button class="mubt go" data-a="dLgo" id="muFgo"></button></div>`,b);
+const full=new Sheet($id('muFC')), G={on:false,top:0,bar:null,last:-1};
+F.querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>{ if(e.dataset.a==='dLp') goMark(-1); else if(e.dataset.a==='dLn') goMark(1); else $id(e.dataset.a).click(); });
+function pageOf(t){ const s=full.sys, safe=parseFloat(getComputedStyle($id('muFn')).top)||6, y0=safe+(t?86:50), lim=F.clientHeight-($id('muFb').offsetHeight||parseFloat(getComputedStyle(F).paddingBottom)||6); let z=t; if(!s[t]) return {y0,z:t}; while(z+1<s.length&&s[z+1].y+s[z+1].h-s[t].y+y0<=lim) z++; return {y0,z}; }
+function fsTurn(t){ G.top=Math.max(0,Math.min(full.sys.length-1,t)); const s=full.sys[G.top]; G.bar=s?{mv:s.mv,n:s.A}:null; }
+$id('muA').onclick=()=>{ const z=pageOf(G.top).z; fsTurn(z>G.top?z:G.top+1); }; $id('muCt').onclick=()=>fsTurn(0);
+$id('muB').onclick=()=>{ let t=G.top-1; while(t>0&&pageOf(t-1).z>=G.top) t--; fsTurn(t); };
+const _ka=keepAwake; keepAwake=function(on){ return _ka(on||G.on); }; document.addEventListener('visibilitychange',()=>{ if(G.on&&document.visibilityState==='visible') _ka(true); });
+function fsOpen(){ if(G.on||problem()||!INFO||(STU&&!myPart('m3'))) return; G.on=true; G.last=-1; G.fresh=true; full.want=''; F.classList.remove('ctl'); F.classList.add('on'); b.classList.add('mufull'); _ka(true);
+  if(isPad&&!navigator.standalone&&document.documentElement.requestFullscreen) try{ document.documentElement.requestFullscreen().then(()=>{ G.sys=true; F.classList.add('sys'); }).catch(()=>{}); }catch(e){} }
+function fsClose(){ if(!G.on) return; G.on=false; MU.left=Date.now(); F.classList.remove('on','ctl','sys'); b.classList.remove('mufull'); full.clear(); full.want=''; if(!playing&&!testing) _ka(false); if(G.sys){ G.sys=false; try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} } }
+document.addEventListener('fullscreenchange',()=>{ if(G.sys&&!document.fullscreenElement) fsClose(); });
+$id('muFx').onclick=fsClose; $id('muFc').onclick=()=>F.classList.toggle('ctl'); $id('muFi').onclick=inst;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const l=$id('muL'); if(l) l.remove(); else if(G.on&&!$id('fcPop')) fsClose(); } });
+
+/* ---------- on every frame: the numbers, the measure, the page ---------- */
+const tx=(e,v)=>{ if(e.textContent!==v) e.textContent=v; }, cls=(e,k,on)=>{ if(e.classList.contains(k)!==on) e.classList.toggle(k,on); }, hid=(e,on)=>{ if(e.hidden!==on) e.hidden=on; };
+let loadErr=false, retry=0; const trouble=()=>{ loadErr=true; page.want=full.want=''; };
+function numbers(w,l){ const q=w.q, k=IN.children, own=dlState()==='own', set=(i,v)=>tx(k[i].lastChild,own?'–':v), mm=INFO&&HAS?INFO[q.mv].marks:[], past=mm.filter(m=>m<=q.n), nx=mm.find(m=>m>q.n), n=+q.bar||4;
+  set(0,past.length?String(past[past.length-1]):'–'); set(1,INFO?`${q.n}/${INFO[q.mv].last}`:String(q.n)); set(2,(w.live?q.b:'–')+'/'+(q.ts?q.ts.split('/')[0]:n)); set(3,q.ts||'–');
+  let v=0; try{ const n=q.j!=null&&BT[q.j+1], d=n?T(n.p)-T(q.p):beatAt(q.p); v=Math.round(60/d*(metLive()?CHF:speed())); }catch(e){} set(4,v>0&&v<400?String(v):'–'); set(5,String((SETS[Math.min(NS-1,targetIdx(q.p))]||{}).p||'–').replace(/^Part\s*/i,'')); set(6,nx&&l.some(x=>x.mv===q.mv&&x.n>=nx)?String(nx):'–'); }
+let spKey='', lastSys=-1, lastLive=false;
+(function tick(){ requestAnimationFrame(tick); if(!MU.on) return; if(!DL.on&&!G.on) return; if(!INFO){ if(!busyFiles&&Date.now()>retry){ busyFiles=1; base().then(()=>{ loadErr=false; }).catch(()=>{ loadErr=true; retry=Date.now()+4000; }).finally(()=>{ busyFiles=0; }); } }
+  posBuild(); if(!HAS){ msg(...problem()); return; }
+  const w=where(), l=span(w.q); numbers(w,l);
+  const u=b.classList.contains('pcu'), to=u?P0:$id('dLinfo'); if(IN.parentNode!==to) to.insertBefore(IN,u?null:to.firstChild);
+  { const nm=dlState()==='own'||FC.metChain||prefs.run?fcChainName():'Full show', k=nm; if(TT.dataset.k!==k){ TT.dataset.k=k; TT.innerHTML=CHAINI+'<span>'+c2Esc(k)+'</span>'; } }
+  if(!INFO){ if(loadErr) msg('net','No signal','Your music is not saved on this device yet. It opens by itself when there is a signal.'); return; }
+  const bad=problem(), ph=phone(), sc=!STU&&!ph&&V.view==='score', id=bad?null:sc?null:myPart(w.q.mv), ask=!bad&&!sc&&!id, L=lines(w.q.mv,l), one=L.length<2;
+  hid(SP,STU||ph); hid(FAM,!sc); hid(INS,sc||!!bad||one||ask); hid(RET,!V.back||sc||ph); hid(FS,ph||isPC||sc||!!bad||ask); cls(P0,'fams',sc); cls(b,'munone',!!bad||ask);
+  const sk=V.view+V.fam; if(spKey!==sk){ spKey=sk; SP.querySelectorAll('button').forEach(e=>cls(e,'on',e.dataset.v===V.view)); FAM.querySelectorAll('button').forEach(e=>cls(e,'on',e.dataset.v===V.fam)); }
+  if(id) tx(INS.firstChild,partName(w.q.mv,id));
+  if(bad) return msg(...bad); if(ask) return msg('part','Which part do you play?','Pick it once. This device remembers it.','Pick my part',()=>pickPart(L,null));
+  const view=sc?{score:V.fam}:{part:id}, vk=JSON.stringify(view)+'|'+l[0].mv+l[0].n+'|'+l[l.length-1].mv+l[l.length-1].n;
+  if(DL.on&&!G.on){ const cs=getComputedStyle(S), px=S.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight), k=vk+'|'+px;
+    if(page.want!==k&&px>50) page.set(k,view,l,px,ph,()=>{ loadErr=false; lastSys=-1; cls(C,'sc',!!view.score); if(V.top!=null){ S.scrollTop=V.top; lastSys=-2; V.top=null; } ahead(id,ph); }).catch(trouble);
+    if(page.want===k&&page.key===k&&!loadErr){ msg(page.sys.length?'':'rest',partName(w.q.mv,id||''),'has no music in this part of the show.');
+      const t=S.scrollTop, h=S.clientHeight, sy=page.sys, c=page.at(w.q.mv,w.q.n);
+      if(c>=0&&(c!==lastSys||w.live!==lastLive)){ const s=sy[c], back=lastSys===-2, in0=s.y>=t-6, in1=s.y+s.h<=t+h+6, nxt=sy[c+1], more=nxt&&nxt.y+nxt.h>t+h+6;
+        if(!back){ if(view.score){ if(lastSys<0||c!==lastSys) if(!in0||s.y>t+h*.6||lastSys>=0) S.scrollTop=lastSys>=0&&sy[lastSys]?s.y+Math.max(0,Math.min(t-sy[lastSys].y,s.h-h)):Math.max(0,s.y-4); } else if(!in0||!in1||(w.live&&more&&c>0)) S.scrollTop=Math.max(0,s.y-4); }
+        lastSys=c; lastLive=w.live; }
+      const t2=S.scrollTop; let a=sy.findIndex(s=>s.y+s.h>t2-h*.6); if(a<0) a=0; let z=a; while(z+1<sy.length&&sy[z+1].y<t2+h*1.6) z++; page.show(a,z); page.mark(w.q,a,z); }
+    else if(loadErr){ msg('net','No signal','This music is not saved on this device yet. Open it once with a signal.','Try again',()=>{ loadErr=false; }); } else if(!page.key) msg('wait','Opening your music',''); }
+  if(G.on){ const px=$id('muFC').clientWidth, h=F.clientHeight, small=h<500, k=JSON.stringify({part:id||myPart(w.q.mv)})+'|'+vk+'|'+px;
+    if(full.want!==k&&px>50) full.set(k,{part:id||myPart(w.q.mv)},l,px,small,()=>{ G.last=-1; const i=G.fresh||!G.bar?-1:full.at(G.bar.mv,G.bar.n); G.fresh=false; G.top=0; if(i>=0) fsTurn(i); }).catch(()=>{ trouble(); fsClose(); });
+    tx($id('muFn'),partName(w.q.mv,id||myPart(w.q.mv))); tx($id('muFi').firstChild,$id('muFn').textContent); hid($id('muFi'),one); cls(F,'list',!one); tx($id('muFp'),'PART '+IN.children[5].lastChild.textContent);
+    tx($id('muFsp').firstChild,$id('tVal').textContent); { const g=$id('fGo2'), st=/STOP/i.test(g.textContent), e=$id('muFgo'), v=st?'STOP':g.classList.contains('tap')?'GO':'PLAY'; if(e.dataset.v!==v){ e.dataset.v=v; e.innerHTML=(st?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5h14v14H5z"/></svg>':RTI)+`<span>${v}</span>`; cls(e,'on',st); } }
+    F.style.setProperty('--fb',F.classList.contains('ctl')?$id('muFb').offsetHeight+'px':'0px');
+    if(full.key===k){ const c=full.at(w.q.mv,w.q.n), sy=full.sys; let g=pageOf(G.top);
+      if(c>=0&&c!==G.last){ if(c<G.top||c>g.z) fsTurn(c>g.z&&G.last<0&&!w.live?c:c); else if(w.live&&c===g.z&&c>G.top&&g.z<sy.length-1) fsTurn(c); G.last=c; g=pageOf(G.top); }
+      const off=sy.length?g.y0-sy[G.top].y:0; full.show(G.top,g.z,off); full.mark(w.q,G.top,g.z,off); hid($id('muA'),g.z>=sy.length-1); hid($id('muB'),G.top===0); hid($id('muCt'),G.top===0); } } })();
+// the same music for the other way of holding this device, so turning it (or losing the signal) never waits
+const got=new Set(); function ahead(id,ph){ if(!id) return; setTimeout(()=>{ KEY.forEach(mv=>{ const p=partIn(mv,id); if(p) (isPhoneDev()?[950,2150]:isPad?[1700,2150]:[]).forEach(W=>{ const n=`${p[2]}-${W}`; if(!got.has(n)){ got.add(n); muGet(n).catch(()=>got.delete(n)); } }); }); },1500); }
+addEventListener('online',()=>{ loadErr=false; retry=0; });
+
+/* ---------- Drill | Music ---------- */
+const muH0=$id('dLmu').innerHTML, zoH0=$id('dLzo').innerHTML, SETT0=['dLp','dLn'].map(i=>$id(i)), DRI=NAVI.drill;
+const word=(e,a,z)=>{ const t=document.createTreeWalker(e,4); let n; while(n=t.nextNode()) if(n.data.includes(a)) n.data=n.data.replace(a,z); };
+function mode(){ const on=MU.on; b.classList.toggle('mumode',on); b.classList.toggle('mupad',on&&isPad); if(!on) fsClose();
+  FCSCR.field[1][1]=on?'Music':'Drill'; NAVI.drill=on?NOTEI:DRI; $id('dLzo').innerHTML=on?FULLI+'<span>FULL</span>':zoH0; $id('dLzo').setAttribute('aria-label',on?'Full screen':'Follow');
+  if(!STU) $id('dLmu').innerHTML=on?SPKI+'<span>AUDIO</span>':muH0; SETT0.forEach(e=>on?word(e,'SET','MARK'):word(e,'MARK','SET'));
+  if(on&&RV==='sets') RV='music'; fcKey=''; mcKey=''; if(window.fcPcSet) fcPcSet(); fcUI(); try{ mcUI(); setGridUI(); layoutField(); }catch(e){} }
+// a student who just picked a spot is asked which part they play, when their section has more than one (Trumpet 1, 2, 3)
+window.fcMuSpot={has:()=>{ posBuild(); return HAS; },ask:()=>{ if(!MU.on) return; posBuild(); if(!HAS) return; base().then(()=>{ const s=mySec(); if(!s||s==='none') return; const l=lines('m3'); if(l.length>1&&!l.some(p=>p[0]===lsGet('fc_mpart'))) pickPart(l,null); }).catch(()=>{}); }};
+window.fcRehearsal=v=>{ if((v==='music')===MU.on) return; MU.on=v==='music'; lsSet('fc_rmode',MU.on?'music':null); mode(); };
+{ const row=segRow('modeRow','Rehearsal','Drill shows the field. Music shows '+(STU?'your music':'the scores')+' in its place.',[['drill','Drill'],['music','Music']],()=>MU.on?'music':'drill',fcRehearsal,$id('spotRow')||$id('setTabs')); row.dataset.tab='field'; }
+addEventListener('resize',()=>{ if(window.fcPcSet) fcPcSet(); });
+if(MU.on) mode();
+})();

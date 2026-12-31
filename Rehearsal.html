@@ -1821,7 +1821,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=115" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=116" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -1870,6 +1870,8 @@ const SPLASH_MIN=1000; let SPLASH_T0=performance.now(); requestAnimationFrame(()
 try{ if(localStorage.getItem('fc_testver')==='free') sessionStorage.setItem('fc_metonly','1'); }catch(e){}
 // STU = the student version (paid only). Every phone opens as a director until there is a director code; for now only Test settings > View turns it on.
 const STU=(()=>{ try{ return localStorage.getItem('fc_testview')==='student'&&sessionStorage.getItem('fc_metonly')!=='1'&&!/[?&]metonly=1/.test(location.search); }catch(e){ return false; } })();
+// MU = Music mode (v116): Settings > Rehearsal > Drill | Music, remembered on this device. The Met stays, the Drill's place shows the music. The rest of it is in fc-music.js.
+var MU={on:false,left:0}; try{ MU.on=localStorage.getItem('fc_rmode')==='music'&&sessionStorage.getItem('fc_metonly')!=='1'&&!/[?&]metonly=1/.test(location.search); }catch(e){}
 (function(){ let mo=/[?&]metonly=1/.test(location.search); try{ mo=mo||sessionStorage.getItem('fc_metonly')==='1'; }catch(e){} if(mo) return;
   if(SBX.on&&!localStorage.getItem('fc_sbdone')){ location.replace('/admin/'); return; }   // the Sandbox's band is not set up yet: carry on with its setup
   const g=id=>document.getElementById(id), L=g('spLogo'); let b={}; try{ b=JSON.parse(localStorage.getItem('rm_brand')||'{}')||{}; }catch(e){}
@@ -2143,7 +2145,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=115"></script>
+<script src="/fc-look.js?v=116"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -5234,7 +5236,7 @@ function mcGo(v){ if(!(C2.on&&testing&&RUN.id)){ if(testing){ if(C2.on) c2Stop()
 let mcKey='';
 function mcUI(){ const sw=$('mcSw'); if(!sw) return; const on=FC.mode==='field'&&freeOn&&view==='met'&&FC.metChain&&(fPage==='tempo'||fPage==='chain');
   sw.hidden=!on; document.body.classList.toggle('mcsw',on); if(!on) return;
-  const btns=RUN.id?[['met',METI],['music','<span class="nt">♪</span>'],['sets',FIELDI]]:[['met',METI],['chain',CHAINI]];
+  const btns=RUN.id?[['met',METI],['music','<span class="nt">♪</span>'],['sets',FIELDI]].slice(0,MU.on?2:3):[['met',METI],['chain',CHAINI]];
   const cur=fPage==='tempo'?'met':RUN.id?RV:'chain', k=btns.map(b=>b[0]).join()+'|'+cur;
   if(k!==mcKey||!sw.children.length){ mcKey=k; sw.innerHTML=btns.map(([v,ic])=>`<button data-v="${v}" class="${v===cur?'sel':''}" aria-label="${v}">${ic}</button>`).join('');
     sw.querySelectorAll('button').forEach(b=>b.onclick=()=>mcGo(b.dataset.v)); } }
@@ -5730,7 +5732,7 @@ function dlRange(){ if(DL.mode==='show') return [0,LAST];
   const i=Math.min(NS-1,count>SETS[cur].s+1e-6?cur+1:cur+1); return [SETS[i-1].s,SETS[i].s]; }
 function dlScrub(f){ const [a,b]=DL.drag; let p=a+f*(b-a); p=Math.round(p); p=Math.max(a,Math.min(b,p)); if(p===count) return;
   count=p; cur=Math.min(NS-1,setIdxAtCount(p)); lastPanel=-1; try{ render(); infoLine(); }catch(e){} const s=$('dLst'), em=s.querySelector('em'); if(em) em.style.bottom=`calc(${f*100}% - 18px)`; }
-function dlActive(){ const b=document.body.classList; return (b.contains('lay-phoneL')||b.contains('pc'))&&onDrill()&&!ROT.on; }
+function dlActive(){ const b=document.body.classList; return (b.contains('lay-phoneL')||b.contains('pc')||MU.on)&&onDrill()&&!ROT.on; }
 function dlApply(){ const on=dlActive(); if(on===DL.on) return; DL.on=on; const stg=$('stage'), f=$('dLf');
   if(on){ DL.home=stg.parentNode; DL.next=stg.nextSibling; f.insertBefore(stg,f.firstChild); }
   else if(DL.home){ DL.home.insertBefore(stg,DL.next); DL.fol=false; Z.s=1; try{ applyZoom(); }catch(e){} }
@@ -6321,12 +6323,12 @@ html body.turnPhone #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k1
   const _vS=vStart; vStart=function(){ if(pick==null||!upNow()||FC.mode!=='field'||testing||playing) return _vS();
     const go=(at=>()=>{ cur=at; drillPlayOnMet(); fcGo('met'); })(pick); pick=null; if(VQ.on) VQ.q.push(go); else go(); return 'Play'; };
   // the DRILL button (or voice) on an upright phone
-  const TURN='Turn your phone sideways', say=()=>vShow(TURN,'The Drill shows when the phone is on its side',true);
+  const TURN='Turn your phone sideways', say=()=>vShow(TURN,MU.on?'The music shows when the phone is on its side':'The Drill shows when the phone is on its side',true);
   const _go=fcGo; fcGo=function(k){ if(k==='drill'&&turnPhone()&&FC.mode==='field'&&nIH()>nIW()){ say(); return; } return _go(k); };
   if(turnPhone()) document.body.classList.add('turnPhone');   // no MET | DRILL row on phones: turning does that
   // turning: due = just turned sideways, so the Drill comes up as soon as nothing is open over it
   let up=nIH()>nIW(), due=!up, turned=0, ready=false; setTimeout(()=>{ ready=true; },150);
-  const covered=()=>document.body.classList.contains('mobuild')||!!document.querySelector('dialog[open]')||(window.moSheetBusy&&moSheetBusy())||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
+  const covered=()=>document.body.classList.contains('mobuild')||document.body.classList.contains('mufull')||!!document.querySelector('dialog[open]')||(window.moSheetBusy&&moSheetBusy())||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
   (function tick(){ requestAnimationFrame(tick);
     const b=document.body, st=dlState(); b.classList.toggle('dLnone',st==='none'); b.classList.toggle('dLown',st==='own');
     if(DL.on){ const t=st==='none'?'':fcChainName(); if(nm.dataset.t!==t){ nm.dataset.t=t; nm.innerHTML=t?CHAINI+'<span>'+c2Esc(t)+'</span>':''; } }
@@ -6337,7 +6339,7 @@ html body.turnPhone #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k1
     if(u){ if(view==='met'&&freeOn){ asked=false; return; }
       const id=prefs.run||'show'; if(asked&&Date.now()-turned>400&&!metLive()&&(playing||RUN.id!==id||!FC.metChain)){ const at=cur, pos=playing?drillNextBeat():null; load(id); fcGo('met'); if(pos) chainAt(pos); else{ _goSet(at); pick=at; } }
       else if(asked&&!playing&&!metLive()){ const at=cur; if(at<RUN.a||at>RUN.z) load('show'); fcGo('met'); _goSet(at); pick=at; }
-      else { const v=!asked&&Date.now()-turned>2500; fcGo('met'); if(v&&!playing&&!metLive()) say(); }
+      else { const v=!asked&&Date.now()-turned>2500&&Date.now()-MU.left>1500; fcGo('met'); if(v&&!playing&&!metLive()) say(); }
       asked=false; return; }
     if(!freeOn&&view!=='drill'){ fcGo('drill'); return; }
     if(!due) return; due=false;
@@ -6348,19 +6350,20 @@ html body.turnPhone #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k1
 /* ================= v112: the computer. The Drill uses the sideways phone's layout, bigger, with RUN | BUILD and MET | DRILL on top; the Met stands in the same places.
    pc = a computer with a window big enough (a small window keeps the phone layouts). iPad and phones never get it. */
 const isPC=!METONLY&&!isPhoneDev()&&!/iPhone|iPad|iPod|Android/.test(navigator.userAgent)&&!(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>0);
-(function(){ if(!isPC) return; const b=document.body, vp=$('dLvp');
+const isPad=!METONLY&&!isPC&&!isPhoneDev();   // an iPad or another tablet: it gets this layout only in Music mode (v116)
+(function(){ if(!isPC&&!isPad) return; const b=document.body, vp=$('dLvp');
   const css=document.createElement('style'); css.textContent=`/* ===== v112: the Drill and the Met on a computer. One layout for both, so nothing moves when you switch between them ===== */
 #pcBar{display:none}
-html body.pc{--pcPlay:200px}
-html body.pc.fc-field #pcBar:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed;left:0;right:0;top:0;height:62px;z-index:31;background:#f1f3f5;border-bottom:2px solid var(--k-main);box-sizing:border-box;display:block!important}
-html body.pc.fc-field #topBar:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;left:14px!important;top:8px!important;width:250px!important;height:46px!important;margin:0!important;padding:0!important;z-index:32;visibility:visible!important;display:block!important}
+html body.pc{--pcPlay:200px;--pcT:0px;--pcB:0px}
+html body.pc.fc-field #pcBar:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed;left:0;right:0;top:0;height:calc(62px + var(--pcT));z-index:31;background:#f1f3f5;border-bottom:2px solid var(--k-main);box-sizing:border-box;display:block!important}
+html body.pc.fc-field #topBar:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;left:14px!important;top:calc(8px + var(--pcT))!important;width:250px!important;height:46px!important;margin:0!important;padding:0!important;z-index:32;visibility:visible!important;display:block!important}
 html body.pc.fc-field #topBar>*:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){display:none!important}
 html body.pc.fc-field #topBar>#fcMode:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){display:flex!important;width:250px!important;height:46px!important;visibility:visible!important}
 html body.pc.fc-field #fcMode button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){flex:1 1 0!important;width:auto!important}
 html body.pc.fc-field #fcMode span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29),html body.pc.fc-field #fcNav button span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:22px!important;letter-spacing:.4px!important}
-html body.pc.fc-field #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;left:290px!important;top:7px!important;width:300px!important;height:46px!important;margin:0!important;padding:0!important;gap:10px!important;display:flex!important;z-index:32;visibility:visible!important}
+html body.pc.fc-field #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;left:290px!important;top:calc(7px + var(--pcT))!important;width:300px!important;height:46px!important;margin:0!important;padding:0!important;gap:10px!important;display:flex!important;z-index:32;visibility:visible!important}
 html body.pc.fc-field #fcNav button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){flex:1 1 0!important;width:auto!important;max-width:none!important;height:46px!important}
-html body.pc.fc-field #dLvp:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;right:39px;top:76px;width:134px;z-index:32;display:flex!important;flex-direction:column!important;gap:12px!important}
+html body.pc.fc-field #dLvp:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;right:39px;top:calc(76px + var(--pcT));width:134px;z-index:32;display:flex!important;flex-direction:column!important;gap:12px!important}
 html body.pc.fc-field #dLvp>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){width:134px!important;height:58px!important;flex:none!important;margin:0!important;box-sizing:border-box!important;min-width:0!important;min-height:0!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;padding:0 0 5px 14px!important;background:none!important;border:1px solid transparent!important;border-radius:0!important;box-shadow:none!important;outline:0!important;border-image:var(--k-ch) 14 fill / 14px!important;color:var(--k-main)!important;font:italic 800 23px/1 "FC Head"!important;letter-spacing:0!important;cursor:pointer}
 html body.pc.fc-field #dLvp>button span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font:inherit!important;letter-spacing:0!important;color:inherit!important;margin:0!important}
 html body.pc.fc-field #dLvp>button svg:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){width:24px!important;height:24px!important;flex:none!important;margin:0!important;position:static!important}
@@ -6368,21 +6371,21 @@ html body.pc.fc-field #dLvp>#dLv:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#
 html body.pc.fc-field #dLvp>#dLg:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){width:64px!important;height:52px!important;align-self:center!important;justify-content:center!important;padding:0 7px 5px 0!important}
 html body.pc.fc-field #dLvp>#dLg svg:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){width:29px!important;height:29px!important}
 html body.pc.fc-field.met #dLvp>#dLzo:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){visibility:hidden!important}
-html body.pc.fc-field #c2Beats:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;left:15px!important;top:calc(100vh - 139px)!important;width:calc(100vw - 212px)!important;height:54px!important;margin:0!important;z-index:32;visibility:visible!important;display:flex!important}
+html body.pc.fc-field #c2Beats:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;left:15px!important;top:calc(100vh - 139px - var(--pcB))!important;width:calc(100vw - 212px)!important;height:54px!important;margin:0!important;z-index:32;visibility:visible!important;display:flex!important}
 html body.pc.fc-field #c2Beats>i:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){height:54px!important}
 html body.pc #moSheet .sh:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){width:440px;left:0!important;right:0!important;margin:0 auto}
 html body.pc #moBuild .fx-sw:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){width:250px!important;height:46px!important}
 html body.pc #moBuild .fx-sw>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){flex:1 1 0!important;font-size:22px!important}
 html body.pc #moBuild .fx-sw>button span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:22px!important}
 html body.pc.fc-field.met #pcBar:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){z-index:0!important}
-html body.pc.fc-field.met #fieldWrap:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){z-index:1!important;position:fixed!important;left:0!important;top:62px!important;width:calc(100vw - 182px)!important;height:calc(100vh - 214px)!important;max-width:none!important;margin:0!important;padding:12px 14px 0!important;box-sizing:border-box!important}
+html body.pc.fc-field.met #fieldWrap:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){z-index:1!important;position:fixed!important;left:0!important;top:calc(62px + var(--pcT))!important;width:calc(100vw - 182px)!important;height:calc(100vh - 214px - var(--pcT) - var(--pcB))!important;max-width:none!important;margin:0!important;padding:12px 14px 0!important;box-sizing:border-box!important}
 html body.pc.fc-field.met #metDrawer:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){display:none!important}
 html body.pc.fc-field.met .fbar:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){height:0!important;margin:0!important;padding:0!important}
-html body.pc.fc-field.met #fGo2:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;left:auto!important;right:40px!important;top:calc(100vh - 76px)!important;width:var(--pcPlay)!important;height:54px!important;margin:0!important;font-size:30px!important;z-index:32}
-html body.pc.fc-field.met #nudgeBar:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;left:14px!important;top:calc(100vh - 76px)!important;width:calc(100vw - 68px - var(--pcPlay))!important;height:54px!important;margin:0!important;gap:10px!important;z-index:32}
+html body.pc.fc-field.met #fGo2:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;left:auto!important;right:40px!important;top:calc(100vh - 76px - var(--pcB))!important;width:var(--pcPlay)!important;height:54px!important;margin:0!important;font-size:30px!important;z-index:32}
+html body.pc.fc-field.met #nudgeBar:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;left:14px!important;top:calc(100vh - 76px - var(--pcB))!important;width:calc(100vw - 68px - var(--pcPlay))!important;height:54px!important;margin:0!important;gap:10px!important;z-index:32}
 html body.pc.fc-field.met #nudgeBar>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){height:54px!important;flex:1 1 0!important;max-width:none!important;width:auto!important}
 html body.pc.fc-field.met .fbpmrow>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){display:none!important}
-html body.pc.dLon #dL:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){top:62px!important;grid-template-columns:minmax(0,1fr) 28px!important;grid-template-rows:minmax(0,1fr) 82px!important}
+html body.pc.dLon #dL:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){top:calc(62px + var(--pcT))!important;grid-template-columns:minmax(0,1fr) 28px!important;grid-template-rows:minmax(0,1fr) calc(82px + var(--pcB))!important}
 html body.pc.dLon #dLrail:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){display:none!important}
 html body.pc.dLon #dLf #stage:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){left:0!important;right:158px!important;top:calc(116.3px - 16.93vh)!important;bottom:auto!important;height:calc(133.3vh - 443px)!important}
 html body.pc.dLon #dLname:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){left:18px!important;top:14px!important;font-size:34px!important;line-height:36px!important;height:38px!important;width:min(420px,32vw)!important}
@@ -6414,10 +6417,10 @@ html body.pc.dLon #dLinfo .r1 span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k1
 html body.pc.dLon #dLinfo .r1 b:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:20px!important}}`; document.head.appendChild(css);
   const bar=document.createElement('div'); bar.id='pcBar'; b.appendChild(bar);
   const vis=[...document.querySelectorAll('#field text')].find(t=>t.textContent==='VISITOR / BACK'); if(vis) vis.id='pcVis';
-  const set=()=>{ const on=b.classList.contains('lay-wide'); if(b.classList.contains('pc')===on) return; b.classList.toggle('pc',on);
+  const set=()=>{ const on=isPC?b.classList.contains('lay-wide'):MU.on&&nIW()>=700&&nIH()>=600; b.classList.toggle('pcu',on&&isPad&&nIH()>nIW()); if(b.classList.contains('pc')===on) return; b.classList.toggle('pc',on);
     if(on) b.appendChild(vp); else $('dLf').appendChild(vp);   // the button column serves both screens
     try{ nudgeUI(); layoutField(); freeLayout(); }catch(e){} };
-  const _layMode=layMode; layMode=function(){ _layMode(); set(); };
+  const _layMode=layMode; layMode=function(){ _layMode(); set(); }; window.fcPcSet=set;
   // −10 to +10 is the bottom row on the dial too, as on a phone
   const _nudge=nudgeUI; nudgeUI=function(){ _nudge(); if(b.classList.contains('pc')&&FC.mode==='field'&&freeOn&&view==='met'&&fPage==='tempo') $('nudgeBar').hidden=false; };
   (function tick(){ requestAnimationFrame(tick); if(b.classList.contains('pc')&&!DL.on) $('dLmu').classList.toggle('on',$('bMusic').classList.contains('on')); })();
@@ -6438,7 +6441,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=115;
+const APP_V=116;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6882,22 +6885,25 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   const names=new Set(P.map(p=>p.n)), nice=n=>n==='Sax'&&names.has('Tenor Sax')?'Alto Sax':n==='Tenor'?'Tenors':n;
   const spot=()=>{ let l=null; try{ l=localStorage.getItem('fc_spot'); }catch(e){} return l?P.findIndex(p=>p.l===l):-1; };
   const row=document.createElement('div'); row.className='srow'; row.id='spotRow'; row.innerHTML='<div class="sl"></div><button></button>'; $('verRow').after(row);
-  const ui=()=>{ const k=spot(); row.querySelector('.sl').innerHTML=(k<0?'My drill spot':'My drill spot: '+c2Esc(P[k].l))+'<small>'+(k<0?(P.length?'Not picked yet':'No drill in this show yet'):c2Esc(nice(P[k].n)))+'</small>'; row.querySelector('button').textContent=k<0?'Pick':'Change'; if(!P.length) hide(row.querySelector('button')); };
+  const front=()=>{ try{ return !!localStorage.getItem('fc_front'); }catch(e){ return false; } };   // the front ensemble has no spot on the field; picked here, it has its music (v116)
+  const ui=()=>{ const k=spot(); if(k<0&&front()){ row.querySelector('.sl').innerHTML='My drill spot: none<small>Front Ensemble</small>'; row.querySelector('button').textContent='Change'; return; } row.querySelector('.sl').innerHTML=(k<0?'My drill spot':'My drill spot: '+c2Esc(P[k].l))+'<small>'+(k<0?(P.length?'Not picked yet':'No drill in this show yet'):c2Esc(nice(P[k].n)))+'</small>'; row.querySelector('button').textContent=k<0?'Pick':'Change'; if(!P.length) hide(row.querySelector('button')); };
   const ORD=['Flute','Clarinet','Sax','Tenor Sax','Bari Sax','Trumpet','Mello','Trombone','Baritone','Tuba','Snare','Tenor','Bass Drum','Guard'];
   function secs(){ const g={}; P.forEach((p,k)=>(g[p.n]=g[p.n]||[]).push(k)); const at=n=>{ const i=ORD.indexOf(n); return i<0?99:i; };
     return Object.keys(g).sort((x,y)=>at(x)-at(y)).map(n=>[n,g[n].sort((x,y)=>P[x].l.localeCompare(P[y].l,undefined,{numeric:true}))]); }
-  function pickSec(){ const l=secs(), o=FCLook.popup(`<div class="lb big">Find your drill spot</div><p class="sub">Tap your section, then your number.</p><div class="gr" style="--n:3">${l.map(([n,a],i)=>`<button data-i="${i}">${c2Esc(nice(n))}<small>${c2Esc(a.length>1?P[a[0]].l+'–'+P[a[a.length-1]].l:P[a[0]].l)}</small></button>`).join('')}</div>`,()=>{});
+  function pickSec(){ const l=secs(), o=FCLook.popup(`<div class="lb big">Find your drill spot</div><p class="sub">Tap your section, then your number.</p><div class="gr" style="--n:3">${l.map(([n,a],i)=>`<button data-i="${i}">${c2Esc(nice(n))}<small>${c2Esc(a.length>1?P[a[0]].l+'–'+P[a[a.length-1]].l:P[a[0]].l)}</small></button>`).join('')}${window.fcMuSpot&&fcMuSpot.has()?'<button data-f="1">Front Ens.<small>no spot</small></button>':''}</div>`,()=>{});
+    { const f=o.querySelector('[data-f]'); if(f) f.onclick=()=>{ try{ localStorage.removeItem('fc_spot'); localStorage.setItem('fc_front','1'); }catch(x){} o.fcEnd(null); was=''; ui(); fcMuSpot.ask(); }; }
     o.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{ o.fcEnd(null); pickNum(l[+e.dataset.i]); }); }
   function pickNum([n,a]){ const now=spot(), o=FCLook.popup(`<div class="lb big">${c2Esc(nice(n))}</div><p class="sub">Your number is on your drill sheet.</p><div class="gr" style="--n:5">${a.map(k=>`<button data-k="${k}" class="${k===now?'go':''}">${c2Esc(P[k].l)}</button>`).join('')}</div>`,()=>{});
-    o.querySelectorAll('[data-k]').forEach(e=>e.onclick=()=>{ try{ localStorage.setItem('fc_spot',P[+e.dataset.k].l); }catch(x){} o.fcEnd(null); was=''; ui(); }); }
+    o.querySelectorAll('[data-k]').forEach(e=>e.onclick=()=>{ try{ localStorage.setItem('fc_spot',P[+e.dataset.k].l); localStorage.removeItem('fc_front'); }catch(x){} o.fcEnd(null); was=''; ui(); if(window.fcMuSpot) fcMuSpot.ask(); }); }
   row.querySelector('button').onclick=pickSec; ui();
   // the Drill opens on your spot: phone and computer follow it with its card open, the iPad marks it. FOLLOW still turns it off, and other dots still open their cards
   let was=''; const go=k=>{ DL.fol=true; dcOpen(k); };
   (function tick(){ requestAnimationFrame(tick); const at=DL.on?(dlState()==='show'?'follow':''):view==='drill'&&!freeOn?'mark':''; if(at===was) return;
     const k=spot(); if(!at&&DL.on){ dcClose(); if(DL.fol) $('dLzo').click(); } was=at; if(!at||k<0) return; if(at==='follow') go(k); else setMe(k); })();
   const _f=$('dLzo').onclick; $('dLzo').onclick=()=>{ const k=spot(); if(!DL.fol&&dc.k<0&&k>=0&&dlState()==='show') go(k); else _f(); };
-  setTab('field'); })();
+  window.fcSpot={at:spot,pick:pickSec,nice,ui}; setTab('field'); })();
 </script>
+<script src="/fc-music.js?v=116"></script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================
    One phone is MAIN (plays the clicks), the other is the REMOTE (play / stop, tempo, meter, pick chains and blocks; no editing).
