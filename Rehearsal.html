@@ -1821,7 +1821,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=120" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=121" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2145,7 +2145,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=120"></script>
+<script src="/fc-look.js?v=121"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const SONGI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/></svg>';
@@ -3593,9 +3593,11 @@ const apDot=()=>prefs.pulse==='dotted'&&/^(6|9|12)\/8$/.test(AP.ts)?1.5:1;   // 
 // what the music does around the spot: where it is (the added set goes after set at), and the block the meter and tempo come from
 function apSpot(){ const at=AP.edit?SETS.findIndex(s=>s.key===AP.edit)-1:AP.where==='after'?AP.i:Math.max(0,AP.i-1), next=AP.edit?SETS[at+1].p!==SETS[at].p||at===0:AP.where==='before'&&(apFirst()||SETS[AP.i].p!==SETS[AP.i-1].p);
   const p=SETS[at].s+0.99, own=BT.filter(b=>!addAt(b.p)); return {at,next,prev:own.filter(b=>b.p<p).pop(),foll:own.find(b=>b.p>p)}; }
-function apMusic(){ const s=apSpot(), r=runBuild('show'), its=r.chain.items.map((it,f)=>it.t==='ref'&&!r.blocks[it.id].add?{b:r.blocks[it.id],p:BT[r.meas[f][0].js[0]].p}:0).filter(Boolean), p=SETS[s.at].s+0.99;
-  const before=its.filter(x=>x.p<p).reverse(), after=its.filter(x=>x.p>p), list=s.next||!before.length?after:before, b=(list.find(x=>x.b.a===x.b.b)||list[0]||{b:{ts:[4,4],a:120}}).b, near=(list[0]||{b}).b;
-  if(!AP.own.ts) AP.ts=near.ts.join('/'); if(!AP.own.bpm) AP.bpm=Math.round(b.a); }
+// the tempo is the one right before the spot, whatever was there: earlier added measures and Show Setup's edits count, a speed-up gives where it got to, a rit. the tempo it came from. The show's last bar has no real end tempo, so it gives its start. Only at the start of the show is there nothing before
+function apMusic(){ const s=apSpot(), r=runBuild('show'), its=r.chain.items.map((it,f)=>it.t==='ref'?{b:r.blocks[it.id],p:BT[r.meas[f][0].js[0]].p}:0).filter(Boolean), p=SETS[s.at].s+0.99;
+  const before=its.filter(x=>x.p<p).reverse(), after=its.filter(x=>x.p>p&&!x.b.add), was=k=>{ const x=before[k]; if(!x) return 0; const {a,b}=x.b; if(b>=a) return k||after.length?b:a; const q=was(k+1); return q&&Math.abs(q-a)<a*0.1?q:a; };
+  const near=((s.next||!before.length?after:before)[0]||before[0]||{b:{ts:[4,4]}}).b;
+  if(!AP.own.ts) AP.ts=near.ts.join('/'); if(!AP.own.bpm) AP.bpm=Math.round(was(0)||(after[0]?after[0].b.a:120)); }
 function apUI(){ const now=AP.edit?SETS.find(s=>s.key===AP.edit):null, dup=!AP.edit&&apFirst()&&!!SETS[1].nm;
   document.querySelector('.apwhere').hidden=!!AP.edit; $('apDel').hidden=!AP.edit; $('apHead').textContent=AP.edit?'Edit measures':'Add measures'; $('apNewL').textContent=AP.edit?'Set':'New set'; $('apOk').textContent=AP.edit?'Save':'Add measures';
   document.querySelectorAll('#apSw button').forEach(b=>{ b.classList.toggle('on',b.dataset.w===AP.where); b.setAttribute('aria-pressed',b.dataset.w===AP.where); });
@@ -6516,7 +6518,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=120;
+const APP_V=121;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6941,6 +6943,10 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     r.onclick=async()=>{ let t=''; try{ t=await navigator.clipboard.readText(); }catch(e){} if(!dlg.open) return; dlg.close(); fcPlanOpen(()=>FCMet.paste(t)); }; at.after(r); }
   { const b=document.createElement('button'); b.id='planBtn'; b.innerHTML=PLANI+'<span>PLAN</span>'; b.onclick=()=>fcPlanOpen(); $('bMic').before(b); }
   function closeBuild(){ if(!layer) return; planUp=false; layer.remove(); layer=null; document.body.classList.remove('mobuild','planS'); rotApply(); try{ c2Render(); c2RenderTray(); }catch(e){} try{ metDrawer(); fGoUI(); }catch(e){} }
+  // SHOW SETUP and the recording's sync page open under BUILD's screen: take BUILD away first. SHOW SETUP's ‹ Settings puts it back
+  { let was=false; const _open=ssuOpen, _close=ssuClose, sy=$('syOpen'), _sy=sy.onclick;
+    ssuOpen=function(){ was=!!layer; closeBuild(); _open(); }; ssuClose=function(){ _close(); if(was){ was=false; openBuild(); } };
+    sy.onclick=e=>{ closeBuild(); return _sy.call(sy,e); }; }
   const _fcMode=fcMode; fcMode=function(m){ closeSet(); if(m==='prog'){ if(FC.mode!=='prog') openBuild(); return; } closeBuild(); return _fcMode(m); };
   if(!METONLY){ const _fcGo=fcGo; fcGo=function(k){ if(FC.mode==='prog'&&(k==='blocks'||k==='chains')){ _fcMode('field'); openBuild(k); return; } return _fcGo(k); };
     // a voice command answers on RUN, so BUILD steps out of the way
