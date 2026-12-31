@@ -3021,7 +3021,7 @@ function drumBuf(c){ if(DRB[c]&&DRB[c].sampleRate===ac.sampleRate) return DRB[c]
   for(let i=0;i<n;i++){ const t=i/sr, w=Math.random()*2-1; lp+=(w-lp)*.35; const hp=w-lp; ph+=T*f*(1+.5*Math.exp(-t/.012))/sr; let v;
     if(k===1) v=.62*hp*Math.exp(-t/.045)+.45*Math.sin(ph)*Math.exp(-t/.03);
     else if(k===2||k===7) v=.8*Math.sin(ph)*Math.exp(-t/.07)+.22*hp*Math.exp(-t/.008);
-    else if(k===3) v=(.85*Math.sin(ph)+.3*Math.sin(2*ph))*Math.exp(-t/.085)+.3*lp*Math.exp(-t/.01);
+    else if(k===3) v=(.55*Math.sin(ph)+.45*Math.sin(2*ph)+.25*Math.sin(3*ph))*Math.exp(-t/.085)+.35*lp*Math.exp(-t/.01);
     else if(k===4) v=.5*hp*Math.exp(-t/.28);
     else if(k===5) v=.32*hp;
     else v=.5*Math.sin(T*1650*t)*Math.exp(-t/.007)+.3*hp*Math.exp(-t/.005);

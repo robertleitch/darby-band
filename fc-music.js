@@ -17,11 +17,12 @@ const NOTEI=ic('<path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/
    the sets' counts add up exactly that way. A few sets have no beats in the app: their bars are listed in GAP, [printed bar, counts]. */
 const KEY=['m12','m3','m4','m5'], GAP={'36':['m4',[1,4],[2,4],[3,4],[4,4]],'40':['m4',[16,3],[17,4]],'42A':['m4',[26,4],[27,4]],'43':['m4',[28,6],[29,6]],'51A':['m4',[49,2],[50,3],[51,2],[52,3],[53,2],[54,3],[55,2],[56,3]],'56A':['m5',[13,2]]};
 let POS=null, HAS=false;
-function posBuild(){ if(POS) return POS; HAS=!SBX.on&&MV.length===4&&(MV[1].reh||[]).join()==='7,10,14,19,22,26,30,33,36,41,44,48'; POS=[]; let half=null;
+function posBuild(){ if(POS) return POS; HAS=!SBX.on&&!!MV[3]&&!MV[4]&&(MV[1].reh||[]).join()==='7,10,14,19,22,26,30,33,36,41,44,48'; POS=[]; let half=null;
   BT.forEach((t,j)=>{ let n=parseInt(t.m,10)||1; if(t.mv===2) n+=4;
     if(t.mv===2&&t.ts==='2/4'){ if(half==null) half=0; n=42+(half>>2); half++; }   // set 49: the app has four 2/4 bars where the music has two of 4/4
-    if(addAt(t.p)&&POS.length) n=POS[POS.length-1].n;
-    POS.push({p:t.p,mv:KEY[t.mv],n,b:t.b,bar:t.bar,ts:t.ts,j}); });
+    // a measure the director added has no music of its own: the page stays where it is
+    const o=addAt(t.p)&&POS[POS.length-1], k=KEY[t.mv]||(o?o.mv:'m12'); if(o) n=o.n;
+    POS.push({p:t.p,mv:k,n,b:t.b,bar:t.bar,ts:t.ts,j}); });
   SETS.forEach((s,i)=>{ const g=GAP[s.l]; if(!g||!i) return; const A=SETS[i-1].s, tot=g.slice(1).reduce((x,y)=>x+y[1],0), k=(s.s-A)/tot; if(POS.some(q=>q.p>A+1e-6&&q.p<=s.s+1e-6)) return; let c=0;
     g.slice(1).forEach(([n,len])=>{ POS.push({p:A+1+c*k,mv:g[0],n,b:1,bar:len,ts:'',j:null}); c+=len; }); });
   return POS.sort((x,y)=>x.p-y.p); }
@@ -371,21 +372,21 @@ window.fcMuSpot={has:()=>{ posBuild(); return HAS; },ask:()=>{ if(!MU.on) return
    The app's own notes stop at Part 4, and have no drums: SCORE takes those from the same file. */
 const AU=mk('button','mAU',SPKI+'<span>OFF</span>',$id('mcBar')); AU.hidden=true; AU.onclick=()=>$id('bMusic').click();
 const famG=id=>/^(tp|hn)/.test(id)?1:/^(tb|btb|bar|tu|bs|bcl)/.test(id)?2:/^(vb|mb|sy|ms|sop)/.test(id)?3:0;
-let NB=null, nbBusy=false, nbAt=0, nKey='', asked=false, couldPart=null;
+let NB=null, nbBusy=false, nbAt=0, nKey='', asked=false, couldPart=null, nbTold=false;
 const canPart=()=>{ if(SBX.on) return false; posBuild(); return HAS&&!(STU&&mySec()==='none'); }, partNow=()=>INFO&&canPart()?myPart('m3'):null;
-function nbLoad(){ if(nbBusy||(NB&&INFO)||Date.now()<nbAt) return; nbBusy=true; Promise.all([NB||muGet('notes'),base()]).then(([n])=>{ NB=n; }).catch(()=>{ nbAt=Date.now()+5000; }).finally(()=>{ nbBusy=false; fcPart.notes(); }); }
+function nbLoad(){ if(nbBusy||(NB&&INFO)||Date.now()<nbAt) return; nbBusy=true; Promise.all([NB||muGet('notes'),base()]).then(([n])=>{ NB=n; }).catch(()=>{ nbAt=Date.now()+5000; if(mus.on&&mus.part&&!nbTold){ nbTold=true; vShow('No sound for PART yet','It needs a signal the first time',true); } }).finally(()=>{ nbBusy=false; fcPart.notes(); }); }
 // a note's counts once the director's added measures are in: the same move the app's own notes get
 const moved=n=>{ let a=newCount(n[0]), z=newCount(n[1]); for(const s of ADDS){ const c0=s.s-s.c; if(a<=c0+.99&&z>c0+1) z=Math.min(z,c0+1); } return [a,z]; };
 function m17(l){ const x=SC.find(i=>i.ctl.t==='m17'), two=x&&chOf(x)==='twice', out=[]; for(const n of l){ if(n[0]>=65&&n[0]<69){ if(two){ out.push(n,[n[0]+4,n[1]+4,n[2]]); continue; } if(n[1]>=68.99&&n[2]>0){ out.push([n[0],73,n[2]]); continue; } } out.push(n); } return out; }
 window.fcPart={can:canPart,
-  build(n){ if(!NB||SBX.on) return n; posBuild(); if(!HAS) return n; const put=(l,g)=>l.map(q=>[...moved(q),q[2],g]);
+  build(n){ if(!NB&&mus.on&&mus.part&&!pv.on&&canPart()) return []; if(!NB||SBX.on) return n; posBuild(); if(!HAS) return n; const put=(l,g)=>l.map(q=>[...moved(q),q[2],g]);
     if(mus.on&&mus.part&&!pv.on){ const id=partNow(); if(!id) return []; const out=[]; KEY.forEach(mv=>{ const p=partIn(mv,id), l=p&&NB[mv][p[0]]; if(l) out.push(...put(mv==='m12'?m17(l):l,famG(p[0]))); }); return out; }
     const out=n.slice(), seen=new Set(); KEY.forEach(mv=>{ for(const id in NB[mv]){ const g=famG(id); for(const q of put(NB[mv][id],g)){ if(q[2]>0){ if(mv!=='m4') break; const k=q[0]+'|'+q[2]+'|'+g; if(seen.has(k)) continue; seen.add(k); } out.push(q); } } }); return out; },
   // which notes play now; now = the button was just tapped, so make them at once
   notes(now){ if(mus.on) nbLoad(); const k=[!!NB,mus.on&&mus.part&&!pv.on?'p:'+partNow():'s'].join(); if(k===nKey&&!now) return; const ch=k!==nKey; nKey=k; if(!ch) return; NOTES=buildNotes(); nNote=firstNoteFrom(count+.05); if(!now){ try{ mzStop(); }catch(e){} } },
   ui(){ const w=audWord(); [$id('dLmu'),$id('bMusic'),AU].forEach(e=>{ if(!e) return; let t=e.querySelector('span:not(.nt)')||[...e.childNodes].reverse().find(x=>x.nodeType===3); if(t&&t.textContent!==w){ t.textContent=w; } const l='Audio: '+w.toLowerCase(); if(e.getAttribute('aria-label')!==l) e.setAttribute('aria-label',l); });
     const c=canPart(); if(c!==couldPart){ couldPart=c; setMusicUI(); return; }
-    cls(AU,'on',mus.on); const h=!(!$id('dLmu').getClientRects().length&&FC.metChain&&RUN.id&&!SBX.on&&NOTES.length); if(AU.hidden!==h) AU.hidden=h;
+    cls(AU,'on',mus.on); const h=!(!$id('dLmu').getClientRects().length&&FC.metChain&&RUN.id&&!SBX.on&&(D.notes||[]).length); if(AU.hidden!==h) AU.hidden=h;
     // beside the loop button; on a phone with no room there, right above it
     if(!h){ const B=$id('mcBar'), l=$id('lpB'), m=$id('mcSw'), tf=getComputedStyle(m).transform, w=l.offsetLeft-m.offsetLeft-(tf==='none'?0:new DOMMatrix(tf).e)-m.offsetWidth-8; if(l.offsetWidth){ const up=b.classList.contains('lay-phoneP')&&w<60; cls(B,'auUp',up); const v=Math.min(80,Math.max(60,w))+'px'; if(!up&&AU.style.getPropertyValue('--auw')!==v) AU.style.setProperty('--auw',v); } } else cls($id('mcBar'),'auUp',false); } };
 // PART with no instrument yet: ask for the drill spot or the part. Closed without an answer: back to OFF
