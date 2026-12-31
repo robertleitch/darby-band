@@ -1813,7 +1813,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=111" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=112" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2132,7 +2132,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=111"></script>
+<script src="/fc-look.js?v=112"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -5628,7 +5628,7 @@ function dlRange(){ if(DL.mode==='show') return [0,LAST];
   const i=Math.min(NS-1,count>SETS[cur].s+1e-6?cur+1:cur+1); return [SETS[i-1].s,SETS[i].s]; }
 function dlScrub(f){ const [a,b]=DL.drag; let p=a+f*(b-a); p=Math.round(p); p=Math.max(a,Math.min(b,p)); if(p===count) return;
   count=p; cur=Math.min(NS-1,setIdxAtCount(p)); lastPanel=-1; try{ render(); infoLine(); }catch(e){} const s=$('dLst'), em=s.querySelector('em'); if(em) em.style.bottom=`calc(${f*100}% - 18px)`; }
-function dlActive(){ return document.body.classList.contains('lay-phoneL')&&onDrill()&&!ROT.on; }
+function dlActive(){ const b=document.body.classList; return (b.contains('lay-phoneL')||b.contains('pc'))&&onDrill()&&!ROT.on; }
 function dlApply(){ const on=dlActive(); if(on===DL.on) return; DL.on=on; const stg=$('stage'), f=$('dLf');
   if(on){ DL.home=stg.parentNode; DL.next=stg.nextSibling; f.insertBefore(stg,f.firstChild); }
   else if(DL.home){ DL.home.insertBefore(stg,DL.next); DL.fol=false; Z.s=1; try{ applyZoom(); }catch(e){} }
@@ -6203,7 +6203,7 @@ html body.turnPhone #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k1
     const n=dcEl.querySelector('.dcs2'); if(n) n.textContent=n.textContent.replace('Next · set ','Next '); };
   const _dlA=dlApply; dlApply=function(){ const was=DL.on; _dlA(); if(DL.on!==was) folOff(); };
   // room for the buttons beside the field: it depends on the screen only, never on what is loaded
-  const _lay=layoutField; layoutField=function(){ if(document.body.classList.contains('dLon')){ const f=$('dLf'), W=f.clientWidth, H=f.clientHeight, vb=$('field').viewBox.baseVal, fw=H*vb.width/vb.height, need=84;
+  const _lay=layoutField; layoutField=function(){ if(document.body.classList.contains('dLon')&&!document.body.classList.contains('pc')){ const f=$('dLf'), W=f.clientWidth, H=f.clientHeight, vb=$('field').viewBox.baseVal, fw=H*vb.width/vb.height, need=84;
     if(W&&H) f.style.setProperty('--vpL',Math.round(Math.max(0,W-need>=fw?2*need-(W-fw):need))+'px'); } _lay(); };
   // with nothing loaded, picking a set or a part (voice, the SHOW drawer) loads the show first
   let busy=false; const load=id=>{ busy=true; try{ metLoadRun(id,true); }finally{ busy=false; } };
@@ -6240,6 +6240,84 @@ html body.turnPhone #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k1
     if(!onDrill()) fcGo('drill'); })();
 })();
 
+/* ================= v112: the computer. The Drill uses the sideways phone's layout, bigger, with RUN | BUILD and MET | DRILL on top; the Met stands in the same places.
+   pc = a computer with a window big enough (a small window keeps the phone layouts). iPad and phones never get it. */
+const isPC=!METONLY&&!isPhoneDev()&&!/iPhone|iPad|iPod|Android/.test(navigator.userAgent)&&!(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>0);
+(function(){ if(!isPC) return; const b=document.body, vp=$('dLvp');
+  const css=document.createElement('style'); css.textContent=`/* ===== v112: the Drill and the Met on a computer. One layout for both, so nothing moves when you switch between them ===== */
+#pcBar{display:none}
+html body.pc{--pcPlay:200px}
+html body.pc.fc-field #pcBar:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed;left:0;right:0;top:0;height:62px;z-index:31;background:#f1f3f5;border-bottom:2px solid var(--k-main);box-sizing:border-box;display:block!important}
+html body.pc.fc-field #topBar:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;left:14px!important;top:8px!important;width:250px!important;height:46px!important;margin:0!important;padding:0!important;z-index:32;visibility:visible!important;display:block!important}
+html body.pc.fc-field #topBar>*:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){display:none!important}
+html body.pc.fc-field #topBar>#fcMode:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){display:flex!important;width:250px!important;height:46px!important;visibility:visible!important}
+html body.pc.fc-field #fcMode button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){flex:1 1 0!important;width:auto!important}
+html body.pc.fc-field #fcMode span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29),html body.pc.fc-field #fcNav button span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:22px!important;letter-spacing:.4px!important}
+html body.pc.fc-field #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;left:290px!important;top:7px!important;width:300px!important;height:46px!important;margin:0!important;padding:0!important;gap:10px!important;display:flex!important;z-index:32;visibility:visible!important}
+html body.pc.fc-field #fcNav button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){flex:1 1 0!important;width:auto!important;max-width:none!important;height:46px!important}
+html body.pc.fc-field #dLvp:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;right:39px;top:76px;width:134px;z-index:32;display:flex!important;flex-direction:column!important;gap:12px!important}
+html body.pc.fc-field #dLvp>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){width:134px!important;height:58px!important;flex:none!important;margin:0!important;box-sizing:border-box!important;min-width:0!important;min-height:0!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;padding:0 0 5px 14px!important;background:none!important;border:1px solid transparent!important;border-radius:0!important;box-shadow:none!important;outline:0!important;border-image:var(--k-ch) 14 fill / 14px!important;color:var(--k-main)!important;font:italic 800 23px/1 "FC Head"!important;letter-spacing:0!important;cursor:pointer}
+html body.pc.fc-field #dLvp>button span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font:inherit!important;letter-spacing:0!important;color:inherit!important;margin:0!important}
+html body.pc.fc-field #dLvp>button svg:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){width:24px!important;height:24px!important;flex:none!important;margin:0!important;position:static!important}
+html body.pc.fc-field #dLvp>#dLv:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29),html body.pc.fc-field #dLvp>button.on:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){border-image:var(--k-sec) 14 fill / 14px!important;color:#fff!important}
+html body.pc.fc-field #dLvp>#dLg:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){width:64px!important;height:52px!important;align-self:center!important;justify-content:center!important;padding:0 7px 5px 0!important}
+html body.pc.fc-field #dLvp>#dLg svg:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){width:29px!important;height:29px!important}
+html body.pc.fc-field.met #dLvp>#dLzo:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){visibility:hidden!important}
+html body.pc.fc-field #c2Beats:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;left:15px!important;top:calc(100vh - 139px)!important;width:calc(100vw - 212px)!important;height:54px!important;margin:0!important;z-index:32;visibility:visible!important;display:flex!important}
+html body.pc.fc-field #c2Beats>i:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){height:54px!important}
+html body.pc #moSheet .sh:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){width:440px;left:0!important;right:0!important;margin:0 auto}
+html body.pc #moBuild .fx-sw:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){width:250px!important;height:46px!important}
+html body.pc #moBuild .fx-sw>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){flex:1 1 0!important;font-size:22px!important}
+html body.pc #moBuild .fx-sw>button span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:22px!important}
+html body.pc.fc-field.met #pcBar:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){z-index:0!important}
+html body.pc.fc-field.met #fieldWrap:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){z-index:1!important;position:fixed!important;left:0!important;top:62px!important;width:calc(100vw - 182px)!important;height:calc(100vh - 214px)!important;max-width:none!important;margin:0!important;padding:12px 14px 0!important;box-sizing:border-box!important}
+html body.pc.fc-field.met #metDrawer:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){display:none!important}
+html body.pc.fc-field.met .fbar:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){height:0!important;margin:0!important;padding:0!important}
+html body.pc.fc-field.met #fGo2:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;left:auto!important;right:40px!important;top:calc(100vh - 76px)!important;width:var(--pcPlay)!important;height:54px!important;margin:0!important;font-size:30px!important;z-index:32}
+html body.pc.fc-field.met #nudgeBar:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){position:fixed!important;left:14px!important;top:calc(100vh - 76px)!important;width:calc(100vw - 68px - var(--pcPlay))!important;height:54px!important;margin:0!important;gap:10px!important;z-index:32}
+html body.pc.fc-field.met #nudgeBar>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){height:54px!important;flex:1 1 0!important;max-width:none!important;width:auto!important}
+html body.pc.fc-field.met .fbpmrow>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){display:none!important}
+html body.pc.dLon #dL:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){top:62px!important;grid-template-columns:minmax(0,1fr) 28px!important;grid-template-rows:minmax(0,1fr) 82px!important}
+html body.pc.dLon #dLrail:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){display:none!important}
+html body.pc.dLon #dLf #stage:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){left:0!important;right:158px!important;top:calc(116.3px - 16.93vh)!important;bottom:auto!important;height:calc(133.3vh - 443px)!important}
+html body.pc.dLon #dLname:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){left:18px!important;top:14px!important;font-size:34px!important;line-height:36px!important;height:38px!important;width:min(420px,32vw)!important}
+html body.pc.dLon #dLnx:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:16px!important;left:18px!important;bottom:66px!important;height:34px!important;line-height:20px!important;padding:7px 14px!important;max-width:none!important;width:max(200px,min(440px,calc(50vw - 280px)))!important;box-sizing:border-box!important}
+html body.pc.dLon #dLf #dLme:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:16px!important;left:auto!important;right:172px!important;bottom:66px!important;height:34px!important;line-height:20px!important;padding:7px 14px!important;width:max(200px,min(480px,calc(50vw - 240px)))!important}
+html body.pc.dLon #dLf #noteChip:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){right:14px!important;left:auto!important;top:calc(16.93vh - 100.3px)!important;transform:scale(1.15)!important;transform-origin:right top}
+html body.pc.dLon #notePeek:not([hidden]):not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){display:block!important;left:auto!important;right:200px!important;max-width:min(420px,46vw)!important;max-height:calc(100vh - 290px);overflow:auto;z-index:33}
+html body.pc.dLon #dLbot:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){grid-template-columns:112px minmax(0,1fr) 112px 64px 92px 64px var(--pcPlay)!important;grid-template-rows:54px!important;gap:10px!important;padding:6px 12px 8px!important}
+html body.pc.dLon #dLbot>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:24px!important;height:54px!important}
+html body.pc.dLon #dLbot>#dLgo:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:30px!important}
+html body.pc.dLon #dLinfo:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){padding:4px 14px 7px!important;height:54px!important}
+html body.pc.dLon #dLinfo .r1 span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:14px!important;line-height:15px!important}
+html body.pc.dLon #dLinfo .r1 b:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:27px!important;line-height:27px!important}
+html body.pc.dLon #pcVis:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){transform:translateY(2.2px)}
+html body.pc.dLon #dLf>.dotcard:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){left:14px!important;top:60px!important;bottom:auto!important;width:190px!important;height:min(334px,calc(100vh - 316px))!important;padding:10px 14px!important}
+html body.pc.dLon .dotcard .dcl:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){height:34px!important;line-height:34px!important;font-size:22px!important;min-width:50px}
+html body.pc.dLon .dotcard .dcn:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:27px!important}
+html body.pc.dLon .dotcard .dcs:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:18px!important;line-height:21px!important}
+html body.pc.dLon .dotcard .dcs2:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:17px!important}
+html body.pc.dLon .dotcard .dct span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:15px!important;line-height:18px!important}
+html body.pc.dLon .dotcard .dcprop:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:13px!important;line-height:15px!important}
+@media (max-width:1199px){
+html body.pc{--pcPlay:140px}
+html body.pc.dLon #dLbot:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){grid-template-columns:84px minmax(0,1fr) 84px 44px 66px 44px var(--pcPlay)!important;gap:6px!important}
+html body.pc.dLon #dLbot>button:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:19px!important;padding-left:4px!important;padding-right:4px!important}
+html body.pc.dLon #dLbot>#dLgo:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29),html body.pc.fc-field.met #fGo2:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:24px!important}
+html body.pc.dLon #dLinfo:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){padding:4px 6px 7px!important}
+html body.pc.dLon #dLinfo .r1 span:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:12px!important;letter-spacing:0!important}
+html body.pc.dLon #dLinfo .r1 b:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29){font-size:20px!important}}`; document.head.appendChild(css);
+  const bar=document.createElement('div'); bar.id='pcBar'; b.appendChild(bar);
+  const vis=[...document.querySelectorAll('#field text')].find(t=>t.textContent==='VISITOR / BACK'); if(vis) vis.id='pcVis';
+  const set=()=>{ const on=b.classList.contains('lay-wide'); if(b.classList.contains('pc')===on) return; b.classList.toggle('pc',on);
+    if(on) b.appendChild(vp); else $('dLf').appendChild(vp);   // the button column serves both screens
+    try{ nudgeUI(); layoutField(); freeLayout(); }catch(e){} };
+  const _layMode=layMode; layMode=function(){ _layMode(); set(); };
+  // −10 to +10 is the bottom row on the dial too, as on a phone
+  const _nudge=nudgeUI; nudgeUI=function(){ _nudge(); if(b.classList.contains('pc')&&FC.mode==='field'&&freeOn&&view==='met'&&fPage==='tempo') $('nudgeBar').hidden=false; };
+  (function tick(){ requestAnimationFrame(tick); if(b.classList.contains('pc')&&!DL.on) $('dLmu').classList.toggle('on',$('bMusic').classList.contains('on')); })();
+  set(); })();
+
 /* ================= the page sits in its place on the iPhone home-screen app =================
    After turning the phone sideways and back, iOS can leave the page one status bar too high (buttons under the clock, an empty band at the bottom),
    while fixed parts sit right. A 2px scroll down and back makes iOS put the page back at the top. The page itself never scrolls, so when it is already right nothing changes. */
@@ -6255,7 +6333,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=111;
+const APP_V=112;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6607,7 +6685,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   // BUILD: the new Blocks / Chains screens
   let layer=null;
   // BUILD's top bar sits exactly where RUN's is (below the clock and battery in the home-screen app), so nothing jumps
-  function layFit(){ if(!layer||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'')) return; const ps=planUp&&isPhoneDev()&&innerWidth>innerHeight; document.body.classList.toggle('planS',ps); if(ps||document.body.classList.contains('dLon')||!$('topBar').offsetHeight){ ['top','left','right','bottom'].forEach(k=>layer.style.removeProperty('padding-'+k)); return; } const r=$('topBar').getBoundingClientRect(), g=$('fGo2').getBoundingClientRect(), L=layer.getBoundingClientRect(), st=(k,v)=>layer.style.setProperty(k,Math.round(v)+'px','important');
+  function layFit(){ if(!layer||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'')) return; const ps=planUp&&isPhoneDev()&&innerWidth>innerHeight; document.body.classList.toggle('planS',ps); if(ps||(document.body.classList.contains('dLon')&&!document.body.classList.contains('pc'))||!$('topBar').offsetHeight){ ['top','left','right','bottom'].forEach(k=>layer.style.removeProperty('padding-'+k)); return; } const r=$('topBar').getBoundingClientRect(), g=$('fGo2').getBoundingClientRect(), L=layer.getBoundingClientRect(), st=(k,v)=>layer.style.setProperty(k,Math.round(v)+'px','important');
     if(r.top>0&&r.top<140) st('padding-top',r.top); if(METONLY) return;
     if(r.left>0&&r.left<60){ st('padding-left',r.left); st('padding-right',r.left); } const b=L.bottom-g.bottom; if(b>0&&b<120) st('padding-bottom',b); }
   addEventListener('resize',()=>requestAnimationFrame(layFit));
