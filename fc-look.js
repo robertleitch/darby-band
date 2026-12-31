@@ -143,6 +143,12 @@ const POPCSS=`
 #fcPop .ls button{height:auto!important;min-height:46px!important;padding:8px 12px 11px!important;font-size:19px!important;letter-spacing:.3px!important;overflow-wrap:anywhere!important}
 #fcPop .ls button.on.on.on.on.on{${box('act')}color:#fff!important}
 #fcPop .ls button:disabled{opacity:.45!important}
+/* a grid to tap: .lb.big title, .sub line, .gr with --n across; a small line can go under each name (the student's drill spot, v115) */
+#fcPop .lb.big{font-size:30px!important;line-height:1!important}
+#fcPop p.sub{margin:-4px 0 4px!important;font-size:15px!important;font-weight:500!important;color:#5d6773!important;text-align:left!important}
+#fcPop .gr{display:grid!important;grid-template-columns:repeat(var(--n),minmax(0,1fr))!important;gap:8px!important;overflow-y:auto!important;min-height:0!important}
+#fcPop#fcPop .gr.gr.gr button{height:52px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:0 2px 4px!important;font-size:20px!important;letter-spacing:0!important;white-space:nowrap!important}
+#fcPop .gr small{${TEXT}font-size:12px!important;line-height:1!important;font-weight:500!important;font-style:normal!important;letter-spacing:0!important;color:#5d6773!important}
 #fcPop .sw{height:64px!important;clip-path:${CUT(8)}}
 #fcPop label{${HEAD}display:flex!important;align-items:center!important;gap:12px!important;font-size:20px!important;color:var(--k-main)!important}
 #fcPop label input{flex:1!important;min-width:0!important}
@@ -841,6 +847,7 @@ select.field{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
    Comes last, over MET and FULL. RW is the width of the upright screen, also when the phone is held sideways. PLAN is on the Met and BUILD, not on the Drill's top row. */
 const RW='var(--rw,100vw)', PHM=['body.lay-phoneP','body.lay-phoneL'];
 const onPhone=(met,build)=>PHM.flatMap(b=>[...met.map(x=>`${b}.freem #topBar ${x}`),...build.map(x=>`${b} #moBuild ${x}`)]).join(',');
+const STUP=(met,build)=>onPhone(met,build).replace(/body\./g,'body.stu.');
 const TOP=`
 .fx-ret,.fx-ret span{font-size:20px!important;letter-spacing:.5px!important}
 #planBtn,.fx-planb{height:44px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;margin:0!important;padding:0 2px 4px!important}
@@ -861,6 +868,10 @@ ${onPhone(['#fcMode'],['.fx-sw'])}{width:clamp(112px,calc((${RW} - 429px)*99),15
 ${onPhone(['#fcMode>button'],['.fx-sw>button'])}{flex:1 1 0!important;width:auto!important;min-width:0!important;gap:clamp(0px,calc((${RW} - 429px)*99),6px)!important}
 ${onPhone(['#fcMode>button svg'],['.fx-sw>button svg'])}{width:clamp(0px,calc((${RW} - 429px)*99),18px)!important;margin-left:0!important}
 /* PLAN: TO-DO | SCHEDULE, folding boxes, day tags, the add box and the month */
+/* a student (v115) has nothing beside RUN and BUILD but the gear, so it fills the row */
+${STUP(['#fcMode'],['.fx-sw'])}{flex:1 1 0!important;width:auto!important}
+${STUP(['#fcMode>button svg'],['.fx-sw>button svg'])}{width:18px!important}
+${STUP(['#fcMode>button'],['.fx-sw>button'])}{gap:6px!important}
 #moBuild .fx-sw.fx-psw,${PHM.map(b=>b+' #moBuild .fx-sw.fx-psw').join(',')}{width:auto!important;flex:0 1 214px!important}
 #moBuild .fx-sw.fx-psw>button,${PHM.map(b=>b+' #moBuild .fx-sw.fx-psw>button').join(',')}{flex:1 1 0!important;width:auto!important;min-width:0!important}
 .fx-ret{flex:0 1 150px!important}
@@ -894,7 +905,7 @@ body.planS #moBuild,body.dLon #moBuild{padding:14px max(16px,env(safe-area-inset
 `;
 
 window.FCLook={theme,
-  icon:c=>ico(c,''),ask,yes,tell,
+  icon:c=>ico(c,''),ask,yes,tell,popup,
   setup(){ theme('#253d56','#406a96','#ecf3fb'); add('fcLookS',SETUP); },
   met(){ add('fcLook',MET+TOP); },
   full(){ add('fcLook',MET+FULL+TOP); },

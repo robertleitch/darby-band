@@ -324,7 +324,7 @@ function render(){if(!root)return;closePop(true);if(UI.plan){planPage();return}
  root.innerHTML=`<div class="fx-top"><div class="fx-sw"><button data-mode="run" class="${run?'on':''}">${ICON.run}RUN</button><button data-mode="build" class="${run?'':'on'}">${ICON.build}BUILD</button></div>
   <button class="fx-act fx-gear" aria-label="Settings">⚙</button>
   ${opts.onPlan?`<button class="fx-ch fx-planb" id="fxPlan">${ICON.plan}<span>PLAN</span></button>`:''}
-  ${opts.voice?`<button class="fx-voice" id="fxVoice">${opts.voice}</button>`:`<button class="fx-fc" id="fxHome" title="Back to the opening screen"><img src="${opts.logo||''}" alt=""><span>Field Commander</span></button>`}</div>`+(run?runHTML():buildHTML());
+  ${opts.voice?`<button class="fx-voice" id="fxVoice">${opts.voice}</button>`:!opts.onHome?'':`<button class="fx-fc" id="fxHome" title="Back to the opening screen"><img src="${opts.logo||''}" alt=""><span>Field Commander</span></button>`}</div>`+(run?runHTML():buildHTML());
  $$('[data-mode]').forEach(b=>b.onclick=()=>{if(opts.store){if(b.dataset.mode==='run'&&opts.onRun)opts.onRun();else if(UI.chain){UI.chain=null;render()}return}UI.drawer=false;if(DB.mode===b.dataset.mode&&b.dataset.mode==='build'&&UI.chain){UI.chain=null}DB.mode=b.dataset.mode;save();render()});
  if($('#fxHome'))$('#fxHome').onclick=()=>{stop();opts.onHome&&opts.onHome()};
  if($('#fxPlan'))$('#fxPlan').onclick=()=>opts.onPlan();
