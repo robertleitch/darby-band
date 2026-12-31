@@ -2648,7 +2648,7 @@ const chips=$('chips');
 const VOICES=[['acc','>','Accent'],['q','♩','Beat'],['e','♪','8ths'],['s','♬','16ths'],['t','3','Triplets'],['f','5','Fives']];
 const prefs={pats:{},tsD:4,grp:'',pulse:'note',pat:{acc:[1,0,0,0,0,0,0,0,0,0,0,0],q:Array(12).fill(1),e:Array(12).fill(0),s:Array(12).fill(0),t:Array(12).fill(0)},
   mix:{acc:100,q:85,e:65,s:55,t:65,f:50}, testBpm:120, mute:{acc:0,q:0,e:0,s:0,t:0,f:0}, snd:'pip',ci:1,ciMode:'std',ciStd:4,ciCustom:6,bpm:0,run:'show',loop:false,unit:'counts',show:'both',tsrc:'steady'};
-function save(){ try{ localStorage.setItem('rm_prefs',JSON.stringify({view,pats:prefs.pats,tsD:prefs.tsD,grp:prefs.grp,pulse:prefs.pulse,testBpm:prefs.testBpm,mix:prefs.mix,mute:prefs.mute,met:metMode,flip:flipped,spd:$('speed').value,ci:prefs.ci,fdb:prefs.fdb,loopCi:prefs.loopCi,cheat:prefs.cheat,mloop:prefs.mloop,green:prefs.green,ciMode:prefs.ciMode,snd:prefs.snd,ciStd:prefs.ciStd,ciCustom:prefs.ciCustom,bpm:prefs.bpm,run:prefs.run,loop:prefs.loop,freeTs:prefs.freeTs,unit:prefs.unit,show:prefs.show,tsrc:prefs.tsrc,down:$('cDown').checked,
+function save(){ try{ localStorage.setItem('rm_prefs',JSON.stringify({view,pats:prefs.pats,tsD:prefs.tsD,grp:prefs.grp,pulse:prefs.pulse,testBpm:prefs.own||prefs.testBpm,mix:prefs.mix,mute:prefs.mute,met:metMode,flip:flipped,spd:$('speed').value,ci:prefs.ci,fdb:prefs.fdb,loopCi:prefs.loopCi,cheat:prefs.cheat,mloop:prefs.mloop,green:prefs.green,ciMode:prefs.ciMode,snd:prefs.snd,ciStd:prefs.ciStd,ciCustom:prefs.ciCustom,bpm:prefs.bpm,run:prefs.run,loop:prefs.loop,freeTs:prefs.freeTs,unit:prefs.unit,show:prefs.show,tsrc:prefs.tsrc,down:$('cDown').checked,
   click:$('cClick').checked,accent:$('cAccent').checked,labels:$('cLabels').checked,paths:$('cPaths').checked,grid:$('cGrid').checked,props:$('cProps').checked}));
   localStorage.setItem('rm_sections',JSON.stringify(sections)); }catch(e){} }
 
@@ -3538,14 +3538,16 @@ function tapTempo(){ const t=performance.now(); if(taps.length&&t-taps[taps.leng
 const wheel=$('wheel'); for(let k=0;k<36;k++){ const i=document.createElement('i'); i.className='t'; i.style.transform=`rotate(${k*10}deg) translateY(-${47}cqw)`; wheel.appendChild(i); }
 function tickPos(){ const w=wheel.clientWidth; wheel.querySelectorAll('.t').forEach((e,k)=>e.style.transform=`rotate(${k*10+180}deg) translateY(${w*0.44}px)`); }
 let dialAng=0;
-function setDial(bpm,fromDrag){ if(!fromDrag) dialAng=((bpm-120)*10)%360;
+function setDial(bpm,fromDrag){ if(!fromDrag&&!drag) dialAng=((bpm-120)*10)%360;
   const w=wheel.clientWidth, R=w*0.355, k=$('knob'), a=(dialAng-90)*Math.PI/180, kw=k.offsetWidth;
   k.style.left=(w/2+R*Math.cos(a)-kw/2)+'px'; k.style.top=(w/2+R*Math.sin(a)-kw/2)+'px'; k.style.margin='0'; $('dVal').textContent=Math.round(bpm); }
 let drag=null;
 function angAt(e){ const r=wheel.getBoundingClientRect(); return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI; }
-wheel.addEventListener('pointerdown',e=>{ wheel.setPointerCapture(e.pointerId); drag={a:angAt(e),acc:0,b0:prefs.testBpm}; e.preventDefault(); });
+wheel.addEventListener('pointerdown',e=>{ wheel.setPointerCapture(e.pointerId); drag={a:angAt(e),acc:0,b0:prefs.testBpm,v:prefs.testBpm,f0:C2.on||songOn()?CHF:0}; e.preventDefault(); });
 wheel.addEventListener('pointermove',e=>{ if(!drag) return; const a=angAt(e); let d=a-drag.a; if(d>180) d-=360; if(d<-180) d+=360; drag.a=a; drag.acc+=d; dialAng+=d;
-  const nb=Math.max(30,Math.min(300,Math.round(drag.b0+drag.acc/10))); if(nb!==prefs.testBpm){ setTestBpm(nb); freeUI(); try{ navigator.vibrate&&navigator.vibrate(4); }catch(_){} }
+  const nb=Math.max(30,Math.min(300,Math.round(drag.b0+drag.acc/10)));
+  if(drag.f0){ if(nb!==drag.v){ drag.v=nb; songTo(nb,drag.b0,drag.f0); try{ navigator.vibrate&&navigator.vibrate(4); }catch(_){} } }   // a song is loaded: the turn is a percentage of the whole song
+  else if(nb!==prefs.testBpm){ setTestBpm(nb); freeUI(); try{ navigator.vibrate&&navigator.vibrate(4); }catch(_){} }
   setDial(prefs.testBpm,true); });
 ['pointerup','pointercancel'].forEach(ev=>wheel.addEventListener(ev,()=>{ drag=null; }));
 function openDial(){ $('dScrim').hidden=false; $('dial').hidden=false; requestAnimationFrame(()=>{ tickPos(); setDial(prefs.testBpm,false); }); }
@@ -3654,7 +3656,8 @@ function wordsToNums(s){ // "one twenty" -> 120, "one hundred twenty" -> 120, "n
     out.push(String(v)); }
   return oddSets(out.join(' ')); }
 const metFree=()=>freeOn&&view==='met';
-function vStart(){ if(freeOn&&view==='met'){ if(!testing){ testStart(); playLabel(); } return 'Start'; } if(!playing) play(); return 'Play'; }
+function vStart(){ if(freeOn&&view==='met'){ if(!testing){ if(songOn()){ const go=()=>{ if(!testing) $('fGo2').click(); }; if(VQ.on) VQ.q.push(go); else go(); }   // what is loaded, the same as pressing PLAY
+      else { testStart(); playLabel(); } } return 'Start'; } if(!playing) play(); return 'Play'; }
 function vStop(){ if(testing){ testStop(); playLabel(); } if(playing) stop(); return 'Stop'; }
 function vTempo(n,rel){ // free metronome: bpm; show: percent of score tempo
   if(metFree()||!view||freeOn){ const v=rel?prefs.testBpm+n:n; setTestBpm(v); freeUI(); return `Tempo ${prefs.testBpm}`; }
@@ -3670,7 +3673,7 @@ function runVoice(raw){
   if(has(/\b(metronome only|met only|free metronome)\b/)){ const off=has(/\boff\b/); setView('met'); setFree(!off); return off?'Metronome only off':'Metronome only on'; }
   if(has(/\b(drill|field) (view|screen)?\b|\bshow (the )?drill\b/)){ setView('drill'); return 'Drill view'; }
   if(has(/\bmet(ronome)? (view|screen)\b/)){ setView('met'); return 'Met view'; }
-  if((n=num(/(?:time signature|meter|in) (\d+) (?:over |by |\/ )?(\d+)/))!==null){ const m=s.match(/(?:time signature|meter|in) (\d+) (?:over |by |\/ )?(\d+)/); const a=+m[1], d=+m[2]; if([2,4,8,16].includes(d)&&a>=1&&a<=12){ if(!freeOn){ setView('met'); setFree(true); } setFreeTs(a,d); return `Time ${a}/${d}`; } }
+  if((n=num(/(?:time signature|meter|in) (\d+) (?:over |by |\/ )?(\d+)/))!==null){ const m=s.match(/(?:time signature|meter|in) (\d+) (?:over |by |\/ )?(\d+)/); const a=+m[1], d=+m[2]; if([2,4,8,16].includes(d)&&a>=1&&a<=12){ if(!freeOn){ setView('met'); setFree(true); } if(C2.on||songOn()) return 'The time signature follows '+c2Cur().name; setFreeTs(a,d); return `Time ${a}/${d}`; } }
   if(has(/\b(16th|sixteenth|sixteenths|16 th)s?\b/)) return vSub('s');
   if(has(/\btriplet/)) return vSub('t');
   if(has(/\b(8th|eighth|eighths|8 th)s?\b/)) return vSub('e');
@@ -3919,6 +3922,8 @@ function setIdx(lab){ lab=String(lab).toUpperCase().replace('_','-'); let k=SETS
 function runName(id){ id=id||prefs.run; return id==='show'?'Full show':id==='move'?'This move':id.startsWith('p:')?id.slice(2):id.startsWith('v:')?vrLabel(id):id.startsWith('s:')?secName(sections[+id.slice(2)]):id; }
 function setRun(id){ if(testing){ testStop(); playLabel(); } if(freeOn) setFree(false); if(view==='mset') setView('drill');
   prefs.run=id; goSet(id==='show'?0:id==='move'?Math.max(1,cur):rangeOf(id)[0]); runChips(); drawLoopZone(); save(); }
+// what "play" plays, by name: the song or chain that is loaded; on the plain metronome there is none
+function vName(w){ const c=songOn()?c2Cur():window.fcChainMine&&fcChainMine(); return c?w+' · '+c.name:metFree()?w:w+' · '+runName(); }
 function vRun(raw){
   let s=' '+wordsToNums(raw).replace(/&/g,' and ').replace(/\s+/g,' ')+' ';
   s=s.replace(/\b(queue|q|cute|kew|cu)\b/g,'cue');   // how "cue" tends to come back from speech
@@ -3933,10 +3938,11 @@ function vRun(raw){
   const cue=/\bcue\b/.test(s);
   const go=!cue&&(/\b(run|play|start|begin)\b|\bgo\b(?! to)/.test(s));
   const L='(\\d{1,2}(?:_\\d+|[a-h]\\d*(?![a-z]))?)', SEP='(?: to| through| thru| till| until| and| -)? ';
-  const fin=(id,txt)=>{ if(playing) stop(); setRun(id); if(go) vStart(); return go?'▶ Play · '+(txt||runName(id)):(cue?'Cued · '+(txt||runName(id))+' · say “play”':(txt||runName(id))); };
+  const own=songOn()&&!RUN.id;   // your own chain is on the Met: load the part in its place there, then play it
+  const fin=(id,txt)=>{ if(playing) stop(); if(own) metLoadRun(id); else setRun(id); if(go) vStart(); return go?'▶ Play · '+(txt||runName(id)):(cue?'Cued · '+(txt||runName(id))+' · say “play”':(txt||runName(id))); };
   if(cue&&/^\s*(cue|cue it|cue it up|cue up|cue that|cue again)\s*$/.test(s)){ const id=prefs.run; if(playing) stop(); goSet(id==='show'?0:id==='move'?cur:rangeOf(id)[0]); return `Cued · ${runName(id)} · say “play”`; }
-  if(go&&/^\s*(run|run it|go|play|start|begin)\s*$/.test(s)){ if(!playing) vStart(); return `▶ Play · ${runName()}`; }
-  if(/\b(again|one more time|from the top|run it back|take it again|same thing)\b/.test(s)){ const id=prefs.run; if(playing) stop(); goSet(id==='show'?0:id==='move'?cur:rangeOf(id)[0]); vStart(); return `▶ Again · ${runName(id)}`; }
+  if(go&&/^\s*(run|run it|go|play|start|begin)\s*$/.test(s)){ if(!playing) vStart(); return vName('▶ Play'); }
+  if(/\b(again|one more time|from the top|run it back|take it again|same thing)\b/.test(s)){ const id=prefs.run; if(playing) stop(); goSet(id==='show'?0:id==='move'?cur:rangeOf(id)[0]); vStart(); return vName('▶ Again'); }
   if(/\b(whole|entire|full) show\b|\brun (the )?show\b/.test(s)) return fin('show','Full show');
   let m;
   if((m=s.match(/\bparts? (\d)\b(?:(?: to| through| thru| and| -)? (\d)\b)?/))){ const x=+m[1], y=m[2]?+m[2]:x;
@@ -4486,7 +4492,7 @@ const CRV={lin:t=>t,late:t=>t*t,early:t=>1-(1-t)*(1-t),s:t=>(1-Math.cos(Math.PI*
 const CRVN={lin:'Straight',late:'Late',early:'Early',s:'S-curve'};
 
 /* turn a chain's items into playable segments (follow / loop / count-in pick up their neighbours) */
-function c2Resolve(items){ let prev={bpm:prefs.testBpm||120,ts:[4,4]}; const segs=items.map(it=>{
+function c2Resolve(items){ let prev={bpm:prefs.own||prefs.testBpm||120,ts:[4,4]}; const segs=items.map(it=>{
     if(it.t==='ref'){ const b=libGet(it.id); if(!b) return {k:'skip'}; prev={bpm:b.b,ts:[...b.ts]}; return {k:'play',ts:[...b.ts],a:b.a,b:b.b,bars:b.bars,chg:b.chg||'smooth',crv:b.crv||'lin'}; }
     if(it.t==='follow') return {k:'play',ts:[...prev.ts],a:prev.bpm,b:prev.bpm,bars:it.bars||1,chg:'smooth',crv:'lin',fol:1};
     if(it.t==='loop') return {k:'loop',ts:[...prev.ts],a:prev.bpm,b:prev.bpm};
@@ -4495,7 +4501,7 @@ function c2Resolve(items){ let prev={bpm:prefs.testBpm||120,ts:[4,4]}; const seg
     if(it.t==='div') return {k:'div'}; return {k:'skip'}; });
   segs.forEach((s,i)=>{ if(s.k!=='wait') return; let nx=null; for(let j=i+1;j<segs.length;j++){ if(segs[j].k==='play'||segs[j].k==='loop'){ nx=segs[j]; break; } if(segs[j].k==='wait') break; }
     if(!nx){ for(let j=i-1;j>=0;j--) if(segs[j].k==='play'||segs[j].k==='loop'){ nx={ts:segs[j].ts,a:segs[j].b}; break; } }
-    s.ts=nx?[...nx.ts]:[4,4]; s.a=nx?nx.a:(prefs.testBpm||120); });
+    s.ts=nx?[...nx.ts]:[4,4]; s.a=nx?nx.a:(prefs.own||prefs.testBpm||120); });
   return segs; }
 function c2Span(bpm,ts){ const [n,d]=ts, q=60/bpm; return (prefs.pulse==='dotted'&&d===8&&n%3===0&&n>=6)?q/3:q*4/d; }
 function c2Tempo(s,bar,beat){ if(s.a===s.b) return s.a; const n=s.ts[0], N=s.bars; let f;
@@ -4755,6 +4761,7 @@ const _freePages2=freePages; freePages=function(){ _freePages2(); if(fPage==='ch
 
 /* ---- Start / Stop ---- */
 fGo.onclick=()=>{ if(testing){ if(C2.on) c2Stop(); else if(CH.on) chStop(); else testStop(); playLabel(); fGoUI(); return; }
+  if(fPage==='tempo'&&songOn()){ c2Start(C2.resume!=null&&C2.chain===CHS.sel?C2.resume:0); playLabel(); fGoUI(); return; }   // the dial plays the song that is loaded
   if(fPage==='chain'&&C2UI.sub==='blocks'){ C2UI.sub='build'; c2Save(); c2Pages(); return; }
   if(fPage==='chain'&&C2UI.sub==='quick'){ chStart(); }
   else if(fPage==='chain'&&C2UI.unl){ testStart(); }
@@ -4764,8 +4771,8 @@ const c2Waiting=()=>{ if(!C2.on||C2.inCi) return false; const s=C2.segs[C2.cur];
 const _fGoUI2=fGoUI; fGoUI=function(){ _fGoUI2(); const g2=$('fGo2'), st=$('fStop2'); const tap=metOnly()&&testing&&C2.on&&c2Waiting(); C2.waitUI=tap; if(st) st.hidden=true; try{ c2Bars(); }catch(e){}
   if(g2){ g2.classList.toggle('tap',tap); g2.classList.remove('back'); if(!tap) g2.classList.remove('armed'); }
   if(tap){ g2.textContent='GO'; return; }
-  if(!metOnly()||testing||fPage!=='chain') return;
-  const back=C2UI.sub==='blocks'; const lab=back?'◀  BACK TO CHAIN':C2UI.sub==='quick'?'▶  PLAY QUICK CHAIN':(C2.resume!=null&&C2.resume!==C2.tied&&C2.chain===CHS.sel&&!C2UI.unl?'▶  CONTINUE':'▶  PLAY');
+  if(!metOnly()||testing||!(fPage==='chain'||songOn())) return;
+  const sub=fPage==='chain'?C2UI.sub:'run', back=sub==='blocks'; const lab=back?'◀  BACK TO CHAIN':sub==='quick'?'▶  PLAY QUICK CHAIN':(C2.resume!=null&&C2.resume!==C2.tied&&C2.chain===CHS.sel&&!C2UI.unl?'▶  CONTINUE':'▶  PLAY');
   [fGo,g2].forEach(b=>{ if(b){ b.textContent=lab; b.classList.toggle('back',back); } }); };
 // bottom bar while a chain plays:  −1 · ■ STOP · TAP · +1   (nothing moves, TAP always says TAP)
 (function(){ const g2=$('fGo2'); if(!g2) return; const st=document.createElement('button'); st.id='fStop2'; st.className='fstop2'; st.textContent='■  STOP'; st.hidden=true; g2.parentNode.insertBefore(st,g2);
@@ -5120,13 +5127,13 @@ function runInfo(r){ if(r.info) return r.info; const js={}, out={}; Object.keys(
   return r.info=out; }
 const bkSpan=(a,b)=>a==null||a===''?'':String(a)===String(b)?String(a):a+'–'+b, bkN=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 const bkTo='<svg viewBox="0 0 24 18" role="img" aria-label="to"><path d="M2 9h19M14 2.5L21 9l-7 6.5"/></svg>';
-function metLoadRun(id,quiet){ const r=runBuild(id); if(!r) return; if(testing){ if(C2.on) c2Stop(); else testStop(); } if(playing) stop();
+function metLoadRun(id,quiet){ const r=runBuild(id); if(!r) return; ownKeep(); if(testing){ if(C2.on) c2Stop(); else testStop(); } if(playing) stop();
   Object.assign(RUN,{info:null},r,{id}); CHF=1; try{ localStorage.setItem('rm_run',id); localStorage.setItem('rm_chf','1'); }catch(e){}
   prefs.run=id; try{ goSet(r.a); runChips(); drawLoopZone(); save(); }catch(e){}
   C2UI.unl=false; C2.resume=null; C2UI.sel=-1; C2UI.sub='run'; FC.metChain=true; FC.drawer=false; fcSaveMC(); c2Save();
   if(FC.mode==='field'&&freeOn){ fPage='chain'; fMix=false; freePages(); } c2Render(); metDrawer(); fGoUI(); }
-const _metLoadChain31=metLoadChain; metLoadChain=function(i){ RUN.id=null; CHF=1; try{ localStorage.removeItem('rm_run'); localStorage.setItem('rm_chf','1'); }catch(e){} _metLoadChain31(i); };
-const _metUnload31=metUnload; metUnload=function(){ RUN.id=null; CHF=1; try{ localStorage.removeItem('rm_run'); localStorage.setItem('rm_chf','1'); }catch(e){} _metUnload31(); nudgeUI(); };
+const _metLoadChain31=metLoadChain; metLoadChain=function(i){ ownKeep(); RUN.id=null; CHF=1; try{ localStorage.removeItem('rm_run'); localStorage.setItem('rm_chf','1'); }catch(e){} _metLoadChain31(i); };
+const _metUnload31=metUnload; metUnload=function(){ RUN.id=null; CHF=1; try{ localStorage.removeItem('rm_run'); localStorage.setItem('rm_chf','1'); }catch(e){} _metUnload31(); ownBack(); nudgeUI(); };
 // Nudge bar scales the loaded chain's tempos (display and playback)
 let _c2Scale=false;
 const _c2Resolve31=c2Resolve; c2Resolve=function(items){ const segs=_c2Resolve31(items); if(_c2Scale&&CHF!==1) segs.forEach(x=>{ if(x.a!=null) x.a*=CHF; if(x.b!=null) x.b*=CHF; }); return segs; };
@@ -5135,8 +5142,26 @@ const _c2RenderGrid31=c2RenderGrid; c2RenderGrid=function(){ _c2Scale=metScaled(
 const _c2Start31=c2Start; c2Start=function(from){ _c2Scale=metScaled(); try{ _c2Start31(from); } finally{ _c2Scale=false; } };
 function chainBase(){ const c=c2Cur(); if(!c) return 120; const segs=_c2Resolve31(c2Flat(c.items).map(x=>x.it)); const s=segs.find(x=>x.k==='play'||x.k==='loop'); return s?s.a:120; }
 function setCHF(f){ f=Math.max(0.4,Math.min(2.5,f)); const r=f/CHF; if(Math.abs(r-1)<1e-6) return; CHF=f; try{ localStorage.setItem('rm_chf',String(f)); }catch(e){}
-  if(C2.on&&C2.segs){ C2.segs.forEach(x=>{ if(x.a!=null) x.a*=r; if(x.b!=null) x.b*=r; }); C2.durs=C2.segs.map(c2Dur); }
+  if(C2.on&&C2.segs){ C2.segs.forEach(x=>{ if(x.a!=null) x.a*=r; if(x.b!=null) x.b*=r; }); C2.durs=C2.segs.map(c2Dur);
+    tLog.forEach(x=>{ if(x.bpm) x.bpm*=r; });   // only the number on the screen: the clicks already on their way keep their time
+    const w=C2.segs[C2.cur]; if(!w||w.k==='wait'){ prefs.testBpm=Math.round(prefs.testBpm*r); try{ setDial(prefs.testBpm,false); }catch(e){} } }
+  else songUI();
   c2RenderGrid(); try{ c2Progress(true); }catch(e){} metTitle(); }
+/* v119: with a song or chain loaded the dial is the song's, playing or stopped: it shows the tempo and time signature PLAY starts with, and turning it (or TAP, voice) changes the whole song by a percentage, through CHF.
+   prefs.own = the metronome's own tempo, put aside while something is loaded. */
+let SONG=null;
+function songOn(){ if(!FC.metChain||C2UI.unl||!metOnly()||FC.mode!=='field') return false; const c=c2Cur(); return !!(c&&c.items.length); }
+const songAway=()=>!!(window.fcRemote&&fcRemote.isRemote());   // on the remote phone the number comes from the main phone
+function ownKeep(){ if(!FC.metChain&&prefs.own==null) prefs.own=prefs.testBpm; }
+function ownBack(){ SONG=null; if(prefs.own==null) return; prefs.testBpm=prefs.own; prefs.own=null; delete $('fTs').dataset.lk; $('tBpm').textContent=prefs.testBpm; freeUI(); setDial(prefs.testBpm,false); save(); }
+// where PLAY starts: the cued set, the block to continue from, or the top
+function songAt(){ const segs=_c2Resolve31(c2Flat(c2Cur().items).map(x=>x.it)), ok=s=>s.k==='play'||s.k==='loop'; let i=0, bar=0, beat=0;
+  const m=cueOn()?RUN.btMap[BT.findIndex(b=>b.p>SETS[CUE-1].s+1e-6)]:null; if(m){ i=m.it; bar=m.bar; beat=m.beat; } else if(C2.resume!=null&&C2.chain===CHS.sel) i=C2.resume;
+  let k=i; while(segs[k]&&!ok(segs[k])) k++; const s=segs[k]||segs.find(ok); return s?{bpm:(k===i?c2Tempo(s,bar,beat):s.a)*CHF,ts:s.ts}:{bpm:(prefs.own||120)*CHF,ts:[4,4]}; }
+function songUI(){ if(C2.on||!songOn()) return; if(prefs.own==null) prefs.own=prefs.testBpm; SONG=songAt(); if(songAway()) return; const b=Math.round(SONG.bpm);
+  if(prefs.testBpm!==b||$('dVal').textContent!==String(b)){ prefs.testBpm=b; $('tBpm').textContent=b; setDial(b,false); } }
+// the shown tempo b0 (at the change f0) becomes v: everything else moves by the same percentage
+function songTo(v,b0,f0){ if(!(b0>0)) return; setCHF(f0*v/b0); if(C2.on||songAway()){ prefs.testBpm=Math.round(b0*CHF/f0); $('tBpm').textContent=prefs.testBpm; setDial(prefs.testBpm,false); } }
 function nudge(d){ const b=chainBase(); setCHF((Math.round(b*CHF)+d)/b); }
 let nTaps=[]; function nudgeTap(){ const t=performance.now(); if(nTaps.length&&t-nTaps[nTaps.length-1]>2000) nTaps=[]; nTaps.push(t); if(nTaps.length>6) nTaps.shift();
   if(nTaps.length>=2){ const g=(nTaps[nTaps.length-1]-nTaps[0])/(nTaps.length-1); setCHF((60000/g)/chainBase()); } }
@@ -5284,25 +5309,27 @@ setTimeout(()=>mcUI(),0);
 
 /* ================= v67: the Met side keeps a playing chain going ================= */
 // The meter the screen should show: the playing block's while a chain runs, otherwise the wheel's own.
-function metTs(){ try{ if(C2.on){ const s=C2.segs&&C2.segs[Math.max(0,C2.cur)]; if(s&&s.ts) return [s.ts[0],s.ts[1]]; } }catch(e){} return freeTs(); }
+function metTs(){ try{ if(C2.on){ const s=C2.segs&&C2.segs[Math.max(0,C2.cur)]; if(s&&s.ts) return [s.ts[0],s.ts[1]]; } else if(SONG&&songOn()) return [SONG.ts[0],SONG.ts[1]]; }catch(e){} return freeTs(); }
 // Flipping the switch while a chain plays only changes the view; the chain keeps running (same engine, nothing restarts).
 const _mcGo67=mcGo; mcGo=function(v){ if(!(C2.on&&testing)||RUN.id) return _mcGo67(v);
   if(v==='met'){ FC.side='met'; FC.drawer=false; fPage='tempo'; fMix=false; freePages(); }
   else { FC.side='chain'; fPage='chain'; fMix=false; C2UI.sub='run'; c2Save(); freePages(); c2Render(); }
   metDrawer(); fGoUI(); mcUI(); setGridUI(); };
 // The wheel's meter buttons can't change the meter in the middle of a chain
-const _setFreeTs67=setFreeTs; setFreeTs=function(n,d){ if(C2.on) return; return _setFreeTs67(n,d); };
+const _setFreeTs67=setFreeTs; setFreeTs=function(n,d){ if(C2.on||songOn()) return; return _setFreeTs67(n,d); };
 (function(){ const fr=$('free'); if(!fr) return; const d=document.createElement('div'); d.id='mcLine'; d.hidden=true; fr.appendChild(d); })();
-let mcLineKey='';
+let mcLineKey='', songKey='', songN=0;
 (function mcLineTick(){ requestAnimationFrame(mcLineTick); const d=$('mcLine'), sw=$('mcSw'), tr=$('fTs'); if(!d) return;
+  // stopped: the dial keeps up with what is loaded, cued or edited
+  if(!C2.on&&songOn()){ const k=[RUN.id,CHS.sel,CHF,CUE,RV,C2.resume].join('|'); if(k!==songKey||++songN>15){ songKey=k; songN=0; try{ songUI(); }catch(e){} } } else songKey='';
   const on=!!(C2.on&&sw&&!sw.hidden&&fPage==='tempo'&&!RUN.id);
   // chain line under the switch: block · bar (the run view's own words)
   let html=''; if(on){ const parts=(($('c2RunWhat')||{}).textContent||'').split(' · ').filter(x=>x&&!/^\d+ bpm$/.test(x)&&!/^\d+\/\d+$/.test(x)); html=c2Esc(parts.join(' · ')); }
   if(html!==mcLineKey){ const was=!d.hidden; mcLineKey=html; d.hidden=!on; d.innerHTML=html; document.body.classList.toggle('mcline',on); if(was!==on) try{ freeLayout(); }catch(e){} }
-  // meter buttons: follow the playing block and lock while the chain runs
-  if(!tr) return; const lock=!!C2.on; tr.classList.toggle('lock',lock); if(!lock) return;
+  // meter buttons: follow the song and lock while one is loaded
+  if(!tr) return; const lock=!!C2.on||songOn(); tr.classList.toggle('lock',lock); if(!lock) return;
   const [n,dd]=metTs(), want=n+'/'+dd; let selEl=null; tr.querySelectorAll('button:not(.tap)').forEach(b=>{ const on2=b.textContent.trim()===want; if(b.classList.contains('sel')!==on2) b.classList.toggle('sel',on2); if(on2) selEl=b; });
-  if(selEl&&tr.dataset.lk!==want){ tr.dataset.lk=want; try{ tr.scrollLeft=Math.max(0,selEl.offsetLeft-(tr.clientWidth-selEl.offsetWidth)/2); }catch(e){} } })();
+  if(selEl&&tr.clientWidth&&tr.dataset.lk!==want){ tr.dataset.lk=want; const R=tr.getBoundingClientRect(), B=selEl.getBoundingClientRect(); tr.scrollLeft+=B.left+B.width/2-R.left-R.width/2; } })();
 // when the chain stops, the wheel's own meter comes back
 const _c2Stop67=c2Stop; c2Stop=function(k){ _c2Stop67(k); const tr=$('fTs'); if(tr){ tr.classList.remove('lock'); delete tr.dataset.lk; } try{ freeUI(); }catch(e){} };
 (function(){ const st=document.createElement('style'); st.textContent=`
@@ -5581,7 +5608,7 @@ function c2EndHook(){ if(C2.fdbDone) return false;
   if(prefs.fdb){ let ls=null; for(let k=C2.segs.length-1;k>=0;k--){ const x=C2.segs[k]; if(x.k==='play'||x.k==='loop'){ ls=x; break; } }
     if(ls){ click(tNext,'start','acc'); tLog.push({t:tNext,col:0,it:C2.segs.length-1,prog:1,lab:'END',bpm:ls.b,ts:ls.ts,fdb:1}); if(tLog.length>64) tLog.shift(); tNext+=c2Span(Math.max(20,ls.b),ls.ts); } }
   C2.fdbDone=true; return false; }
-const _c2Start48=c2Start; c2Start=function(f){ C2.fdbDone=false; C2.startP=null; return _c2Start48(f); };
+const _c2Start48=c2Start; c2Start=function(f){ if(VQ.on){ VQ.q.push(()=>c2Start(f)); return; } C2.fdbDone=false; C2.startP=null; return _c2Start48(f); };
 const _runFromBeat48=runFromBeat; runFromBeat=function(j){ C2.fdbDone=false; C2.startP=j>0&&BT[j]?Math.max(SETS[RUN.a].s,BT[j-1].p):null; return _runFromBeat48(j); };
 const _chainAt48=chainAt; chainAt=function(p){ C2.fdbDone=false; return _chainAt48(p); };
 // cheater (v54): the downbeat of each block's last measure plays 1-e (the 1 plus the next 16th), so you know you're in the last measure. Every beat stays on time.
@@ -6121,10 +6148,10 @@ try{ setGridUI(); }catch(e){}
   const _metTitle69=metTitle; metTitle=function(){ _metTitle69(); ttlUI(); tcUI(); };
   const _mcUI69=mcUI; mcUI=function(){ _mcUI69(); ttlUI(); tcUI(); };
   const _mABUI69=mABUI; mABUI=function(){ _mABUI69(); tcUI(); };
-  // While a chain plays, the Met side's tempo buttons, TAP and dial change the chain itself, the same way the chain side's buttons do
-  document.querySelectorAll('.fbpmrow>button[data-d]').forEach(b=>{ const was=b.onclick; b.onclick=e=>{ if(C2.on&&!RUN.id) return nudge(+b.dataset.d); return was.call(b,e); }; });
-  const _setTestBpm69=setTestBpm; setTestBpm=function(v){ if(!(C2.on&&!RUN.id)) return _setTestBpm69(v);
-    const s=C2.segs[C2.i], now=s&&s.a?c2Tempo(s,Math.min(C2.bar,Math.max(0,(s.bars||1)-1)),C2.beat):chainBase()*CHF; v=Math.max(30,Math.min(300,Math.round(v))); setCHF(CHF*v/now); prefs.testBpm=v; };
+  // With a song or chain loaded, playing or stopped, the Met side's tempo buttons, TAP and dial change the chain itself, the same way the chain side's buttons do
+  document.querySelectorAll('.fbpmrow>button[data-d]').forEach(b=>{ const was=b.onclick; b.onclick=e=>{ if(C2.on||songOn()) return nudge(+b.dataset.d); return was.call(b,e); }; });
+  const _setTestBpm69=setTestBpm; setTestBpm=function(v){ if(!(C2.on||songOn())) return _setTestBpm69(v);
+    songTo(Math.max(30,Math.min(300,Math.round(v))),C2.on||songAway()?prefs.testBpm:songAt().bpm,CHF); };
   const st=document.createElement('style'); st.textContent=`
 #moTtl{position:absolute;left:12px;right:12px;top:36px;z-index:6;display:flex;align-items:baseline;justify-content:center;gap:6px;text-align:center;line-height:normal;pointer-events:none}
 #moTtl small{font-size:12.5px}
@@ -6465,7 +6492,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=118;
+const APP_V=119;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -7076,7 +7103,7 @@ function applyState(st){
   const f=freeTs(); if(st.ts&&(st.ts[0]!==f[0]||st.ts[1]!==f[1])) setFreeTs(st.ts[0],st.ts[1]);
   paint(); }
 function paint(){ const st=RM.st; if(!st||RM.role!=='remote') return;
-  const d=document.getElementById('dVal'); if(d&&st.bpm&&d.textContent!==st.bpm){ d.textContent=st.bpm; const b=+st.bpm; if(b&&!FC.metChain){ prefs.testBpm=b; setDial(b,false); } }
+  const d=document.getElementById('dVal'); if(d&&!drag&&st.bpm&&d.textContent!==st.bpm){ d.textContent=st.bpm; const b=+st.bpm; if(b){ prefs.testBpm=b; setDial(b,false); } }
   const g=document.getElementById('fGo2'); if(g&&st.go){ if(g.textContent.trim()!==st.go) g.textContent=st.go; if(g.className!==st.gc) g.className=st.gc; }
   const t=document.getElementById('metTitle'); if(t&&st.ttl&&t.textContent!==st.ttl) t.textContent=st.ttl;
   document.querySelectorAll('#c2Strip .c2sq').forEach(el=>{ const i=+el.dataset.i; el.classList.toggle('rmcur',i===st.cur); el.classList.toggle('cued',i===st.cue); }); }
