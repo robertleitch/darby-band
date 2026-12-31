@@ -23,6 +23,8 @@ The director pastes one link: their band's Google Drive folder, shared as "Anyon
 - It lines the drill sets up with the music, asks about what does not match, one question per screen, and builds the show. Unanswered questions get a best guess, and it says so.
 - **Check my whole show**, **Check tempos and holds** and **Analyze a part or section** run. **Read a PDF score** is not built: it needs AI.
 - Typed answers are kept with the show, but only a typed tempo changes anything. Understanding other typed answers needs AI.
+- Special jobs come from the notes in the Pyware cast list ("Lift G9 in part 1"). Tap a person on the field and their card shows the jobs for that part. A show analyzed before v127 has none until ANALYZE is run again.
+- When the drill notes plainly say how a prop is used ("sit on desks", "move desks"), its question is a yes or no with the notes quoted.
 - The built show is `fc_show`, the answers `fc_showans`. Only the Sandbox plays it (`builtShow()` in `Rehearsal.html`); Standard keeps the built-in show.
 
 ## Test settings: Standard and Sandbox (v79)
