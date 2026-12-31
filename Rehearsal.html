@@ -1821,7 +1821,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=122" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=123" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2145,7 +2145,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=122"></script>
+<script src="/fc-look.js?v=123"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const SONGI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/></svg>';
@@ -3474,7 +3474,7 @@ swipe($('edge'),{left:()=>setUI('side',true)}); $('edge').onclick=()=>{ if(notSw
 swipe(document.querySelector('aside'),{right:()=>setUI('side',false)});
 $('scrim').onclick=()=>setUI('side',false);
 // a swipe in from the right edge anywhere opens the panel
-document.addEventListener('touchstart',e=>{ const p=e.changedTouches[0]; if(!ui.side&&p.clientX>innerWidth-24){ const x0=p.clientX,y0=p.clientY;
+document.addEventListener('touchstart',e=>{ const p=e.changedTouches[0]; if(!ui.side&&!MU.on&&p.clientX>innerWidth-24){ const x0=p.clientX,y0=p.clientY;
   const end=ev=>{ const q=ev.changedTouches[0]; if(x0-q.clientX>40&&Math.abs(q.clientY-y0)<x0-q.clientX) setUI('side',true); document.removeEventListener('touchend',end); };
   document.addEventListener('touchend',end,{passive:true}); } },{passive:true});
 function sbSum(){ const box=$('sbMini'); if(!box) return; box.innerHTML='';
@@ -5270,7 +5270,7 @@ function setGridUI(){ const sw=$('bkSw'), g=$('setGrid'), run=$('c2Run'); if(!sw
     const J=[]; for(let j=lastIdx(BT,A+1e-6)+1;j<BT.length&&BT[j].p<=B+1e-6;j++) J.push(BT[j]); const ts=J.length&&J[0].ts?J[0].ts:'', st=J.filter(b=>b.b===1); if(!st.length&&J.length) st.push(J[0]);
     const mt=String(s.m||'').match(/^(\d+)(?: ?- ?(\d+))?$/), ms=st.length?bkSpan(st[0].m,st[st.length-1].m):mt&&(!mt[2]||+mt[2]>=+mt[1])?bkSpan(mt[1],mt[2]||mt[1]):'';
     const mu=MU.on&&!s.lab&&window.fcMuWhere&&(fcMuWhere(i-1,i,true)||'');   // Music mode: its measures big, the set small
-    h+=`<div class="sbk bk3${b0===b1?'':b1<b0?' dn':' up'}" data-i="${i}">${ts?`<small class="ts">${c2Esc(ts)}</small>`:''}<span class="sn">${c2Esc(mu||nmOf(i))}</span><div class="bp${b0!==b1?' r':''}">${b0===b1?b0:b0+(b1<b0?'↘':'↗')+b1}</div><div class="sbr"><i></i></div><small class="bc">${st.length?bkN(st.length,'bar')+', ':''}${bkN(s.c,'count')}</small>${mu||ms?`<small class="ms">${c2Esc(mu?'set '+nmOf(i):s.lab||ms)}</small>`:''}</div>`; }
+    h+=`<div class="sbk bk3${s.added?' add':''}${b0===b1?'':b1<b0?' dn':' up'}" data-i="${i}">${ts?`<small class="ts">${c2Esc(ts)}</small>`:''}<span class="sn">${c2Esc(mu||nmOf(i))}</span><div class="bp${b0!==b1?' r':''}">${b0===b1?b0:b0+(b1<b0?'↘':'↗')+b1}</div><div class="sbr"><i></i></div><small class="bc">${st.length?bkN(st.length,'bar')+', ':''}${bkN(s.c,'count')}</small>${mu||ms?`<small class="ms">${c2Esc(mu?'set '+nmOf(i):s.lab||ms)}</small>`:''}</div>`; }
   g.innerHTML=h; g.querySelectorAll('.sbk').forEach(e=>e.onclick=()=>runFromSet(+e.dataset.i)); }
 // start the loaded run from a set (count-in first)
 function runFromSet(i){ const A=SETS[i-1].s; return runFromBeat(BT.findIndex(b=>b.p>A+1e-6)); }
@@ -6001,7 +6001,7 @@ const _metDrawerPlace57=metDrawerPlace; metDrawerPlace=function(){ const d=$('me
 const _c2Square57=c2Square; c2Square=function(item,s,i,mini,L){ const el=_c2Square57(item,s,i,mini,L); if(item&&item.mlab&&el){ const n=el.querySelector('.n'); if(n){ n.textContent=item.mlab; el.classList.add('mlab'); } }
   // a part or chain of the show: the same block as PLAN's, with the bar that fills as it plays
   const nf=!mini&&item&&item.t==='ref'&&s&&s.ts&&RUN.id&&c2Cur()===RUN.chain&&runInfo(RUN)[RUN.chain.items.findIndex(x=>x.t==='ref'&&x.id===item.id)];
-  if(nf){ el.classList.remove('mlab'); el.classList.add('bk3'); el.querySelector('.n').remove(); el.querySelector('.b2').remove(); const g=(c,t)=>`<small class="${c}">${c2Esc(t)}</small>`, mu=MU.on&&!nf.add&&window.fcMuBars&&fcMuBars(nf.j1,nf.j2), sets=nf.sets.length?bkSpan(nf.sets[0],nf.sets[nf.sets.length-1]):nf.next, ms=mu?sets&&(nf.sets.length?nf.sets.length>1?'sets ':'set ':'to set ')+sets:bkSpan(nf.m1,nf.m2);
+  if(nf){ el.classList.remove('mlab'); el.classList.add('bk3'); el.classList.toggle('add',!!nf.add); el.querySelector('.n').remove(); el.querySelector('.b2').remove(); const g=(c,t)=>`<small class="${c}">${c2Esc(t)}</small>`, mu=MU.on&&!nf.add&&window.fcMuBars&&fcMuBars(nf.j1,nf.j2), sets=nf.sets.length?bkSpan(nf.sets[0],nf.sets[nf.sets.length-1]):nf.next, ms=mu?sets&&(nf.sets.length?nf.sets.length>1?'sets ':'set ':'to set ')+sets:bkSpan(nf.m1,nf.m2);
     el.insertAdjacentHTML('afterbegin',g('ts',s.ts.join('/'))+(mu?`<span class="sn">${c2Esc(mu)}</span>`:`<span class="sn">${nf.sets.length?'':nf.next?bkTo:''}${c2Esc(nf.sets.length?bkSpan(nf.sets[0],nf.sets[nf.sets.length-1]):nf.next||item.mlab||'')}</span>`));
     el.querySelector('.mid').insertAdjacentHTML('afterend',g('bc',bkN(s.bars,'bar')+', '+bkN(nf.ct,'count'))+(ms?g('ms',ms):'')); }
   return el; };
@@ -6518,7 +6518,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=122;
+const APP_V=123;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6992,7 +6992,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   const _f=$('dLzo').onclick; $('dLzo').onclick=()=>{ const k=spot(); if(!DL.fol&&dc.k<0&&k>=0&&dlState()==='show') go(k); else _f(); };
   window.fcSpot={at:spot,pick:pickSec,nice,ui}; setTab('field'); })();
 </script>
-<script src="/fc-music.js?v=122"></script>
+<script src="/fc-music.js?v=123"></script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================
    One phone is MAIN (plays the clicks), the other is the REMOTE (play / stop, tempo, meter, pick chains and blocks; no editing).

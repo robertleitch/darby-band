@@ -189,6 +189,16 @@ html body.mumode:not(.pc).dLon #dLvp>#dLzo.on${N}{border-image:var(--k-ch) 14 fi
 html body.muup.dLon #dL${N}{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto!important;padding:max(12px,env(safe-area-inset-top,0px)) 14px max(12px,env(safe-area-inset-bottom,0px))!important;gap:10px!important}
 html body.muup.mumode.dLon:not(.pc) #dL${N},html body.muup.mumode.dLon:not(.pc) #dLf${N},html body.muup.mumode.dLon:not(.pc) #dLbot${N}{background:none!important;border:0!important}html body.muup.dLon main${N},html body.muup.dLon #topBar${N}{visibility:hidden!important}
 html body.muup.dLon #dLvp>#dLg${N}{padding-right:0!important}
+/* the tab at the edge: what is on the other side, and which way it slides. As wide as the margin, so it covers nothing (v123) */
+.mugo{display:none}
+html body .mugo.on${N}{display:flex;position:fixed;top:46%;margin-top:-66px;width:24px;height:132px;z-index:31;background:var(--k-main);color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:9px;cursor:pointer;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html body #muGo_met${N}{left:0;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%)}
+html body #muGo_drill${N}{right:0;clip-path:polygon(8px 0,100% 0,100% 100%,8px 100%,0 calc(100% - 8px),0 8px)}
+html body .mugo b${N}{writing-mode:vertical-rl;font:italic 800 18px/20px "FC Head"!important;letter-spacing:1px!important;text-transform:uppercase;color:#fff!important}html body #muGo_met b${N}{transform:rotate(180deg)}
+.mugo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+body.mumode #muS,body.mumode #muP,body.mumode #fieldWrap{touch-action:pan-y}
+html.musl::view-transition-group(root){animation:none}html.musl::view-transition-image-pair(root){isolation:auto}
+html.musl::view-transition-old(root),html.musl::view-transition-new(root){animation:none;mix-blend-mode:normal;opacity:1}
 html body.muup.dLon #dLf${N}{grid-column:1!important;grid-row:1!important}
 html body.muup.dLon #dLvp${N}{left:0!important;right:0!important;top:0!important;bottom:auto!important;width:auto!important;height:58px!important;display:flex!important;flex-direction:row!important;gap:6px!important;align-items:stretch!important}
 html body.muup.dLon #dLvp>button${N}{flex:1 1 0!important;width:auto!important;min-width:0!important;height:58px!important;margin:0!important;padding:3px 0 7px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;font-size:16px!important}
@@ -334,15 +344,53 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const l=$id('muL'
 
 /* ---------- on every frame: the numbers, the measure, the page ---------- */
 const tx=(e,v)=>{ if(e.textContent!==v) e.textContent=v; }, cls=(e,k,on)=>{ if(e.classList.contains(k)!==on) e.classList.toggle(k,on); }, hid=(e,on)=>{ if(e.hidden!==on) e.hidden=on; };
+/* ---------- held upright: Music is beside the Met. A swipe (or a tap on the tab at the edge) slides from one to the other (v117, v123) ---------- */
+const upTouch=()=>MU.on&&!isPC&&FC.mode==='field'&&nIH()>nIW();
+const busy=()=>b.classList.contains('mufull')||b.classList.contains('mobuild')||!!document.querySelector('dialog[open],#fcPop,#muL,#rmPop')||(window.moSheetBusy&&moSheetBusy())||(window.fcPlanIsOpen&&fcPlanIsOpen());
+const TAB={}; for(const [k,w,d] of [['met','Met','M9 5l7 7-7 7'],['drill','Music','M15 5l-7 7 7 7']]){ const c=`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`; TAB[k]=mk('div','muGo_'+k,c+`<b>${w}</b>`+c,b); TAB[k].className='mugo'; TAB[k].setAttribute('role','button'); TAB[k].setAttribute('aria-label',w); TAB[k].onclick=()=>{ if(!sl&&upTouch()&&!busy()) slide(k).end(true); }; }
+// which layout and which tab: every frame, and once more in the middle of a switch, before the new screen is drawn
+function sideUI(){ const m=onDrill(), t=upTouch()&&isPhoneDev()&&!(window.fcRemote&&fcRemote.isRemote())&&(m||(freeOn&&view==='met'))&&!busy(); cls(b,'muup',MU.on&&DL.on&&isPhoneDev()&&nIH()>nIW()); cls(TAB.met,'on',t&&m); cls(TAB.drill,'on',t&&!m); }
+/* The browser keeps a picture of the old screen and draws it beside the new one (view transition), and the finger moves both. The switch itself is the same fcGo as always, so the clicks are not touched.
+   Let go early and it goes back. A browser without view transitions switches first and slides the new screen in. */
+var sl=null;
+function slide(k){ const dir=k==='met'?1:-1, met=k==='met', keep={p:fPage,m:fMix,s:FC.side,y:S.scrollTop,g:[...document.querySelectorAll('#setGrid,#c2Run,#c2Strip')].map(e=>[e,e.scrollTop])};
+  const go=()=>{ fcGo(k); dlApply(); try{ layoutField(); }catch(e){} sideUI(); }, me={k,f:0,done:null,an:null};
+  const back=()=>{ fcGo(met?'drill':'met'); if(!met){ FC.side=keep.s; fPage=keep.p; fMix=keep.m; freePages(); fcUI(); try{ mcUI(); }catch(e){} } dlApply(); try{ layoutField(); }catch(e){} sideUI(); if(met) S.scrollTop=keep.y; else keep.g.forEach(([e,y])=>{ e.scrollTop=y; }); };
+  const over=()=>{ if(sl===me) sl=null; if(me.an) me.an.forEach(a=>a.cancel()); lastSwipe=Date.now(); document.documentElement.classList.remove('musl'); };
+  sl=me; lastSwipe=Date.now();
+  if(!document.startViewTransition){ me.move=f=>{ me.f=f; }; me.end=yes=>{ if(!yes) return over(); go(); const e=met?document.querySelector('main'):$id('dL'), a=e.animate([{transform:`translateX(${-dir*100}%)`},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.3,1)'}); a.onfinish=a.oncancel=over; }; return me; }
+  document.documentElement.classList.add('musl');
+  const vt=document.startViewTransition(go), put=()=>{ if(me.an) me.an.forEach(a=>{ a.currentTime=me.f*1000; }); };
+  const settle=()=>{ const f0=me.f, f1=me.done?1:0, ms=Math.max(120,260*Math.abs(f1-f0)), t0=performance.now(); (function st(now){ if(sl!==me) return; const t=Math.min(1,Math.max(0,(now-t0)/ms)); me.f=f0+(f1-f0)*(1-(1-t)**3); put();
+    if(t<1) return requestAnimationFrame(st); if(!me.done) back(); vt.skipTransition(); })(t0); };
+  vt.ready.then(()=>{ const an=(w,from,to)=>{ const a=document.documentElement.animate([{transform:`translateX(${from}%)`},{transform:`translateX(${to}%)`}],{duration:1000,fill:'both',pseudoElement:`::view-transition-${w}(root)`}); a.pause(); return a; };
+    me.an=[an('old',0,dir*100),an('new',-dir*100,0)]; put(); if(me.done!==null) settle(); }).catch(()=>{ if(me.done===false&&sl===me) back(); });
+  vt.finished.catch(()=>{}).finally(over);
+  me.move=f=>{ if(me.done===null){ me.f=f; put(); } }; me.end=yes=>{ if(me.done!==null) return; me.done=yes; if(me.an) settle(); }; return me; }
+{ // not from the screen's edge (that swipe is the phone's own), the dial, VOICE (it is held), or a row that slides sideways by itself
+  const free=t=>{ if(!t||!t.closest||t.closest('#wheel,#dLv,.vcbtn,input,textarea')) return false; for(let e=t;e&&e!==b;e=e.parentElement) if(e.scrollWidth>e.clientWidth+4&&/auto|scroll/.test(getComputedStyle(e).overflowX)) return false; return true; };
+  document.addEventListener('touchstart',e=>{ const el=e.target; if(sl||!upTouch()||e.touches.length>1||busy()) return; const p=e.changedTouches[0], tab=el.closest&&el.closest('.mugo'); if(!tab&&(p.clientX<20||p.clientX>nIW()-20||!free(el))) return;
+    const m=onDrill(); if(!m&&!(freeOn&&view==='met')) return; const dir=m?1:-1, k=m?'met':'drill', x0=p.clientX, y0=p.clientY, t0=Date.now(), late=testing&&!metLive()&&!chainLive();   // the plain metronome is clicking, and Music stops it: only when the finger lets go
+    let me=null, from=0, dead=false, hist=[[t0,x0]];
+    const move=v=>{ if(dead) return; const q=v.changedTouches[0], dx=q.clientX-x0, dy=Math.abs(q.clientY-y0); if(v.touches.length>1){ stop(v); return; } hist.push([Date.now(),q.clientX]); if(hist.length>6) hist.shift();
+      if(!me){ if(dy>14&&dy>Math.abs(dx)){ dead=true; return; } if(late||dx*dir<14||Math.abs(dx)<dy*1.6||busy()) return; me=slide(k); from=dx; }
+      me.move(Math.max(0,Math.min(1,(dx-from)*dir/nIW()))); };
+    const off=()=>{ el.removeEventListener('touchmove',move); el.removeEventListener('touchend',end); el.removeEventListener('touchcancel',stop); };
+    const stop=()=>{ off(); dead=true; if(me) me.end(false); };
+    const end=v=>{ off(); if(dead) return; const q=v.changedTouches[0], dx=(q.clientX-x0)*dir, dy=Math.abs(q.clientY-y0), h=hist[0], sp=(q.clientX-h[1])*dir/Math.max(1,Date.now()-h[0]);
+      const yes=sp>-.1&&(dx>nIW()*.45||(dx>=60&&(Date.now()-t0<900||sp>.3))); if(me) me.end(yes); else if(yes&&dx>=dy*1.6&&!busy()) slide(k).end(true); };
+    // on the thing that was touched, not the page: it may leave the page while the finger is still down
+    el.addEventListener('touchmove',move,{passive:true}); el.addEventListener('touchend',end,{passive:true}); el.addEventListener('touchcancel',stop,{passive:true}); },{passive:true}); }
+
 let loadErr=false, retry=0; const trouble=()=>{ loadErr=true; page.want=full.want=''; };
 function numbers(w,l){ const q=w.q, k=IN.children, own=dlState()!=='show', set=(i,v)=>tx(k[i].lastChild,own?'–':v), mm=INFO&&HAS?INFO[q.mv].marks:[], past=mm.filter(m=>m<=q.n), nx=mm.find(m=>m>q.n), n=+q.bar||4;
   set(0,past.length?String(past[past.length-1]):'–'); set(1,q.n%1?`+${Math.round(q.n%1*100)}/${window.addBars(q.mv,q.n)}`:INFO?`${q.n}/${INFO[q.mv].last}`:String(q.n)); set(2,(w.live?q.b:'–')+'/'+(q.ts?q.ts.split('/')[0]:n)); set(3,q.ts||'–');
   let v=0; try{ const n=q.j!=null&&BT[q.j+1], d=n?T(n.p)-T(q.p):beatAt(q.p); v=Math.round(60/d*(metLive()?CHF:speed())); }catch(e){} set(4,v>0&&v<400?String(v):'–'); set(5,String((SETS[Math.min(NS-1,targetIdx(q.p))]||{}).p||'–').replace(/^Part\s*/i,'')); set(6,nx&&l.some(x=>x.mv===q.mv&&x.n>=nx)?String(nx):'–'); }
 let spKey='', lastSys=-1, lastLive=false;
 // the Met and Music always have the same chain: what Music shows is loaded, so the Met has it too (v117; before, Music showed the last chain by name with nothing loaded)
-let sameNo='', onAt=0; function same(){ if(playing||testing||unl()||FC.mode!=='field'||(window.fcChainMine&&fcChainMine())) return; const id=String(prefs.run||'show'); if((FC.metChain&&RUN.id===id&&!C2UI.unl)||sameNo===id) return;
+let sameNo='', onAt=0; function same(){ if(sl||playing||testing||unl()||FC.mode!=='field'||(window.fcChainMine&&fcChainMine())) return; const id=String(prefs.run||'show'); if((FC.metChain&&RUN.id===id&&!C2UI.unl)||sameNo===id) return;
   const at=cur; if(!runBuild(id)){ if(id!=='show'&&!FC.metChain) metLoadRun('show',true); else sameNo=id; return; } metLoadRun(id,true); if(at>RUN.a&&at<=RUN.z) goSet(at); }
-(function tick(){ requestAnimationFrame(tick); cls(b,'muup',MU.on&&DL.on&&isPhoneDev()&&nIH()>nIW()); if(!MU.on) return; if(!DL.on&&!G.on){ onAt=0; return; } if(!INFO){ if(!busyFiles&&Date.now()>retry){ busyFiles=1; base().then(()=>{ loadErr=false; }).catch(()=>{ loadErr=true; retry=Date.now()+4000; }).finally(()=>{ busyFiles=0; }); } }
+(function tick(){ requestAnimationFrame(tick); sideUI(); if(!MU.on) return; if(!DL.on&&!G.on){ onAt=0; return; } if(!INFO){ if(!busyFiles&&Date.now()>retry){ busyFiles=1; base().then(()=>{ loadErr=false; }).catch(()=>{ loadErr=true; retry=Date.now()+4000; }).finally(()=>{ busyFiles=0; }); } }
   posBuild(); if(!HAS){ msg(...problem()); return; }
   if(!DL.on||$id('splash')) onAt=0; else if(!onAt) onAt=Date.now(); else if(Date.now()-onAt>200) same();   // not while the app is still opening: it opens as a plain metronome
   const w=where(), l=span(w.q); numbers(w,l);
@@ -375,16 +423,6 @@ let sameNo='', onAt=0; function same(){ if(playing||testing||unl()||FC.mode!=='f
 // the same music for the other way of holding this device, so turning it (or losing the signal) never waits
 const got=new Set(); function ahead(id,ph){ if(!id) return; setTimeout(()=>{ KEY.forEach(mv=>{ const p=partIn(mv,id); if(p) (isPhoneDev()?[950,2150]:isPad?[1700,2150]:[]).forEach(W=>{ const n=`${p[2]}-${W}`; if(!got.has(n)){ got.add(n); muGet(n).catch(()=>got.delete(n)); } }); }); },1500); }
 addEventListener('online',()=>{ loadErr=false; retry=0; });
-
-/* ---------- held upright: a swipe right on Music goes to the Met, a swipe left on the Met comes back ---------- */
-const upTouch=()=>MU.on&&!isPC&&FC.mode==='field'&&nIH()>nIW();
-{ let s=null; const busy=()=>b.classList.contains('mufull')||b.classList.contains('mobuild')||!!document.querySelector('dialog[open],#fcPop,#muL,#rmPop')||(window.moSheetBusy&&moSheetBusy())||(window.fcPlanIsOpen&&fcPlanIsOpen());
-  // not from the screen's edge (that swipe is the phone's own), the dial, VOICE (it is held), or a row that slides sideways by itself
-  const free=t=>{ if(!t||!t.closest||t.closest('#wheel,#dLv,.vcbtn,input,textarea')) return false; for(let e=t;e&&e!==b;e=e.parentElement) if(e.scrollWidth>e.clientWidth+4&&/auto|scroll/.test(getComputedStyle(e).overflowX)) return false; return true; };
-  document.addEventListener('touchstart',e=>{ s=null; if(!upTouch()||e.touches.length>1||busy()) return; const p=e.changedTouches[0]; if(p.clientX<20||p.clientX>nIW()-20||!free(e.target)) return; s={x:p.clientX,y:p.clientY,t:Date.now(),on:onDrill()}; },{passive:true});
-  document.addEventListener('touchcancel',()=>{ s=null; },{passive:true});
-  document.addEventListener('touchend',e=>{ const q=s; s=null; if(!q||e.touches.length||Date.now()-q.t>900||!upTouch()||busy()) return; const p=e.changedTouches[0], dx=p.clientX-q.x, dy=Math.abs(p.clientY-q.y); if(Math.abs(dx)<60||Math.abs(dx)<dy*1.6) return;
-    if(q.on&&onDrill()&&dx>0){ lastSwipe=Date.now(); fcGo('met'); } else if(!q.on&&freeOn&&view==='met'&&dx<0){ lastSwipe=Date.now(); fcGo('drill'); } },{passive:true}); }
 
 /* ---------- Drill | Music ---------- */
 const muH0=$id('dLmu').innerHTML, zoH0=$id('dLzo').innerHTML, SETT0=['dLp','dLn'].map(i=>$id(i)), DRI=NAVI.drill;
@@ -423,8 +461,10 @@ function askPart(){ if(!mus.on||!mus.part||!INFO){ asked=false; return; } if(!ca
   if(!mySec()){ if(asked==='spot'){ asked=false; setMusic('off'); return; } asked='spot'; fcSpot.pick(); return; }
   asked='x'; pickPart(lines('m3'),null); }
 setInterval(()=>{ fcPart.notes(); fcPart.ui(); askPart(); },250);
-window.fcRehearsal=v=>{ if((v==='music')===MU.on) return; MU.on=v==='music'; lsSet('fc_rmode',MU.on?'music':null); mode(); };
+window.fcRehearsal=v=>{ if((v==='music')===MU.on) return; MU.on=v==='music'; lsSet('fc_rmode',MU.on?'music':null); mode(); if(STU&&MU.on&&!playing&&!testing&&!metLive()) fcGo('drill'); };
 { const row=segRow('modeRow','Rehearsal','Drill shows the field. Music shows '+(STU?'your music':'the scores')+' in its place.',[['drill','Drill'],['music','Music']],()=>MU.on?'music':'drill',fcRehearsal,$id('spotRow')||$id('setTabs')); row.dataset.tab='field'; }
 addEventListener('resize',()=>{ if(window.fcPcSet) fcPcSet(); });
 if(MU.on) mode();
+// a student in Music mode starts on the music, not the Met (v123)
+if(STU&&MU.on&&!/[?&]rc=/.test(location.search)&&!sessionStorage.getItem('fc_rm')) setTimeout(()=>{ if(FC.mode==='field') fcGo('drill'); },0);
 })();
