@@ -1821,7 +1821,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=121" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=122" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2145,7 +2145,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=121"></script>
+<script src="/fc-look.js?v=122"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const SONGI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/></svg>';
@@ -3608,11 +3608,11 @@ function apUI(){ const now=AP.edit?SETS.find(s=>s.key===AP.edit):null, dup=!AP.e
   const k=+AP.ts.split('/')[0]*AP.meas, stay=s.foll?` · m. ${s.foll.m} stays m. ${s.foll.m}`:'';
   $('apNote').innerHTML=dup?'There is already a set 0. Tap it in the list to make it longer.':`<b>${k} counts</b> ${s.at===0&&(apFirst()||now&&now.nm)?'at the start of the show':s.prev?`after m. ${c2Esc(s.prev.m)}`:''}${s.foll?stay:' · at the end of the show'}`; }
 function openAdd(o){ o=o||{}; if(rehRemote()){ FCLook.tell("Can't edit on remote"); return; } if(TEST_SRC||SBX.on||typeof EMBED==='string'){ FCLook.tell('Adding measures works on the real show, not a test show.'); return; }
-  Object.assign(AP,{edit:null,where:'after',i:Math.max(apMin(),o.i??cur),meas:2,own:{}}); $('apText').value='';
+  Object.assign(AP,{back:o.back||'',edit:null,where:'after',i:Math.max(apMin(),o.i??cur),meas:2,own:{}}); $('apText').value='';
   const ad=o.edit&&apAdd(o.edit); if(ad){ Object.assign(AP,{edit:ad.l,meas:ad.meas,ts:ad.ts}); AP.bpm=Math.round(ad.bpm/apDot()); $('apText').value=ad.lab||''; } else apMusic();
   $('addScrim').hidden=false; $('addPop').hidden=false; apUI();
   if(!window.FCMet){ const s=document.createElement('script'); s.src='/fc-met.js?v='+APP_V; document.head.appendChild(s); } }   // the number pad
-function closeAdd(){ $('addScrim').hidden=true; $('addPop').hidden=true; }
+function closeAdd(){ AP.back=''; $('addScrim').hidden=true; $('addPop').hidden=true; }
 $('addSet').onclick=()=>openAdd(); $('apNo').onclick=closeAdd; $('addScrim').onclick=closeAdd;
 { const hold=(b,fn)=>{ let a=0,c=0; const end=()=>{ clearTimeout(a); clearInterval(c); a=c=0; }; b.onpointerdown=e=>{ if(e.button) return; end(); a=setTimeout(()=>{ c=setInterval(fn,80); },420); }; b.onpointerup=b.onpointerleave=b.onpointercancel=end; b.onclick=fn; };
   const each=(q,fn)=>document.querySelectorAll('#addPop '+q).forEach(b=>hold(b,()=>{ fn(b); apUI(); }));
@@ -3647,7 +3647,7 @@ function addsSave(list,h,goTo){ if(rehRemote()){ FCLook.tell("Can't edit on remo
   sections.forEach(s=>{ s.a=mv(s.a); s.b=mv(s.b); }); sections=sections.filter(s=>s.a!==s.b); const sid=s=>sections.includes(s)?'s:'+sections.indexOf(s):'show';
   prefs.run=sel?sid(sel):id(prefs.run); REH.shows.forEach(x=>{ x.s=id(x.s); }); const seen=new Set(); REH.shows=REH.shows.filter(x=>!seen.has(x.s)&&seen.add(x.s));
   save(); rehSave();
-  try{ if(runNow) localStorage.setItem('rm_ssurun',loaded?sid(loaded):id(runNow));
+  try{ if(AP.back) localStorage.setItem('rm_ssuin',AP.back); if(runNow) localStorage.setItem('rm_ssurun',loaded?sid(loaded):id(runNow));
     if(h){ SHOWED.hist.push({t:Date.now(),key:null,desc:h.desc,add:h.l?{l:h.l,before:h.before,after:h.after}:undefined,before:h.ov||null,after:null}); if(!h.ov&&Object.keys(SHOWED.ov).length) SHOWED.fit=ovNow(); }
     localStorage.setItem('rm_showed',JSON.stringify(SHOWED)); localStorage.setItem('rm_added',JSON.stringify(list)); localStorage.setItem('rm_ssu',goTo||(h&&h.after?h.l:'')||(h&&h.before&&(h.before.after||'1'))||'-');
   }catch(e){ console.warn(e); FCLook.tell("Couldn't save that: this device's storage for the app is full."); return; } location.reload(); }
@@ -5919,7 +5919,7 @@ runChips(); $('tBpm').textContent=prefs.testBpm;
 goSet(prefs.run.startsWith('p:')||prefs.run.startsWith('s:')?rangeOf(prefs.run)[0]:(prefs.run==='move'?1:0)); if(me>=0) setMe(me);
 try{ const g=localStorage.getItem('rm_goto'); if(g){ localStorage.removeItem('rm_goto'); const k=SETS.findIndex(s=>s.l===g); if(k>=0){ goSet(k); setUI('side',true); } } }catch(e){} 
 // back from saving added measures: Show Setup again, at them
-try{ ovFit(); const g=localStorage.getItem('rm_ssu'); if(g){ localStorage.removeItem('rm_ssu'); const was=localStorage.getItem('rm_ssurun'); localStorage.removeItem('rm_ssurun'); setTimeout(()=>{ if(was) metLoadRun(was,true); ssuOpen(); const e=document.querySelector(`#ssuList [data-add="${CSS.escape(g)}"]`), d=$('ssu'); if(e) d.scrollTop+=e.getBoundingClientRect().top-d.clientHeight*0.4; },0); } }catch(e){ console.warn(e); }
+try{ ovFit(); const g=localStorage.getItem('rm_ssu'); if(g){ localStorage.removeItem('rm_ssu'); const was=localStorage.getItem('rm_ssurun'); localStorage.removeItem('rm_ssurun'); setTimeout(()=>{ if(was) metLoadRun(was,true); if(localStorage.getItem('rm_ssuin')){ localStorage.removeItem('rm_ssuin'); if(window.fcBuildAt){ fcBuildAt(g); return; } } ssuOpen(); const e=document.querySelector(`#ssuList [data-add="${CSS.escape(g)}"]`), d=$('ssu'); if(e) d.scrollTop+=e.getBoundingClientRect().top-d.clientHeight*0.4; },0); } }catch(e){ console.warn(e); }
 
 /* v57 */ // SHOW tab on the Met too · one A-B button (SHOW panel and Met) · a picked run shows only its sets · no + SET
 //          Met: A-B beside the chain ✕, LOOP is just its symbol, Chains drawer opens right under MET | DRILL
@@ -6518,7 +6518,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=121;
+const APP_V=122;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6891,7 +6891,8 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   function openBuild(tab,then){ if(layer){ if(then) then(); return; } layer=document.createElement('div'); layer.id='moBuild'; document.body.appendChild(layer); layFit(); document.body.classList.add('mobuild');
     const mount=()=>{ FCMet.mount(layer,{logo:MO_LOGO,tab,share:METONLY,store:{blocks:LIB.blocks,chains:CHS.list,save(){ libSave(); c2Save(); },
         dropChain:chLeaves},
-      reh:{d:REH,save:rehSave,purge:rehPurge,tidy:rehTidy,list:rehList,day:rehDay,label:rehLabel,showId:rehShowId,shows:()=>METONLY?[]:showChains(),look:id=>Object.assign({name:songName(id)},showLook(id)),tree:own=>songTree(own),title:()=>songShow().toUpperCase(),parts:()=>METONLY?[]:PARTS},
+      reh:{d:REH,save:rehSave,purge:rehPurge,tidy:rehTidy,list:rehList,day:rehDay,label:rehLabel,showId:rehShowId,shows:()=>METONLY?[]:showChains(),look:id=>Object.assign({name:songName(id)},showLook(id)),tree:own=>songTree(own),...(METONLY||STU?{}:{adds:p=>ADDS.filter(s=>s.p===p).map(s=>{ const a=apAdd(s.key)||{}; return {key:s.key,bars:`${a.meas} bar${a.meas>1?'s':''}`,text:a.lab||''}; }),
+        add:p=>openAdd({i:SETS[cur].p===p?cur:SETS.findIndex(s=>s.p===p),back:'build'}),edit:k=>openAdd({edit:k,back:'build'})}),title:()=>songShow().toUpperCase(),parts:()=>METONLY?[]:PARTS},
       onRun:()=>{ closeSet(); closeBuild(); },onPlan:STU?null:()=>fcPlanOpen(),onHome:STU?null:()=>home&&home.onclick(),onGear:METONLY?openSet:()=>{ openSettings(); setTab('prog'); },
       // the full app: hold-to-talk where the free version has its Field Commander button
       ...(METONLY||STU?{}:{show:showTie,listen:hearWords,mic:$('bMic').querySelector('svg').outerHTML,voice:$('bMic').innerHTML,onVoice(b){ b.onpointerdown=e=>{ e.preventDefault(); micStart(); }; b.onpointerup=b.onpointercancel=b.onpointerleave=()=>micStop(); }}),
@@ -6943,6 +6944,8 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     r.onclick=async()=>{ let t=''; try{ t=await navigator.clipboard.readText(); }catch(e){} if(!dlg.open) return; dlg.close(); fcPlanOpen(()=>FCMet.paste(t)); }; at.after(r); }
   { const b=document.createElement('button'); b.id='planBtn'; b.innerHTML=PLANI+'<span>PLAN</span>'; b.onclick=()=>fcPlanOpen(); $('bMic').before(b); }
   function closeBuild(){ if(!layer) return; planUp=false; layer.remove(); layer=null; document.body.classList.remove('mobuild','planS'); rotApply(); try{ c2Render(); c2RenderTray(); }catch(e){} try{ metDrawer(); fGoUI(); }catch(e){} }
+  // back in BUILD > CHAINS after saving added measures there: at them, or at their part once they are deleted
+  window.fcBuildAt=l=>openBuild('chains',()=>{ const s=SETS.find(s=>s.key===l||s.l===l)||{}, e=layer.querySelector(`[data-add="${CSS.escape(l)}"]`)||layer.querySelector(`[data-s="${CSS.escape('p:'+s.p)}"]`); if(e) e.scrollIntoView({block:'center'}); });
   // SHOW SETUP and the recording's sync page open under BUILD's screen: take BUILD away first. SHOW SETUP's ‹ Settings puts it back
   { let was=false; const _open=ssuOpen, _close=ssuClose, sy=$('syOpen'), _sy=sy.onclick;
     ssuOpen=function(){ was=!!layer; closeBuild(); _open(); }; ssuClose=function(){ _close(); if(was){ was=false; openBuild(); } };
@@ -6989,7 +6992,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   const _f=$('dLzo').onclick; $('dLzo').onclick=()=>{ const k=spot(); if(!DL.fol&&dc.k<0&&k>=0&&dlState()==='show') go(k); else _f(); };
   window.fcSpot={at:spot,pick:pickSec,nice,ui}; setTab('field'); })();
 </script>
-<script src="/fc-music.js?v=120"></script>
+<script src="/fc-music.js?v=122"></script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================
    One phone is MAIN (plays the clicks), the other is the REMOTE (play / stop, tempo, meter, pick chains and blocks; no editing).
