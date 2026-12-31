@@ -228,7 +228,11 @@ if(SBX.on) Object.assign(DEF,{name:'',sees:'',school:'',band:'',city:'',state:''
 const TEST_LOGO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256"><rect width="64" height="64" fill="#7A1F2B"/><circle cx="44" cy="19" r="7" fill="#F2B632"/><path d="M4 50L23 20l11 16 6-8 20 22z" fill="#fff"/></svg>');
 let S=Object.assign({},DEF,{files:[]},JSON.parse(LS.getItem('fcSetupTest')||'{}'));
 if(S.filled&&!S.saved&&S.school==='Maple Ridge High School')S=Object.assign({},DEF,{files:[]});   // v80 filled a Sandbox in with a made-up band: one left unfinished starts blank
-if(SBX.on&&LS.getItem('fc_sbdone')&&LS.getItem('fc_testver')!=='free'&&!/[?&]home=1/.test(location.search))location.replace('/Rehearsal.html');   // the Sandbox's band is set up: open the app
+// each setup screen has its own address: /admin/#analyze (with the review bar: /admin/#test-analyze)
+const SLUG={welcome:'p_welcome',join:'p_join',signin:'p_signin',fee:'p_fee',license:'p_license',band:'p_band',computer:'p_handoff',colors:'c_colors',drive:'c_folder',files:'c_files',review:'c_review',analyze:'c_analyze',publish:'c_publish'};
+const slugOf=()=>{const w=location.hash.slice(1).toLowerCase().split('-').pop();return Object.hasOwn(SLUG,w)?SLUG[w]:''};
+if(slugOf())S.screen=slugOf();
+if(!slugOf()&&SBX.on&&LS.getItem('fc_sbdone')&&LS.getItem('fc_testver')!=='free'&&!/[?&]home=1/.test(location.search))location.replace('/Rehearsal.html');   // the Sandbox's band is set up: open the app
 if(/[?&]home=1/.test(location.search)||S.screen==='p_metro'){S.screen='p_welcome';try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}
 if(S.tokens===25)S.tokens=100;   // a setup saved before the price was set
 const save=()=>LS.setItem('fcSetupTest',JSON.stringify(S));
@@ -250,7 +254,9 @@ jump.onchange=()=>go(jump.value);
 $('#reset').onclick=()=>{if(confirmBox('Clear everything typed in this test and start over?'))return;};
 function confirmBox(msg){modal(`<div style="padding:22px"><b style="font-size:17px">${esc(msg)}</b><div class="btns"><button class="btn out" id="mno">CANCEL</button><button class="btn" id="myes">START OVER</button></div></div>`);
  $('#mno').onclick=closeModal;$('#myes').onclick=()=>{LS.removeItem('fcSetupTest');S=Object.assign({},DEF,{files:[]});closeModal();go('p_welcome')};return true}
-function go(k){S.screen=k;save();render();window.scrollTo(0,0)}
+function go(k){S.screen=k;save();render();window.scrollTo(0,0);
+ const w=Object.keys(SLUG).find(x=>SLUG[x]===k);if(w)try{history.replaceState(null,'',location.pathname+location.search+'#'+(/^#test/i.test(location.hash)?'test-':'')+w)}catch(e){}}
+addEventListener('hashchange',()=>{if(slugOf()&&slugOf()!==S.screen)go(slugOf())});
 
 /* ---------- phone shell ---------- */
 function phone(inner,{prog=null,foot=true,hdr=true}={}){
@@ -279,15 +285,15 @@ V.p_welcome=()=>{
  const ic=p=>`<div class="wic"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${p}</svg></div>`;
  const rows=[
   [ic('<rect x="2" y="2" width="12" height="12" rx="1"/><path d="M6 2v12M10 2v12M2 6h12M2 10h12"/>'),'Your drill','Every set, every prop, in time with the music.'],
-  [ic('<path d="M6 12.5V3l7-1.5v9"/><circle cx="4.3" cy="12.5" r="1.8" fill="#fff"/><circle cx="11.3" cy="10.5" r="1.8" fill="#fff"/>'),'Your music','Sibelius scores or PDFs. Nothing to retype.'],
-  [ic('<path d="M8 10V2.5M5 5.5l3-3 3 3"/><path d="M2.5 9.5v4h11v-4"/>'),'Your files, rehearsal-ready','Pyware, MusicXML. Read, sorted, ready to run.'],
+  [ic('<path d="M6 12.5V3l7-1.5v9"/><circle cx="4.3" cy="12.5" r="1.8" fill="#fff"/><circle cx="11.3" cy="10.5" r="1.8" fill="#fff"/>'),'Your music','Your scores, in time with the drill.'],
+  [ic('<path d="M8 10V2.5M5 5.5l3-3 3 3"/><path d="M2.5 9.5v4h11v-4"/>'),'Your files','Finds your drill, scores and audio in Google Drive.'],
   [ic('<circle cx="5" cy="5.5" r="2"/><circle cx="11" cy="5.5" r="2"/><path d="M1.5 13.5c0-2.2 1.6-3.6 3.5-3.6s3.5 1.4 3.5 3.6M7.5 13.5c0-2.2 1.6-3.6 3.5-3.6s3.5 1.4 3.5 3.6"/>'),'Everyone in step','Students, instructors, staff share one show.'],
   [ic('<path d="M3 8.5l3 3 7-7"/>'),'Your notes, your goals','Kept with the show.']];
  return phone(`<div class="wv">
  <img class="wlogo" src="${FC_LOGO}" alt="">
  <h1>Field Commander</h1>
  <div class="wsub">Helps you conduct rehearsals</div>
- <div class="wbox"><h2>One app. Does it all.</h2>
+ <div class="wbox"><h2>One app for your show.</h2>
   ${rows.map(([i,t,s])=>`<div class="wrow">${i}<div><b>${t}</b><span>${s}</span></div></div>`).join('')}
   <div class="wtag">Keep your focus on the band,<br>not the tech.</div></div>
  <button class="wmet" data-go="p_metro">${MET_SVG}<div class="wt"><b>Metronome only</b><span>Free · no account</span></div><span class="wgo">OPEN</span></button>
