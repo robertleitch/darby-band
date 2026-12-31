@@ -1821,7 +1821,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=114" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=115" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -1868,6 +1868,8 @@ const SCH_LOGO=SBX.on?document.getElementById('spLogo').src:DEF_LOGO;
 const SPLASH_MIN=1000; let SPLASH_T0=performance.now(); requestAnimationFrame(()=>{ SPLASH_T0=performance.now(); });   // counted from when it is drawn
 // testing switch (bottom of Settings): a phone that picked FREE opens the free version from any link
 try{ if(localStorage.getItem('fc_testver')==='free') sessionStorage.setItem('fc_metonly','1'); }catch(e){}
+// STU = the student version (paid only). Every phone opens as a director until there is a director code; for now only Test settings > View turns it on.
+const STU=(()=>{ try{ return localStorage.getItem('fc_testview')==='student'&&sessionStorage.getItem('fc_metonly')!=='1'&&!/[?&]metonly=1/.test(location.search); }catch(e){ return false; } })();
 (function(){ let mo=/[?&]metonly=1/.test(location.search); try{ mo=mo||sessionStorage.getItem('fc_metonly')==='1'; }catch(e){} if(mo) return;
   if(SBX.on&&!localStorage.getItem('fc_sbdone')){ location.replace('/admin/'); return; }   // the Sandbox's band is not set up yet: carry on with its setup
   const g=id=>document.getElementById(id), L=g('spLogo'); let b={}; try{ b=JSON.parse(localStorage.getItem('rm_brand')||'{}')||{}; }catch(e){}
@@ -2141,7 +2143,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=114"></script>
+<script src="/fc-look.js?v=115"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -3366,7 +3368,7 @@ const _scApply55=scApply; scApply=function(){ _scApply55(); try{ if(typeof RUNBP
 // blocks that still have an open drill/music question get a !
 const _runBuild55=runBuild; runBuild=function(id){ const r=_runBuild55(id); if(!r) return r;
   r.chain.items.forEach((it,fi)=>{ if(it.t!=='ref'||!r.meas[fi]) return; const ms=r.meas[fi], p0=BT[ms[0].js[0]].p, lm=ms[ms.length-1], p1=BT[lm.js[lm.js.length-1]].p;
-    const x=SC.find(y=>y.ctl&&y.ctl.cf&&isNeed(y)&&y.p>=p0-1e-6&&y.p<=p1+1e-6); if(x&&r.blocks[it.id]) r.blocks[it.id].cf=x.id; });
+    const x=SC.find(y=>y.ctl&&y.ctl.cf&&isNeed(y)&&y.p>=p0-1e-6&&y.p<=p1+1e-6); if(x&&!STU&&r.blocks[it.id]) r.blocks[it.id].cf=x.id; });
   return r; };
 const _c2Square55=c2Square; c2Square=function(item,s,i,mini,L){ const el=_c2Square55(item,s,i,mini,L);
   if(item.t==='ref'){ const bl=libGet(item.id); if(bl&&bl.cf){ el.classList.add('cfl'); const t=document.createElement('span'); t.className='cfb'; t.textContent='!'; t.title='Drill and music disagree here: tap to decide';
@@ -3674,7 +3676,7 @@ function runVoice(raw){
   return null; }
 let rec=null, recOn=false, lastHeard='', vT=0;
 function vShow(heard,did,ok){ const b=$('vBan'); b.hidden=false; b.classList.toggle('done',!!ok); $('vHeard').textContent=heard; const d=$('vDid'); d.textContent=did||''; d.classList.toggle('err',ok===false); clearTimeout(vT); if(ok!==undefined) vT=setTimeout(()=>{ b.hidden=true; },2600); }
-function micStart(){ if(!SR){ vShow('Voice isn\'t available here','Try Safari on the iPad (not the Home Screen app), or Chrome',false); return; }
+function micStart(){ if(STU) return; if(!SR){ vShow('Voice isn\'t available here','Try Safari on the iPad (not the Home Screen app), or Chrome',false); return; }
   if(recOn) return; recOn=true; lastHeard=''; $('bMic').classList.add('on'); vShow('Listening…','say a command, then let go');
   try{ rec=new SR(); rec.lang='en-US'; rec.interimResults=true; rec.continuous=true; rec.maxAlternatives=3;
     rec.onresult=e=>{ let txt=''; for(let i=0;i<e.results.length;i++) txt+=e.results[i][0].transcript; lastHeard=txt.trim(); $('vHeard').textContent='“'+lastHeard+'”'; };
@@ -3955,7 +3957,7 @@ function peekOpen(i){ const txt=noteText(i); if(!txt) return; const pk=$('notePe
 function peekClose(){ $('notePeek').hidden=true; noteChip.classList.remove('open'); }
 noteFlag=function(i){ const txt=noteText(i); $('edge').classList.toggle('note',!!txt); $('edgeT').textContent=txt?'NOTE · SHOW':'SHOW';
   if(i===chipSet) return; chipSet=i; lastNoteSet=i; peekClose();
-  noteChip.hidden=!txt; if(txt){ noteChip.innerHTML=''; const b=document.createElement('b'); b.textContent='✎ NOTE'; const sm=document.createElement('small'); sm.textContent=`set ${SETS[i].l}`; noteChip.append(b,sm); } };
+  noteChip.hidden=!txt||STU; if(txt){ noteChip.innerHTML=''; const b=document.createElement('b'); b.textContent='✎ NOTE'; const sm=document.createElement('small'); sm.textContent=`set ${SETS[i].l}`; noteChip.append(b,sm); } };
 noteChip.onclick=e=>{ e.stopPropagation(); $('notePeek').hidden?peekOpen(chipSet):peekClose(); };
 $('notePeek').onclick=()=>{ peekClose(); setUI('side',true); };
 document.addEventListener('pointerdown',e=>{ if(!$('notePeek').hidden&&!e.target.closest('#notePeek,#noteChip')) peekClose(); },true);
@@ -5399,7 +5401,7 @@ let ssuF='all', ssuView='list', ssuBuilt=null;
 (function(){ const d=document.createElement('div'); d.id='ssu'; d.hidden=true; document.body.appendChild(d);
   const row=document.createElement('button'); row.className='sslink'; row.id='ssuOpen'; row.innerHTML='<span class="ic">'+FIELDI+'</span><span class="tx"><b>SHOW SETUP</b><small>The whole show as blocks: answer questions, edit tempos and holds, publish, go back to an earlier version</small></span><span class="go">›</span>';
   const so=$('ssOpen'); if(so){ so.before(row); so.style.setProperty('display','none','important'); } row.onclick=()=>ssuOpen(); })();
-function ssuOpen(){ try{ dlg.close(); }catch(e){} if(playing) stop(); if(testing){ if(C2.on) c2Stop(); else testStop(); } ssuView='list'; $('ssu').hidden=false; ssuRender(); }
+function ssuOpen(){ if(STU) return; try{ dlg.close(); }catch(e){} if(playing) stop(); if(testing){ if(C2.on) c2Stop(); else testStop(); } ssuView='list'; $('ssu').hidden=false; ssuRender(); }
 function ssuClose(){ $('ssu').hidden=true; openSettings(); }
 function ssuPending(){ return SHOWED.hist.length-SHOWED.pub; }
 function ssuRender(){ const d=$('ssu'), r=runBuild('show'); ssuBuilt=r; const pend=ssuPending();
@@ -5622,12 +5624,13 @@ function applyFieldColor(){ document.body.classList.toggle('wfield',prefs.green=
 try{ const pr=JSON.parse(localStorage.getItem('rm_prefs')||'{}'); if(pr.green!==undefined) prefs.green=pr.green; }catch(e){} applyFieldColor();
 // Settings in two parts: FIELD (rehearsing) and PROGRAM (setting up the show)
 const SETPROG=new Set(['ssOpen','ssuOpen','tsrcSeg','secList','admin']);
-function setTab(t){ SETT=t; try{ localStorage.setItem('rm_settab',t); }catch(e){} const d=$('settings'); if(!d) return;
+function setTab(t){ if(STU) t='field'; SETT=t; try{ localStorage.setItem('rm_settab',t); }catch(e){} const d=$('settings'); if(!d) return;
   d.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('sel',b.dataset.t===t));
   let adm=false; [...d.children].forEach(el=>{ if(el.id==='setTabs'||el.id==='verRow'||el.id==='tstRow'||el.classList.contains('dhead')||el.classList.contains('sfoot')){ el.hidden=false; return; }
     if(el.classList.contains('admhead')) adm=true;
     const prog=adm||SETPROG.has(el.id)||(el.querySelector&&[...SETPROG].some(id=>el.querySelector('#'+id)));
-    el.dataset.tab=prog?'prog':'field'; el.hidden=el.dataset.tab!==t; }); }
+    el.dataset.tab=prog?'prog':'field'; el.hidden=el.dataset.tab!==t; });
+  if(STU) ['setTabs','voxRow','rmRow'].forEach(id=>{ if($(id)) $(id).style.setProperty('display','none','important'); }); }
 let SETT='field'; try{ SETT=localStorage.getItem('rm_settab')||(FC.mode==='prog'?'prog':'field'); }catch(e){}
 (function(){ const v=$('verRow'); if(!v) return; const tb=document.createElement('div'); tb.id='setTabs';
   tb.innerHTML=`<button data-t="field"><svg class="nvi p" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z" fill="currentColor" stroke="none"></path></svg>FIELD</button><button data-t="prog"><svg class="nvi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>PROGRAM</button>`;
@@ -6435,7 +6438,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=114;
+const APP_V=115;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6460,8 +6463,10 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
    The picks are remembered on the phone; the Sandbox keeps its own. For testing only: it does not lock anything.
    BEFORE OPENING THE APP TO THE PUBLIC: take out this block, the SBX block and everything that asks it, the fc_testver line by the loading screen, and #msTst in the free Settings. */
 function fcHalt(){ try{ if(testing){ if(C2.on) c2Stop(); else testStop(); } if(playing) stop(); }catch(e){} }
+// STUDENT | DIRECTOR. The student version is part of the paid one, so FREE ends it and PAID starts as a director
+function fcTestView(v){ if(v===(STU?'student':'director')) return; fcHalt(); try{ if(v==='student') localStorage.setItem('fc_testview',v); else localStorage.removeItem('fc_testview'); }catch(e){} location.replace(location.pathname); }
 function fcTestVer(v){ if(v===(METONLY?'free':'paid')) return; fcHalt();
-  try{ localStorage.setItem('fc_testver',v); if(v==='free') sessionStorage.setItem('fc_metonly','1'); else sessionStorage.removeItem('fc_metonly'); }catch(e){}
+  try{ localStorage.setItem('fc_testver',v); if(v==='free') localStorage.removeItem('fc_testview'); if(v==='free') sessionStorage.setItem('fc_metonly','1'); else sessionStorage.removeItem('fc_metonly'); }catch(e){}
   location.replace(v==='free'?location.pathname+'?metonly=1':SBX.on&&!localStorage.getItem('fc_sbdone')?'/admin/':location.pathname); }
 function fcSetupPick(sand){ if(sand===SBX.on) return; fcHalt(); SBX.pick(sand);
   location.replace(sand&&!SBX.box('fc_sbdone')&&SBX.box('fc_testver')!=='free'?'/admin/':location.pathname); }
@@ -6478,11 +6483,12 @@ function fcTestHTML(free){ const pk=free?'pk':'sel', seg=(k,o,c)=>`<div class="$
   const row=(t,s,g,off)=>`<div class="tsr${off?' off':''}">${free?`<div><div class="lb">${t.toUpperCase()}</div><div class="sub" style="margin-top:4px">${s}</div></div>`:`<div class="sl">${t}<br><small>${s}</small></div>`}${g}</div>`;
   return `<div class="tsh" role="button" tabindex="0" aria-expanded="${TSET_OPEN}"><div class="${free?'lb':'sl'}">${free?'TEST SETTINGS':'Test settings'}</div><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="${TSET_OPEN?'M4 8l7 7 7-7':'M8 4l7 7-7 7'}"/></svg></div>`+(TSET_OPEN?
     row('Testing','Which version this phone shows',seg('ver',[['free','Free'],['paid','Paid']],METONLY?'free':'paid'))+
+    row('View',free?'Pick Paid first':'What a student or a director sees',seg('view',[['student','Student',free?'disabled':''],['director','Director',free?'disabled':'']],free?'':STU?'student':'director'),free)+
     row('Setup',SBX.on?'Your test band':'Your real show',seg('set',[['std','Standard'],['box','Sandbox']],SBX.on?'box':'std'))+
     row('Sandbox',SBX.on?'Saves as you go':'Pick Sandbox first',seg('over',[['','Start over',SBX.on?'':'disabled']]),!SBX.on):''); }
 function fcTestWire(e,free){ e.innerHTML=fcTestHTML(free);
   const h=e.querySelector('.tsh'); h.onclick=()=>{ TSET_OPEN=!TSET_OPEN; fcTestWire(e,free); if(TSET_OPEN) (e.closest('dialog')||e.parentElement).scrollTop=1e6; }; h.onkeydown=k=>{ if(k.key==='Enter'||k.key===' '){ k.preventDefault(); h.onclick(); e.querySelector('.tsh').focus(); } };
-  e.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ const k=b.dataset.k, v=b.dataset.v; if(k==='ver') fcTestVer(v); else if(k==='set') fcSetupPick(v==='box');
+  e.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ const k=b.dataset.k, v=b.dataset.v; if(k==='ver') fcTestVer(v); else if(k==='view') fcTestView(v); else if(k==='set') fcSetupPick(v==='box');
     else fcRemote.ask('SANDBOX','Yes, start over',fcStartOver); }); }
 function fcTestRow(){ const d=$('settings'); if(!d||$('tstRow')) return; const r=document.createElement('div'); r.className='srow tset'; r.id='tstRow'; fcTestWire(r,false);
   const f=d.querySelector('.sfoot'); if(f) f.before(r); else d.append(r);
@@ -6798,9 +6804,9 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     const mount=()=>{ FCMet.mount(layer,{logo:MO_LOGO,tab,share:METONLY,store:{blocks:LIB.blocks,chains:CHS.list,save(){ libSave(); c2Save(); },
         dropChain:chLeaves},
       reh:{d:REH,save:rehSave,purge:rehPurge,tidy:rehTidy,list:rehList,day:rehDay,label:rehLabel,showId:rehShowId,shows:()=>METONLY?[]:showChains(),look:id=>Object.assign({name:runName(id)},showLook(id))},
-      onRun:()=>{ closeSet(); closeBuild(); },onPlan:()=>fcPlanOpen(),onHome:()=>home&&home.onclick(),onGear:METONLY?openSet:()=>{ openSettings(); setTab('prog'); },
+      onRun:()=>{ closeSet(); closeBuild(); },onPlan:STU?null:()=>fcPlanOpen(),onHome:STU?null:()=>home&&home.onclick(),onGear:METONLY?openSet:()=>{ openSettings(); setTab('prog'); },
       // the full app: hold-to-talk where the free version has its Field Commander button
-      ...(METONLY?{}:{show:showTie,listen:hearWords,mic:$('bMic').querySelector('svg').outerHTML,voice:$('bMic').innerHTML,onVoice(b){ b.onpointerdown=e=>{ e.preventDefault(); micStart(); }; b.onpointerup=b.onpointercancel=b.onpointerleave=()=>micStop(); }}),
+      ...(METONLY||STU?{}:{show:showTie,listen:hearWords,mic:$('bMic').querySelector('svg').outerHTML,voice:$('bMic').innerHTML,onVoice(b){ b.onpointerdown=e=>{ e.preventDefault(); micStart(); }; b.onpointerup=b.onpointercancel=b.onpointerleave=()=>micStop(); }}),
       onPlay(id){ const i=CHS.list.findIndex(c=>c.id===id); closeBuild(); if(i<0) return; if(playing) stop(); if(view!=='met'||!freeOn) fcGo('met'); metLoadChain(i); setTimeout(()=>{ try{ c2Start(0); }catch(e){ console.warn(e); } },0); }}); if(then) then(); };
     if(window.FCMet) mount(); else { const s=document.createElement('script'); s.src='/fc-met.js?v='+APP_V; s.onload=mount; document.head.appendChild(s); } }
   // PLAN's to-dos and the show's music (full app): each part of the show is a chain of blocks (runBuild). Everything is read from the show that is loaded.
@@ -6841,7 +6847,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
       const see=()=>{ const el=document.querySelector('#setGrid .sbk.cued'); if(el) el.scrollIntoView({block:'center'}); }; see(); requestAnimationFrame(see); } };
   // PLAN: a full page over whatever is on the screen (Met, Drill or BUILD). Nothing under it changes or stops, so RETURN only takes the page away.
   let planUp=false;
-  window.fcPlanOpen=then=>{ if(planUp) return; closeSet(); tieMemo={}; const own=!layer; showTie.spot=null; if(own&&!METONLY&&onDrill()) try{ showTie.spot=showTie.mark(); }catch(e){ console.warn(e); } planUp=true; rotApply(); openBuild(undefined,()=>{ FCMet.plan(()=>{ planUp=false; if(own) closeBuild(); rotApply(); requestAnimationFrame(layFit); return own; }); if(then) then(); }); layFit(); };
+  window.fcPlanOpen=then=>{ if(planUp||STU) return; closeSet(); tieMemo={}; const own=!layer; showTie.spot=null; if(own&&!METONLY&&onDrill()) try{ showTie.spot=showTie.mark(); }catch(e){ console.warn(e); } planUp=true; rotApply(); openBuild(undefined,()=>{ FCMet.plan(()=>{ planUp=false; if(own) closeBuild(); rotApply(); requestAnimationFrame(layFit); return own; }); if(then) then(); }); layFit(); };
   window.fcPlanIsOpen=()=>planUp;
   // Settings > PROGRAM, under SHOW SETUP: a copied list becomes to-dos. PLAN opens with the lines to check (FCMet.paste); when the phone won't hand over what was copied, it shows a box to paste into.
   if(!METONLY&&$('ssuOpen')){ const at=$('ssuOpen'), r=at.cloneNode(true); r.id='pasteOpen'; SETPROG.add(r.id); r.querySelector('b').textContent='PASTE A TO-DO LIST'; r.querySelector('small').textContent='Turns your notes into to-dos in PLAN';
@@ -6859,6 +6865,38 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   if(METONLY){ const got=FCPack.code(location.hash); if(got){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
     setTimeout(()=>{ if(window.fcRemote&&fcRemote.isRemote()){ FCLook.tell('End the remote first, then open the link again.'); return; } openBuild(undefined,()=>FCMet.incoming(got)); },60); } }
 })();
+/* ================= v115: the student version (STU) =================
+   The same app with less in it: no PLAN, SHOW SETUP, voice or NOTE tag, and a shorter Settings. MY DRILL SPOT in Settings is remembered on this device ("fc_spot"), and the Drill opens following it. */
+(function(){ if(!STU) return; const b=document.body; b.classList.add('stu');
+  const hide=e=>{ if(e) e.style.setProperty('display','none','important'); }; ['planBtn','bMic','dLplan','dLv'].forEach(id=>hide($(id)));
+  // the show's sound is AUDIO here
+  const SPK='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4"/></svg>';
+  $('dLmu').innerHTML=SPK+'<span>AUDIO</span>'; $('dLmu').setAttribute('aria-label','Audio'); $('bMusic').innerHTML='<span class="nt">'+SPK+'</span>AUDIO';
+  if(mus.src==='rec'){ mus.on=false; mus.src='synth'; }   // recordings are the director's
+  const _mu=setMusicUI; setMusicUI=function(){ _mu(); hide($('msrcSeg').lastChild); $('bMusic').title=mus.on?'Audio on (M)':'Audio off (M)'; }; setMusicUI();
+  { const r=$('msrcSeg').closest('.srow'); r.querySelector('.sl').innerHTML='Audio<small>The band parts, played by the app</small>'; hide(r.querySelector('.mrec')); r.querySelector('.mvol span').textContent='Volume'; }
+  // Audio outputs: only Light sync stays
+  { const r=$('aoSplit').closest('.srow'), say=$('vsTap').previousElementSibling, ln=$('vsM').parentElement; r.querySelector('.sl').innerHTML='Light sync<small></small>'; r.querySelector('.sl small').textContent=say.textContent;
+    [$('aoSplit'),$('aoSide'),$('aoConf').parentElement,$('aoTestB').parentElement,$('aoHint'),say,ln.querySelector('span')].forEach(hide); }
+  // my drill spot
+  const names=new Set(P.map(p=>p.n)), nice=n=>n==='Sax'&&names.has('Tenor Sax')?'Alto Sax':n==='Tenor'?'Tenors':n;
+  const spot=()=>{ let l=null; try{ l=localStorage.getItem('fc_spot'); }catch(e){} return l?P.findIndex(p=>p.l===l):-1; };
+  const row=document.createElement('div'); row.className='srow'; row.id='spotRow'; row.innerHTML='<div class="sl"></div><button></button>'; $('verRow').after(row);
+  const ui=()=>{ const k=spot(); row.querySelector('.sl').innerHTML=(k<0?'My drill spot':'My drill spot: '+c2Esc(P[k].l))+'<small>'+(k<0?(P.length?'Not picked yet':'No drill in this show yet'):c2Esc(nice(P[k].n)))+'</small>'; row.querySelector('button').textContent=k<0?'Pick':'Change'; if(!P.length) hide(row.querySelector('button')); };
+  const ORD=['Flute','Clarinet','Sax','Tenor Sax','Bari Sax','Trumpet','Mello','Trombone','Baritone','Tuba','Snare','Tenor','Bass Drum','Guard'];
+  function secs(){ const g={}; P.forEach((p,k)=>(g[p.n]=g[p.n]||[]).push(k)); const at=n=>{ const i=ORD.indexOf(n); return i<0?99:i; };
+    return Object.keys(g).sort((x,y)=>at(x)-at(y)).map(n=>[n,g[n].sort((x,y)=>P[x].l.localeCompare(P[y].l,undefined,{numeric:true}))]); }
+  function pickSec(){ const l=secs(), o=FCLook.popup(`<div class="lb big">Find your drill spot</div><p class="sub">Tap your section, then your number.</p><div class="gr" style="--n:3">${l.map(([n,a],i)=>`<button data-i="${i}">${c2Esc(nice(n))}<small>${c2Esc(a.length>1?P[a[0]].l+'–'+P[a[a.length-1]].l:P[a[0]].l)}</small></button>`).join('')}</div>`,()=>{});
+    o.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{ o.fcEnd(null); pickNum(l[+e.dataset.i]); }); }
+  function pickNum([n,a]){ const now=spot(), o=FCLook.popup(`<div class="lb big">${c2Esc(nice(n))}</div><p class="sub">Your number is on your drill sheet.</p><div class="gr" style="--n:5">${a.map(k=>`<button data-k="${k}" class="${k===now?'go':''}">${c2Esc(P[k].l)}</button>`).join('')}</div>`,()=>{});
+    o.querySelectorAll('[data-k]').forEach(e=>e.onclick=()=>{ try{ localStorage.setItem('fc_spot',P[+e.dataset.k].l); }catch(x){} o.fcEnd(null); was=''; ui(); }); }
+  row.querySelector('button').onclick=pickSec; ui();
+  // the Drill opens on your spot: phone and computer follow it with its card open, the iPad marks it. FOLLOW still turns it off, and other dots still open their cards
+  let was=''; const go=k=>{ DL.fol=true; dcOpen(k); };
+  (function tick(){ requestAnimationFrame(tick); const at=DL.on?(dlState()==='show'?'follow':''):view==='drill'&&!freeOn?'mark':''; if(at===was) return;
+    const k=spot(); if(!at&&DL.on){ dcClose(); if(DL.fol) $('dLzo').click(); } was=at; if(!at||k<0) return; if(at==='follow') go(k); else setMe(k); })();
+  const _f=$('dLzo').onclick; $('dLzo').onclick=()=>{ const k=spot(); if(!DL.fol&&dc.k<0&&k>=0&&dlState()==='show') go(k); else _f(); };
+  setTab('field'); })();
 </script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================
