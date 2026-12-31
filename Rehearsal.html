@@ -1821,7 +1821,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=116" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=117" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2145,7 +2145,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=116"></script>
+<script src="/fc-look.js?v=117"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -6324,7 +6324,7 @@ html body.turnPhone #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k1
     const go=(at=>()=>{ cur=at; drillPlayOnMet(); fcGo('met'); })(pick); pick=null; if(VQ.on) VQ.q.push(go); else go(); return 'Play'; };
   // the DRILL button (or voice) on an upright phone
   const TURN='Turn your phone sideways', say=()=>vShow(TURN,MU.on?'The music shows when the phone is on its side':'The Drill shows when the phone is on its side',true);
-  const _go=fcGo; fcGo=function(k){ if(k==='drill'&&turnPhone()&&FC.mode==='field'&&nIH()>nIW()){ say(); return; } return _go(k); };
+  const _go=fcGo; fcGo=function(k){ if(k==='drill'&&!MU.on&&turnPhone()&&FC.mode==='field'&&nIH()>nIW()){ say(); return; } return _go(k); };
   if(turnPhone()) document.body.classList.add('turnPhone');   // no MET | DRILL row on phones: turning does that
   // turning: due = just turned sideways, so the Drill comes up as soon as nothing is open over it
   let up=nIH()>nIW(), due=!up, turned=0, ready=false; setTimeout(()=>{ ready=true; },150);
@@ -6336,11 +6336,13 @@ html body.turnPhone #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k1
     const u=nIH()>nIW(); if(u!==up){ up=u; due=!u; turned=Date.now(); if(!u&&$('vHeard').textContent===TURN) $('vBan').hidden=true; }
     b.classList.toggle('camR',!u&&rotAng()===90);   // the camera end is on the right: the margin goes there
     if(FC.mode!=='field'||covered()) return;
-    if(u){ if(view==='met'&&freeOn){ asked=false; return; }
+    if(u){ if(view==='met'&&freeOn){ asked=false; MU.side=false; return; }
+      if(MU.on&&onDrill()&&(!asked||MU.side)){ asked=false; MU.side=true; return; }   // Music stays on the screen whichever way the phone is held; a swipe right goes to the Met
       const id=prefs.run||'show'; if(asked&&Date.now()-turned>400&&!metLive()&&(playing||RUN.id!==id||!FC.metChain)){ const at=cur, pos=playing?drillNextBeat():null; load(id); fcGo('met'); if(pos) chainAt(pos); else{ _goSet(at); pick=at; } }
       else if(asked&&!playing&&!metLive()){ const at=cur; if(at<RUN.a||at>RUN.z) load('show'); fcGo('met'); _goSet(at); pick=at; }
       else { const v=!asked&&Date.now()-turned>2500&&Date.now()-MU.left>1500; fcGo('met'); if(v&&!playing&&!metLive()) say(); }
       asked=false; return; }
+    if(MU.on&&onDrill()) MU.side=true;
     if(!freeOn&&view!=='drill'){ fcGo('drill'); return; }
     if(!due) return; due=false;
     if(testing&&!metLive()&&!chainLive()) return;   // the plain metronome is clicking: stay on it
@@ -6441,7 +6443,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=116;
+const APP_V=117;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6903,7 +6905,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   const _f=$('dLzo').onclick; $('dLzo').onclick=()=>{ const k=spot(); if(!DL.fol&&dc.k<0&&k>=0&&dlState()==='show') go(k); else _f(); };
   window.fcSpot={at:spot,pick:pickSec,nice,ui}; setTab('field'); })();
 </script>
-<script src="/fc-music.js?v=116"></script>
+<script src="/fc-music.js?v=117"></script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================
    One phone is MAIN (plays the clicks), the other is the REMOTE (play / stop, tempo, meter, pick chains and blocks; no editing).

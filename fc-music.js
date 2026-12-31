@@ -152,6 +152,30 @@ html body.pcu.mumode #muP>#muInfo span${N}{font:italic 800 14px/15px "FC Head"!i
 html body.pcu.mumode #muP>#muInfo b${N}{font:italic 800 27px/27px "FC Head"!important;color:var(--k-main)!important;white-space:nowrap}
 html body.pc.mumode.fc-field.dLon #dLvp>#dLzo${N}{visibility:hidden!important}
 html body.mumode:not(.pc).dLon #dLvp>#dLzo.on${N}{border-image:var(--k-ch) 14 fill / 14px!important;color:var(--k-main)!important}
+/* a phone held upright: buttons on top, the music, the numbers in the panel, PLAY where the Met has it (v117) */
+html body.muup.dLon #dL${N}{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto!important;padding:max(12px,env(safe-area-inset-top,0px)) 14px max(12px,env(safe-area-inset-bottom,0px))!important;gap:10px!important}
+html body.muup.mumode.dLon:not(.pc) #dL${N},html body.muup.mumode.dLon:not(.pc) #dLf${N},html body.muup.mumode.dLon:not(.pc) #dLbot${N}{background:none!important;border:0!important}html body.muup.dLon main${N},html body.muup.dLon #topBar${N}{visibility:hidden!important}
+html body.muup.dLon #dLvp>#dLg${N}{padding-right:0!important}
+html body.muup.dLon #dLf${N}{grid-column:1!important;grid-row:1!important}
+html body.muup.dLon #dLvp${N}{left:0!important;right:0!important;top:0!important;bottom:auto!important;width:auto!important;height:58px!important;display:flex!important;flex-direction:row!important;gap:6px!important;align-items:stretch!important}
+html body.muup.dLon #dLvp>button${N}{flex:1 1 0!important;width:auto!important;min-width:0!important;height:58px!important;margin:0!important;padding:3px 0 7px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;font-size:16px!important}
+html body.muup.dLon #dLvp>button svg${N}{width:20px!important;height:20px!important;margin:0!important}
+html body.muup.dLon #dLvp>#dLg svg${N}{width:26px!important;height:26px!important}
+html body.muup.dLon #muP${N}{left:0;right:0;top:68px;bottom:0;border:1px solid transparent;border-image:var(--k-panel) 14 fill / 14px;box-sizing:border-box}
+html body.muup #muH${N}{left:10px;right:10px;top:8px}
+html body.muup.dLon #muS${N}{left:10px;right:10px;top:60px;bottom:70px;border:1px solid #cfdcec;padding:6px 6px 0}
+html body.muup.dLon #muM${N}{inset:60px 10px 70px;border:1px solid #cfdcec}
+html body.muup #muInst${N}{margin-left:auto!important;width:auto!important;min-width:150px!important;max-width:200px!important}
+html body.muup #muP>#muInfo${N}{position:absolute;left:10px;right:10px;bottom:10px;width:auto!important;height:52px;box-sizing:border-box;padding:4px 4px 7px;border:1px solid transparent;border-image:var(--k-ch) 14 fill / 14px;display:grid!important;grid-template-columns:repeat(7,1fr)!important}
+html body.muup #muP>#muInfo>div${N}{display:flex;flex-direction:column;align-items:center;min-width:0}
+html body.muup #muP>#muInfo span${N}{font:italic 800 12px/14px "FC Head"!important;color:var(--k-sec-ink,#406a96)!important}
+html body.muup #muP>#muInfo b${N}{font:italic 800 21px/24px "FC Head"!important;color:var(--k-main)!important;white-space:nowrap}
+html body.muup.dLon #dLinfo${N}{display:none!important}
+html body.muup.dLon #dLbot${N}{grid-column:1!important;grid-row:2!important;grid-template-columns:1.3fr .7fr 1fr .7fr 1.3fr!important;grid-template-rows:50px 66px!important;gap:10px 8px!important;padding:0!important}
+html body.muup.dLon #dLbot>#dLp${N}{order:1}html body.muup.dLon #dLbot>#dLmi${N}{order:2}html body.muup.dLon #dLbot>#dLsp${N}{order:3}html body.muup.dLon #dLbot>#dLpl${N}{order:4}html body.muup.dLon #dLbot>#dLn${N}{order:5}
+html body.muup.dLon #dLbot>#dLgo${N}{order:6;grid-column:1 / -1!important;font-size:32px!important}
+html body.muup.dLon #dLbar${N},html body.muup.dLon #dLtab${N}{display:none!important}
+html body.mumode #muP${N}{touch-action:pan-y}
 /* full screen */
 #muF{position:fixed;inset:0;z-index:99900;background:#fff;overflow:hidden;display:none;touch-action:manipulation}
 #muF.on{display:block}
@@ -272,11 +296,15 @@ function numbers(w,l){ const q=w.q, k=IN.children, own=dlState()==='own', set=(i
   set(0,past.length?String(past[past.length-1]):'–'); set(1,INFO?`${q.n}/${INFO[q.mv].last}`:String(q.n)); set(2,(w.live?q.b:'–')+'/'+(q.ts?q.ts.split('/')[0]:n)); set(3,q.ts||'–');
   let v=0; try{ const n=q.j!=null&&BT[q.j+1], d=n?T(n.p)-T(q.p):beatAt(q.p); v=Math.round(60/d*(metLive()?CHF:speed())); }catch(e){} set(4,v>0&&v<400?String(v):'–'); set(5,String((SETS[Math.min(NS-1,targetIdx(q.p))]||{}).p||'–').replace(/^Part\s*/i,'')); set(6,nx&&l.some(x=>x.mv===q.mv&&x.n>=nx)?String(nx):'–'); }
 let spKey='', lastSys=-1, lastLive=false;
-(function tick(){ requestAnimationFrame(tick); if(!MU.on) return; if(!DL.on&&!G.on) return; if(!INFO){ if(!busyFiles&&Date.now()>retry){ busyFiles=1; base().then(()=>{ loadErr=false; }).catch(()=>{ loadErr=true; retry=Date.now()+4000; }).finally(()=>{ busyFiles=0; }); } }
+// the Met and Music always have the same chain: what Music shows is loaded, so the Met has it too (v117; before, Music showed the last chain by name with nothing loaded)
+let sameNo='', onAt=0; function same(){ if(playing||testing||FC.mode!=='field'||(window.fcChainMine&&fcChainMine())) return; const id=String(prefs.run||'show'); if((FC.metChain&&RUN.id===id&&!C2UI.unl)||sameNo===id) return;
+  const at=cur; if(!runBuild(id)){ if(id!=='show'&&!FC.metChain) metLoadRun('show',true); else sameNo=id; return; } metLoadRun(id,true); if(at>RUN.a&&at<=RUN.z) goSet(at); }
+(function tick(){ requestAnimationFrame(tick); cls(b,'muup',MU.on&&DL.on&&isPhoneDev()&&nIH()>nIW()); if(!MU.on) return; if(!DL.on&&!G.on){ onAt=0; return; } if(!INFO){ if(!busyFiles&&Date.now()>retry){ busyFiles=1; base().then(()=>{ loadErr=false; }).catch(()=>{ loadErr=true; retry=Date.now()+4000; }).finally(()=>{ busyFiles=0; }); } }
   posBuild(); if(!HAS){ msg(...problem()); return; }
+  if(!DL.on||$id('splash')) onAt=0; else if(!onAt) onAt=Date.now(); else if(Date.now()-onAt>200) same();   // not while the app is still opening: it opens as a plain metronome
   const w=where(), l=span(w.q); numbers(w,l);
-  const u=b.classList.contains('pcu'), to=u?P0:$id('dLinfo'); if(IN.parentNode!==to) to.insertBefore(IN,u?null:to.firstChild);
-  { const nm=dlState()==='own'||FC.metChain||prefs.run?fcChainName():'Full show', k=nm; if(TT.dataset.k!==k){ TT.dataset.k=k; TT.innerHTML=CHAINI+'<span>'+c2Esc(k)+'</span>'; } }
+  const u=b.classList.contains('pcu')||b.classList.contains('muup'), to=u?P0:$id('dLinfo'); if(IN.parentNode!==to) to.insertBefore(IN,u?null:to.firstChild);
+  { const k=dlState()==='own'||FC.metChain?fcChainName():''; if(TT.dataset.k!==k){ TT.dataset.k=k; TT.innerHTML=k?CHAINI+'<span>'+c2Esc(k)+'</span>':''; } }
   if(!INFO){ if(loadErr) msg('net','No signal','Your music is not saved on this device yet. It opens by itself when there is a signal.'); return; }
   const bad=problem(), ph=phone(), sc=!STU&&!ph&&V.view==='score', id=bad?null:sc?null:myPart(w.q.mv), ask=!bad&&!sc&&!id, L=lines(w.q.mv,l), one=L.length<2;
   hid(SP,STU||ph); hid(FAM,!sc); hid(INS,sc||!!bad||one||ask); hid(RET,!V.back||sc||ph); hid(FS,ph||isPC||sc||!!bad||ask); cls(P0,'fams',sc); cls(b,'munone',!!bad||ask);
@@ -304,6 +332,16 @@ let spKey='', lastSys=-1, lastLive=false;
 // the same music for the other way of holding this device, so turning it (or losing the signal) never waits
 const got=new Set(); function ahead(id,ph){ if(!id) return; setTimeout(()=>{ KEY.forEach(mv=>{ const p=partIn(mv,id); if(p) (isPhoneDev()?[950,2150]:isPad?[1700,2150]:[]).forEach(W=>{ const n=`${p[2]}-${W}`; if(!got.has(n)){ got.add(n); muGet(n).catch(()=>got.delete(n)); } }); }); },1500); }
 addEventListener('online',()=>{ loadErr=false; retry=0; });
+
+/* ---------- held upright: a swipe right on Music goes to the Met, a swipe left on the Met comes back ---------- */
+const upTouch=()=>MU.on&&!isPC&&FC.mode==='field'&&nIH()>nIW();
+{ let s=null; const busy=()=>b.classList.contains('mufull')||b.classList.contains('mobuild')||!!document.querySelector('dialog[open],#fcPop,#muL,#rmPop')||(window.moSheetBusy&&moSheetBusy())||(window.fcPlanIsOpen&&fcPlanIsOpen());
+  // not from the screen's edge (that swipe is the phone's own), the dial, VOICE (it is held), or a row that slides sideways by itself
+  const free=t=>{ if(!t||!t.closest||t.closest('#wheel,#dLv,.vcbtn,input,textarea')) return false; for(let e=t;e&&e!==b;e=e.parentElement) if(e.scrollWidth>e.clientWidth+4&&/auto|scroll/.test(getComputedStyle(e).overflowX)) return false; return true; };
+  document.addEventListener('touchstart',e=>{ s=null; if(!upTouch()||e.touches.length>1||busy()) return; const p=e.changedTouches[0]; if(p.clientX<20||p.clientX>nIW()-20||!free(e.target)) return; s={x:p.clientX,y:p.clientY,t:Date.now(),on:onDrill()}; },{passive:true});
+  document.addEventListener('touchcancel',()=>{ s=null; },{passive:true});
+  document.addEventListener('touchend',e=>{ const q=s; s=null; if(!q||e.touches.length||Date.now()-q.t>900||!upTouch()||busy()) return; const p=e.changedTouches[0], dx=p.clientX-q.x, dy=Math.abs(p.clientY-q.y); if(Math.abs(dx)<60||Math.abs(dx)<dy*1.6) return;
+    if(q.on&&onDrill()&&dx>0){ lastSwipe=Date.now(); fcGo('met'); } else if(!q.on&&freeOn&&view==='met'&&dx<0){ lastSwipe=Date.now(); fcGo('drill'); } },{passive:true}); }
 
 /* ---------- Drill | Music ---------- */
 const muH0=$id('dLmu').innerHTML, zoH0=$id('dLzo').innerHTML, SETT0=['dLp','dLn'].map(i=>$id(i)), DRI=NAVI.drill;
