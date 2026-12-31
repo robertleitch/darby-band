@@ -1821,7 +1821,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=125" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=126" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2145,7 +2145,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-drive.js?v=125"></script><script src="/fc-look.js?v=125"></script>
+<script src="/fc-drive.js?v=126"></script><script src="/fc-look.js?v=126"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const SONGI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/></svg>';
@@ -2188,7 +2188,9 @@ function buildTestShow(s){
 let TEST_SRC=null; try{ TEST_SRC=localStorage.getItem('rm_testshow'); }catch(e){}
 // the Sandbox's new band has no drill or music yet: the test show's plain 4/4 counts, with nobody on the field
 function blankShow(){ const D=buildTestShow('120b:4@4/4'); D.title='No drill yet'; D.credit=''; D.perf=[]; D.mv=[{score:'',reh:[]}]; D.sets.forEach(s=>{ s.p='No drill'; s.m=s.i=s.n=''; }); return D; }
-const D=(()=>{ try{ if(TEST_SRC) return buildTestShow(TEST_SRC); if(SBX.on) return blankShow(); if(typeof EMBED==='string') return buildTestShow(EMBED); }catch(e){ try{localStorage.removeItem('rm_testshow');}catch(_){} }
+// the show the analysis built from the band's own files (fc-show.js). Only the Sandbox plays it; Standard plays the show below
+function builtShow(){ try{ const D=JSON.parse(localStorage.getItem('fc_show')||'null'); if(!D||!D.sets||D.sets.length<2||!D.steady) return null; D.perf.forEach(p=>p.t=p.t.map(i=>D.tt[i]||'')); D.fromFiles=true; return D; }catch(e){ return null; } }
+const D=(()=>{ try{ if(TEST_SRC) return buildTestShow(TEST_SRC); if(SBX.on){ const b=builtShow(); return b?applyAdds(b):blankShow(); } if(typeof EMBED==='string') return buildTestShow(EMBED); }catch(e){ try{localStorage.removeItem('rm_testshow');}catch(_){} }
   return typeof EMBED==='string'?buildTestShow('120b:4@4/4'):applyAdds(EMBED); })();
 /* ADD MEASURES (Show Setup): extra measures the director adds, kept on the device as a list and applied to the show before anything else is built.
    Each is a set of its own where everyone holds the spot they are in. The show's own measure numbers never change: added ones are +1, +2 ...
@@ -2256,6 +2258,7 @@ function beatAt(c){ const n=Math.max(0,Math.floor(c)); return T(n+1)-T(n); }
 /* ---------- sections ---------- */
 const SEC={Guard:'guard',Trumpet:'brass',Mello:'brass',Baritone:'brass',Trombone:'brass',Tuba:'brass',
   Flute:'ww',Clarinet:'ww',Sax:'ww','Tenor Sax':'ww','Bari Sax':'ww',Snare:'perc',Tenor:'perc','Bass Drum':'perc'};
+if(D.sec) for(const n in D.sec) SEC[n]=D.sec[n];   // names this app didn't know, sorted by the analysis
 const SECNAME={guard:'Color Guard',brass:'Brass',ww:'Woodwinds',perc:'Percussion',other:'Other'};
 const secOf=p=>SEC[p.n]||'other';
 const hidden=new Set();
@@ -3312,12 +3315,12 @@ function ctlEl(x){ const c=x.ctl, h=document.createElement('div'); h.className='
   else if(c.t==='note'){ h.append('Show on the move card '); h.appendChild(segEl([['yes','Yes'],['no','No']],chOf(x),v=>{ sc.ch[x.id]=v; sc.chk[x.id]=1; scSave(); lastPanel=-1; render(); svRows(); })); }
   else hint(c.txt||'Send the Part 4 score and it will be added here.');
   return h; }
-const MVN=['Parts 1 & 2','Part 3.1','Part 4','Part 5'];
+const MVN=D.fromFiles?MV.map(m=>m&&m.score||''):['Parts 1 & 2','Part 3.1','Part 4','Part 5'];
 function svRows(){ const box=$('svRows'); box.innerHTML='';
   const show=SC.filter(x=>svFilter==='all'||(svFilter==='need'?isNeed(x):CAT(x)===svFilter));
   let part=-1;
   show.forEach(x=>{ if(x.mv!==part){ part=x.mv; const ph=document.createElement('div'); ph.className='svpart';
-      const sets=SC.filter(y=>y.mv===x.mv); ph.innerHTML=`<b></b><small></small>`; ph.firstChild.textContent=MVN[x.mv]||''; ph.lastChild.textContent=x.mv===2?'no score loaded':`${(MV[x.mv]&&MV[x.mv].score)||''}`; box.appendChild(ph); }
+      const sets=SC.filter(y=>y.mv===x.mv); ph.innerHTML=`<b></b><small></small>`; ph.firstChild.textContent=MVN[x.mv]||''; ph.lastChild.textContent=x.mv===2&&!D.fromFiles?'no score loaded':`${(MV[x.mv]&&MV[x.mv].score)||''}`; box.appendChild(ph); }
     const r=document.createElement('div'); r.className='svit'+(isNeed(x)?' need':''); r.dataset.id=x.id;
     const w=document.createElement('div'); w.className='svw'; w.innerHTML='<b></b><small></small>'; w.firstChild.textContent=x.mlabel||`m. ${x.m}`; w.lastChild.textContent=`set ${x.set}`;
     const s=document.createElement('div'); s.className='svs';
@@ -3607,7 +3610,7 @@ function apUI(){ const now=AP.edit?SETS.find(s=>s.key===AP.edit):null, dup=!AP.e
   { const e=b.querySelector('.sel'); if(e) b.scrollLeft=e.offsetLeft-b.offsetLeft-(b.clientWidth-e.offsetWidth)/2; }
   const k=+AP.ts.split('/')[0]*AP.meas, stay=s.foll?` · m. ${s.foll.m} stays m. ${s.foll.m}`:'';
   $('apNote').innerHTML=dup?'There is already a set 0. Tap it in the list to make it longer.':`<b>${k} counts</b> ${s.at===0&&(apFirst()||now&&now.nm)?'at the start of the show':s.prev?`after m. ${c2Esc(s.prev.m)}`:''}${s.foll?stay:' · at the end of the show'}`; }
-function openAdd(o){ o=o||{}; if(rehRemote()){ FCLook.tell("Can't edit on remote"); return; } if(TEST_SRC||SBX.on||typeof EMBED==='string'){ FCLook.tell('Adding measures works on the real show, not a test show.'); return; }
+function openAdd(o){ o=o||{}; if(rehRemote()){ FCLook.tell("Can't edit on remote"); return; } if(TEST_SRC||(SBX.on&&!D.fromFiles)||typeof EMBED==='string'){ FCLook.tell('Adding measures works on the real show, not a test show.'); return; }
   Object.assign(AP,{back:o.back||'',edit:null,where:'after',i:Math.max(apMin(),o.i??cur),meas:2,own:{}}); $('apText').value='';
   const ad=o.edit&&apAdd(o.edit); if(ad){ Object.assign(AP,{edit:ad.l,meas:ad.meas,ts:ad.ts}); AP.bpm=Math.round(ad.bpm/apDot()); $('apText').value=ad.lab||''; } else apMusic();
   $('addScrim').hidden=false; $('addPop').hidden=false; apUI();
@@ -3799,10 +3802,10 @@ function fileRows(){ const box=$('fileRows'); box.innerHTML='';
     if(onch) s.onchange=()=>onch(s.value,s);
     const st=document.createElement('span'); st.className='fs'+(status==='MISSING'?' miss':status==='NEW'?' new':''); st.textContent=status;
     r.append(l,s,st); if(sub){ const d=document.createElement('span'); d.className='fsub'; d.textContent=sub; r.appendChild(d); } box.appendChild(r); };
-  if(SBX.on&&!TEST_SRC){ box.textContent='No drill or music yet.'; return; }
+  if(SBX.on&&!TEST_SRC&&!D.fromFiles){ box.textContent='No drill or music yet.'; return; }
   const later=['x','— newer files on Drive will show up here —',true];
   row('Drill',[['a',`${D.title||'Show'} · Pyware drill`],later],'ACTIVE',`${P.length} performers · ${SETS.filter(s=>!s.added).length} sets`+(SETS.some(s=>s.added)?` + ${SETS.filter(s=>s.added).length} added by you`:''));
-  const names=['Parts 1 & 2','Part 3.1','Part 4','Part 5'];
+  const names=D.fromFiles?MV.filter(m=>m.score&&!/^Added by director/.test(m.score)).map(m=>m.score):['Parts 1 & 2','Part 3.1','Part 4','Part 5'];
   names.forEach((n,k)=>{ const m=MV[k]; const ok=m&&m.score; row(k?'':'Score',[['a',ok?`${m.score}.musicxml`:`${n} · no score`],later],ok?'ACTIVE':'MISSING',ok?'':'Add this part to the Drive folder to play its music'); });
   const ro=recEl?[['r',recName||'Recording']]:[]; row('Audio',[...ro,['none','None'],['load','Load a file from this device…']],recEl?'ACTIVE':'NONE','',(v,s)=>{ if(v==='load'){ $('recFile').click(); s.value=recEl?'r':'none'; } else if(v==='none'&&recEl){ $('recClear').click(); } });
   $('drvMsg').textContent=BR.drive?`Folder: ${BR.drive.length>52?BR.drive.slice(0,50)+'…':BR.drive}`:'No Drive folder yet: paste the link under Band below.'; }
@@ -6039,7 +6042,15 @@ async function chkNew(only){ if(CHK_BUSY) return; CHK_BUSY=true; CHK_MSG=''; aps
   for(const [k] of YTP) if(YT[k]&&(!only||only===k)){ any++; delete YT_MSG[k]; try{ y+=await ytCheck(k); }catch(e){ bad++; YT_MSG[k]=ytWhy(e); } }
   CHK_BUSY=false; if(!only){ if(any>bad){ GD.scanned=Date.now(); gdSave(); }
     const l=[g&&g+' new in Google Drive',y&&y+' new on YouTube'].filter(Boolean).join(' · '); CHK_MSG=!any?'Add a link below first':l||(bad?'':'Nothing new')||''; if(bad) CHK_MSG+=(CHK_MSG?' · ':'')+(any===bad?'Could not check, see below':'Some could not be checked, see below'); }
-  apsRender(); }
+  apsRender();
+  if(SBX.on&&!D.fromFiles&&APS&&!GD.asked&&GD.id&&!GD_MSG&&((GD.files.Drill||[]).length||(GD.files['Show Music']||[]).length)){ GD.asked=true; gdSave(); anaOpen(); } }
+// the show analysis (fc-show.js): loaded the first time it is needed. A new band's first files open it by themselves
+let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=126'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
+async function anaOpen(){ try{ await anaLib(); }catch(e){ FCLook.tell('The show analysis needs the internet. Check the connection and try again.'); return; } if(playing) stop(); const use=k=>(GD.files[k]||[]).filter(f=>GD.sel[f.id]);
+  FCShow.open({files:{Drill:use('Drill'),'Show Music':use('Show Music')},band:BR.name,logo:BR.logo||SCH_LOGO,end:SBX.on?{say:'Nothing goes to students.',label:'Open the show',go:D=>{ FCShow.save(D); location.reload(); }}:{say:'Standard keeps playing the show built into the app. Opening this one takes you to the Sandbox and replaces the show there.',label:'Open it in the Sandbox',go:anaSand}}); }
+function anaSand(D){ FCShow.save(D,'sb:'); if(!SBX.box('fc_sbdone')){ const c={...BR}; localStorage.setItem('sb:rm_brand',JSON.stringify(c)); localStorage.setItem('sb:rm_gdrive',JSON.stringify(GD)); localStorage.setItem('sb:fc_sbdone','1'); } localStorage.setItem('sb:fc_testver','paid'); SBX.pick(true); location.replace(location.pathname); }
+// the first time a show is opened after the analysis it comes up loaded, on the field
+addEventListener('load',()=>setTimeout(()=>{ if(!D.fromFiles||!localStorage.getItem('fc_showopen')) return; localStorage.removeItem('fc_showopen'); try{ fcMode('field'); if(innerWidth>innerHeight) fcGo('drill'); metLoadRun('show',true); }catch(e){} },0));
 async function gdLink(){ const v=await FCLook.ask('Paste the link to your Google Drive folder',GD.url||''); if(v==null||!v.trim()) return; const id=gdLinkId(v);
   if(!id){ await FCLook.tell('That isn’t a Google Drive folder link. In Drive, open the folder’s menu, tap Share, then Copy link.'); return; }
   if(id!==GD.id) GD={sel:{},files:{},seen:{}}; GD.id=id; GD.url=v.trim(); BR.drive=GD.url; try{ brSave(); }catch(e){} gdSave(); GD_MSG=''; await chkNew('gd'); }
@@ -6066,10 +6077,10 @@ function apsRender(){ const c=$('chkCard'), w=$('gdCard'), y=$('ytCard'); if(!c|
       if(GD_SUBOPEN['Other Music']){ h+=fi(o.filter(f=>!f.sub),1,sb.length?'':'Other Music'); sb.forEach(s=>{ const fs=o.filter(f=>f.sub===s), k='o:'+s; h+=fh(k,s,fs,2)+(GD_SUBOPEN[k]?fi(fs,2,gdEsc(s)):''); }); } }
     h+=fh('Audio','Audio',F('Audio'),0)+(GD_SUBOPEN.Audio?fi(F('Audio'),0,'Audio'):'')+'</div>';
     if((GD.miss||[]).length) h+=`<small class="gdnote">No ${GD.miss.join(' or ')} folder in it yet. Make one in Google Drive with that name.</small>`;
-    if(!SBX.on) h+='<small class="gdnote">The app plays the show built into this version, not these files.</small>';
-    else h+='<small class="gdnote">The app can see these files. It can’t build a show from them yet.</small>'; }
+    if(F('Drill').length||F('Show Music').length) h+=lkRow('Show analysis',D.fromFiles?'The app plays the show built from these files':'Reads the drill and scores and sets up the show','ANALYZE','ana','',CHK_BUSY);
+    if(!SBX.on) h+='<small class="gdnote">The app plays the show built into this version, not these files.</small>'; }
   else if(!GD.id) h+='<small class="gdnote">Share the folder as “Anyone with the link” in Google Drive, then paste its link here.</small>';
-  w.innerHTML=h; w.querySelector('[data-a=gdl]').onclick=gdLink;
+  w.innerHTML=h; w.querySelector('[data-a=gdl]').onclick=gdLink; const an=w.querySelector('[data-a=ana]'); if(an) an.onclick=()=>anaOpen();
   w.querySelectorAll('.gdfh').forEach(b=>b.onclick=()=>{ const s=b.dataset.s; GD_SUBOPEN[s]=!GD_SUBOPEN[s]; apsRender(); });
   w.querySelectorAll('input[data-f]').forEach(i=>i.onchange=()=>{ GD.sel[i.dataset.f]=i.checked; gdSave(); apsRender(); });
   y.innerHTML='<div class="sl">YouTube Playlists</div>'+YTP.map(([k,nm])=>{ const p=YT[k]; return lkRow(nm,!p?'No playlist yet':p.vids?nOf(p.vids.length,'video')+(p.nw?` · <b class="ynw">${p.nw} NEW</b>`:'')+(p.hid?` · ${p.hid} private, can’t be shown`:''):'youtube.com/playlist?list='+gdEsc(p.id.slice(0,4))+'…',p?'CHANGE':'ADD LINK',k,YT_MSG[k],CHK_BUSY); }).join('');
@@ -6483,7 +6494,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=125;
+const APP_V=126;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6957,7 +6968,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   const _f=$('dLzo').onclick; $('dLzo').onclick=()=>{ const k=spot(); if(!DL.fol&&dc.k<0&&k>=0&&dlState()==='show') go(k); else _f(); };
   window.fcSpot={at:spot,pick:pickSec,nice,ui}; setTab('field'); })();
 </script>
-<script src="/fc-music.js?v=125"></script>
+<script src="/fc-music.js?v=126"></script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================
    One phone is MAIN (plays the clicks), the other is the REMOTE (play / stop, tempo, meter, pick chains and blocks; no editing).

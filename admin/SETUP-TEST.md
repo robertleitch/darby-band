@@ -16,7 +16,14 @@ The director pastes one link: their band's Google Drive folder, shared as "Anyon
 - It looks for `Drill`, `Scores` (with `Show Music` and `Other Music`) and `Audio`, in the folder itself or inside `SHOW`. Loose files are sorted by type. Videos come from YouTube playlists, in Settings > APP SETUP.
 - **Review** shows every file with its type and status (Usable / Needs a fix / Usable with AI).
 
-Nothing is analyzed yet.
+## Analyze (v126)
+
+`fc-show.js` reads the files on the device, with no AI and no tokens: the Pyware `.3dz` (sets, counts, instructions, notes, tap times, props), the MusicXML scores, and the printed coordinate sheets PDF (the dots; Pyware scrambles them in its own file). PDFs are read with pdf.js (`lib/`, Apache-2.0), loaded only when there is one.
+
+- It lines the drill sets up with the music, asks about what does not match, one question per screen, and builds the show. Unanswered questions get a best guess, and it says so.
+- **Check my whole show**, **Check tempos and holds** and **Analyze a part or section** run. **Read a PDF score** is not built: it needs AI.
+- Typed answers are kept with the show, but only a typed tempo changes anything. Understanding other typed answers needs AI.
+- The built show is `fc_show`, the answers `fc_showans`. Only the Sandbox plays it (`builtShow()` in `Rehearsal.html`); Standard keeps the built-in show.
 
 ## Test settings: Standard and Sandbox (v79)
 Settings > TEST SETTINGS (closed menu, last thing in the free and the paid Settings).
@@ -24,4 +31,4 @@ Settings > TEST SETTINGS (closed menu, last thing in the free and the paid Setti
 - Standard is the app as it is. The Sandbox is one blank band: it opens this setup, tapping the blank logo square fills in a test logo, saves as you go, and SAVE opens the app as that band.
 - Everything the Sandbox saves has `sb:` in front of its name in the browser's storage (the `SBX` block at the top of `Rehearsal.html` and `admin/index.html`; keep the two the same). It never writes any of Standard's data.
 - START OVER removes only the `sb:` data. It never touches Google Drive.
-- The Sandbox has no drill or music yet: reading a show out of Drive is not built.
+- The Sandbox is blank until its files are analyzed. The first time files are found in APP SETUP, the setup opens by itself.
