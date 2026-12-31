@@ -528,14 +528,21 @@ body.met.freem #met{display:none!important}
 .addpop[hidden],#addScrim[hidden]{display:none!important}
 #addScrim{z-index:79}
 .addpop h3{margin:0;font-size:19px}.apsub{color:var(--muted);font-size:13px;margin-top:-8px}
-.addpop .nm{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
-.addpop .nm input{width:90px;font:600 26px system-ui;color:var(--ink);background:#eef0fb;border:0;border-radius:10px;padding:4px 10px}
+.addpop .aptop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.addpop .aptop .apsub{display:block;margin-top:3px}.addpop .apnew{text-align:right;display:flex;flex-direction:column;align-items:flex-end}
+.addpop .st{flex:1;min-width:0;justify-content:space-between}.addpop .st b[role]{cursor:pointer}.addpop .r[hidden]{display:none}.addpop .r.apwhere .lb{width:auto;margin-left:4px}.addpop .r.apwhere .st b{flex:1;min-width:0}
+.addpop .apsw{flex:none;width:126px;height:32px;display:flex}.addpop .apsw button{flex:1;padding:0;border:0;background:none;cursor:pointer}
+.addpop .aptsw{flex:1;min-width:0;display:flex;align-items:center;gap:6px}.addpop .aptsw .ar{flex:none;width:30px;height:36px;padding:0;cursor:pointer}
+#addPop #apTs{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#apTs::-webkit-scrollbar{display:none}#addPop #apTs button{flex:0 0 calc((100% - 12px)/3);padding-left:0;padding-right:0}
+.addpop #apText{flex:1;min-width:0;height:44px;box-sizing:border-box}
 .addpop .r{display:flex;align-items:center;gap:8px}.addpop .r .lb{width:84px;flex:none;font-weight:700;font-size:14px}
 .addpop .st{display:flex;align-items:center;gap:6px}.addpop .st button{min-width:40px;height:42px;border-radius:10px;border:1px solid var(--line);background:#fff;font:700 16px system-ui;cursor:pointer}.addpop .st b{min-width:44px;text-align:center;font-size:20px}
 .addpop .chips{display:flex;gap:6px;flex-wrap:wrap}.addpop .chips button{border:1px solid var(--line);border-radius:9px;padding:7px 10px;font:600 14px system-ui;background:#fff;cursor:pointer;min-height:38px}.addpop .chips button.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
 .addpop .note{font-size:12.5px;color:var(--muted);background:#f4f5f2;border-radius:8px;padding:8px 10px}
 .addpop .go{display:flex;gap:10px}.addpop .go button{flex:1;height:48px;border-radius:12px;border:0;font:600 16px system-ui;cursor:pointer}.addpop .go .ok{background:#3b4fd8;color:#fff}.addpop .go .no{background:#eceeec}
 #setList .row.added{background:#eef0fb}#setList .row.added .n::after{content:' +';color:#3b4fd8}
+@media(max-height:470px){#addPop{gap:7px!important;padding-top:11px!important;padding-bottom:12px!important}#apPad .fx-kp{zoom:.88}}
+@media(max-height:410px){#addPop{zoom:.88}#apPad .fx-kp{zoom:.8}}
+#ssu .pt{gap:8px}#ssu .pt .addm{flex:none;margin-left:auto}
 #setList .row.added.cur{background:color-mix(in srgb,#3b4fd8 22%,transparent)}
 
 /* ===== matching pull tabs ===== */
@@ -1813,7 +1820,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=112" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=113" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2005,13 +2012,14 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <div class="vban" id="vBan" hidden><span class="vdot" id="vDot"></span><div><b id="vHeard">Listening…</b><small id="vDid"></small></div></div>
 <div class="dscrim" id="addScrim" hidden></div>
 <div class="addpop" id="addPop" hidden>
-  <h3 id="apHead">Add a set</h3><small class="apsub">For measures the director adds in</small>
-  <div class="nm">New set will be <input id="apName" maxlength="6" autocomplete="off" spellcheck="false"></div>
-  <div class="r"><span class="lb">Measures</span><div class="st"><button data-m="-1">−</button><b id="apMeas">2</b><button data-m="1">+</button></div></div>
-  <div class="r"><span class="lb">Time sig.</span><div class="chips" id="apTs"></div></div>
-  <div class="r"><span class="lb">Tempo</span><div class="st"><button data-t="-5">−5</button><button data-t="-1">−</button><b id="apBpm">120</b><button data-t="1">+</button><button data-t="5">+5</button></div></div>
+  <div class="aptop"><div><h3 id="apHead">Add measures</h3><small class="apsub">Everyone holds their spot</small></div><div class="apnew"><span class="lb" id="apNewL">New set</span><b id="apName">–</b></div></div>
+  <div class="r apwhere"><div class="apsw" id="apSw"><button data-w="before">Before</button><button data-w="after">After</button></div><span class="lb">Set</span><div class="st"><button data-s="-1" aria-label="Earlier set">‹</button><b id="apSet">1</b><button data-s="1" aria-label="Later set">›</button></div></div>
+  <div class="r"><span class="lb">Measures</span><div class="st"><button data-m="-1" aria-label="Fewer measures">−</button><b id="apMeas" role="button" tabindex="0">2</b><button data-m="1" aria-label="More measures">+</button></div></div>
+  <div class="r"><span class="lb">Time sig.</span><div class="aptsw"><button class="ar" data-ar="-1" aria-label="Earlier meters">‹</button><div class="chips" id="apTs"></div><button class="ar" data-ar="1" aria-label="More meters">›</button></div></div>
+  <div class="r"><span class="lb">Tempo</span><div class="st"><button data-t="-5">−5</button><button data-t="-1" aria-label="Slower">−</button><b id="apBpm" role="button" tabindex="0">120</b><button data-t="1" aria-label="Faster">+</button><button data-t="5">+5</button></div></div>
+  <div class="r"><span class="lb">Text</span><input id="apText" maxlength="40" placeholder="Music TBD" autocomplete="off"></div>
   <div class="note" id="apNote"></div>
-  <div class="go"><button class="no" id="apNo">Cancel</button><button class="ok" id="apOk">Add</button></div>
+  <div class="go"><button class="dl" id="apDel" hidden>Delete</button><button class="no" id="apNo">Cancel</button><button class="ok" id="apOk">Add measures</button></div>
 </div>
 <div class="dscrim" id="dScrim" hidden></div>
 <div class="dial" id="dial" hidden>
@@ -2132,7 +2140,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-look.js?v=112"></script>
+<script src="/fc-look.js?v=113"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const METI='<svg class="mti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18H4.5z"/><path d="M12 17 L17 6"/><path d="M6 17h12"/></svg>';
@@ -2175,14 +2183,15 @@ let TEST_SRC=null; try{ TEST_SRC=localStorage.getItem('rm_testshow'); }catch(e){
 function blankShow(){ const D=buildTestShow('120b:4@4/4'); D.title='No drill yet'; D.credit=''; D.perf=[]; D.mv=[{score:'',reh:[]}]; D.sets.forEach(s=>{ s.p='No drill'; s.m=s.i=s.n=''; }); return D; }
 const D=(()=>{ try{ if(TEST_SRC) return buildTestShow(TEST_SRC); if(SBX.on) return blankShow(); if(typeof EMBED==='string') return buildTestShow(EMBED); }catch(e){ try{localStorage.removeItem('rm_testshow');}catch(_){} }
   return typeof EMBED==='string'?buildTestShow('120b:4@4/4'):applyAdds(EMBED); })();
-/* Director-added sets: extra measures inserted after a set. Stored on the device as a list and applied
-   to the show data before anything else is built. Everyone holds the previous set's spot; metronome only. */
-function loadAdds(){ try{ return JSON.parse(localStorage.getItem('rm_added')||'[]'); }catch(e){ return []; } }
-function applyAdds(D0){ const adds=loadAdds(); if(!adds.length) return D0;
-  const D=JSON.parse(JSON.stringify(D0)); if(!D.mv) D.mv=[]; D.mv[9]={score:'Added by director (no music)',reh:[]};
+/* ADD MEASURES (Show Setup): extra measures the director adds, kept on the device as a list and applied to the show before anything else is built.
+   Each is a set of its own where everyone holds the spot they are in. The show's own measure numbers never change: added ones are +1, +2 ...
+   {after: the set they follow, l: their own name, meas, ts, bpm (quarters), lab: the text, before: they belong to the part of the set after them, first: before set 1 (the start is then set 0)} */
+function loadAdds(){ try{ const a=JSON.parse(sessionStorage.getItem('fc_rmadds')||localStorage.getItem('rm_added')||'[]');   /* fc_rmadds: while this phone is a remote, the main phone's */ return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function applyAdds(D0,list){ const adds=(list||loadAdds()).slice().sort((a,b)=>(b.first?1:0)-(a.first?1:0)); if(!adds.length) return D0;
+  const D=JSON.parse(JSON.stringify(D0)); D.sync0=D0.sync; if(!D.mv) D.mv=[]; D.mv[9]={score:'Added by director (no music)',reh:[]};
   (D.rits||[]).forEach(r=>{ if(r.k===undefined) r.k=r.a; });
   for(const ad of adds){
-    const i=D.sets.findIndex(s=>s.l===ad.after); if(i<0) continue;
+    const i=ad.first?0:D.sets.findIndex(s=>s.l===ad.after); if(i<0) continue;
     const [n,den]=ad.ts.split('/').map(Number), k=n*ad.meas, d=60/ad.bpm*4/den, c0=D.sets[i].s;
     const ins=(arr)=>{ if(Array.isArray(arr)&&arr.length===D.sets.length) arr.splice(i+1,0,JSON.parse(JSON.stringify(arr[i]))); };
     // per-set arrays
@@ -2191,11 +2200,15 @@ function applyAdds(D0){ const adds=loadAdds(); if(!adds.length) return D0;
     if(D.mm) D.mm.splice(i+1,0,{mv:9,a:'+1',b:'+'+ad.meas,r:1,sc:1,bar:n,nb:k,ts:[[ad.ts,'+1']]});
     // counts after c0 move later by k
     D.sets.forEach((s,j)=>{ if(j>i) s.s+=k; });
-    D.sets.splice(i+1,0,{l:ad.l,s:c0+k,c:k,p:D.sets[i].p,m:'+'+ad.meas+' bar'+(ad.meas>1?'s':''),i:`All - Hold ${k}`,n:'',added:true,ts:ad.ts,bpm:ad.bpm});
-    const tins=(S)=>{ if(!S) return S; const base=c0>0?S[c0-1]:S[0]-(S[1]-S[0]); const out=S.slice(0,c0);
-      for(let j=1;j<=k;j++) out.push(base+j*d); for(let j=c0;j<S.length;j++) out.push(S[j]+k*d); return out; };
+    const lab=ad.lab||'', nx=D.sets[i+1];
+    D.sets.splice(i+1,0,{l:ad.first?D.sets[0].l:ad.l,nm:ad.first?ad.l:undefined,s:c0+k,c:k,p:ad.before&&nx?nx.p:D.sets[i].p,m:'+'+ad.meas+' bar'+(ad.meas>1?'s':''),i:(lab?lab.replace(/-/g,'–')+'\n':'')+`All - Hold ${k}`,n:'',added:true,ts:ad.ts,bpm:ad.bpm,lab,key:ad.l,dur:k*d});
+    if(ad.first) D.sets[0].l=ad.l;
+    // the count the set lands on keeps its own length, then the added counts. A pause in the show at this spot comes after them (added before a set: the pause stays in front)
+    const pauseAfter=!ad.before||!(D.beats||[]).some(b=>Math.abs(b[0]-c0-1)<0.01);
+    const tins=(S)=>{ if(!S) return S; const at=c=>c>0?S[c-1]:S[0]-(S[1]-S[0]), base=at(c0), prev=c0>1?base-at(c0-1):S[1]-S[0]; let len=c0<S.length?S[c0]-base:prev; if(pauseAfter&&len>1.5*prev) len=prev;
+      const out=S.slice(0,c0); for(let j=0;j<k;j++) out.push(base+len+j*d); for(let j=c0;j<S.length;j++) out.push(S[j]+k*d); return out; };
     D.sync=tins(D.sync); D.steady=tins(D.steady);
-    D.beats=(D.beats||[]).map(b=>b[0]>c0+1e-6?[b[0]+k,...b.slice(1)]:b);
+    D.beats=(D.beats||[]).map(b=>b[0]>c0+0.99?[b[0]+k,...b.slice(1)]:b);
     for(let j=1;j<=k;j++) D.beats.push([c0+j,9,'+'+Math.ceil(j/n),((j-1)%n)+1,n,ad.ts]);
     D.beats.sort((a,b)=>a[0]-b[0]);
     const sh=x=>x>c0+0.99?x+k:x;
@@ -2207,6 +2220,11 @@ function applyAdds(D0){ const adds=loadAdds(); if(!adds.length) return D0;
   }
   return D; }
 const SETS=D.sets, P=D.perf, NS=SETS.length, LAST=SETS[NS-1].s;
+// added measures: which set of them a count falls in, the show's own count without them and back, and how much time they take before a count
+const ADDS=SETS.filter(s=>s.added), addAt=p=>ADDS.find(s=>p>s.s-s.c+0.99&&p<s.s+0.99)||null;
+const ownCount=p=>p-ADDS.reduce((a,s)=>a+(p>s.s+0.99?s.c:0),0), newCount=c=>ADDS.reduce((p,s)=>p>s.s-s.c+0.99?p+s.c:p,c);
+const addTime=p=>ADDS.reduce((a,s)=>a+(p>s.s-s.c+0.99?s.dur:0),0);
+const nmOf=i=>SETS[i].nm||SETS[i].l;   // the measures before set 1 read 0, though they land on set 1
 let S=D.steady||D.sync; // count times: steady tempo map (default) or the drill's hand-tapped sync
 document.getElementById('title').textContent=D.title;
 document.getElementById('credit').textContent=D.credit;
@@ -2806,16 +2824,16 @@ const ritOf=r=>ritPct[ritKey(r)]!==undefined?ritPct[ritKey(r)]:r.def;
 function steadyS(){ const base=D.steady;
   const dur=base.map((v,k)=>k?v-base[k-1]:0);            // dur[c] = length of beat c (count c to c+1)
   if(typeof sc!=='undefined'){ (D.score||[]).forEach(x=>{ const c=x.ctl;
-    if(c.t==='freely'&&sc.ch[x.id]==='taps'&&D.sync) for(let k=c.a;k<c.b&&k<dur.length;k++) dur[k]=D.sync[k]-D.sync[k-1];
-    if(c.t==='rit+atempo'&&sc.ch[x.id]==='120') for(let k=c.a;k<c.b&&k<dur.length;k++) dur[k]=0.5; }); }
-  RITS.forEach(r=>{ const pct=ritOf(r)/100, b0=dur[r.a-1]; if(!(b0>0)) return;
-    for(let j=0;j<r.n;j++){ const c=r.a+j; if(c<1||c>=dur.length) continue; dur[c]=b0/(1-pct*(j+1)/r.n); } });
+    if(c.t==='freely'&&sc.ch[x.id]==='taps'&&D.sync) for(let k=c.a;k<c.b&&k<dur.length;k++) if(!addAt(k)) dur[k]=D.sync[k]-D.sync[k-1];
+    if(c.t==='rit+atempo'&&sc.ch[x.id]==='120') for(let k=c.a;k<c.b&&k<dur.length;k++) if(!addAt(k)) dur[k]=0.5; }); }
+  RITS.forEach(r=>{ const o=ownCount(r.a), pct=ritOf(r)/100, b0=dur[newCount(o-1)]; if(!(b0>0)) return;
+    for(let j=0;j<r.n;j++){ const c=newCount(o+j); if(c<1||c>=dur.length) continue; dur[c]=b0/(1-pct*(j+1)/r.n); } });
   const s=[base[0]]; for(let k=1;k<base.length;k++) s.push(s[k-1]+dur[k]); return s; }
 function ritsUI(){ const box=$('ritBox'); if(!box) return; box.innerHTML='';
   if(prefs.tsrc!=='steady'){ box.textContent='Rits follow the drill writer\'s taps in this mode.'; return; }
   RITS.forEach(r=>{ const row=document.createElement('div'); row.className='ritrow';
     const l=document.createElement('span'); l.innerHTML=`<b>m. ${r.m}</b> · ${r.sc} · set ${r.set}`;
-    const v=ritOf(r), base=Math.round(60/(D.steady[r.a-1]-D.steady[r.a-2]));
+    const v=ritOf(r), p0=newCount(ownCount(r.a)-1), base=Math.round(60/(D.steady[p0]-D.steady[p0-1]));
     const dn=document.createElement('button'); dn.textContent='−'; dn.setAttribute('aria-label','Less rit');
     const val=document.createElement('b'); val.className='ritv'; val.textContent=v?`${v}%`:'Off';
     const up=document.createElement('button'); up.textContent='+'; up.setAttribute('aria-label','More rit');
@@ -2836,7 +2854,7 @@ function tempoMap(){ ritsUI(); const box=$('tmap'); box.innerHTML='';
 function setTempoSource(v){ prefs.tsrc=v; S=(v==='steady'&&D.steady)?steadyS():syncS(); if(playing) stop(); setListTempos(); tempoMap(); render(); save(); }
 /* ---------- go to measure ---------- */
 (function(){
-  const mvs=[...new Set(BT.map(b=>b.mv))]; const sel=$('gMv');
+  const mvs=[...new Set(BT.map(b=>b.mv))].filter(k=>k!==9||!ADDS.length); const sel=$('gMv');
   mvs.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=mvName(k);sel.appendChild(o);});
   const fill=()=>{ const k=+sel.value, dl=$('gList'); dl.innerHTML='';
     const marks=(MV[k]&&MV[k].reh)||[]; (marks.length?marks:[...new Set(BT.filter(b=>b.mv===k&&b.b===1).map(b=>b.m))]).forEach(m=>{const o=document.createElement('option');o.value=m;dl.appendChild(o);}); };
@@ -2996,7 +3014,7 @@ function recFrame(e,now){
   recEl.muted=false;
   let want=e.T0+(now-e.start)*speed();
   // director-added sets aren't in the recording: pause through them and skip their time
-  let skip=0, inAdd=false; SETS.forEach(s=>{ if(!s.added) return; const t0=T(s.s-s.c), t1=T(s.s); if(want>=t1) skip+=t1-t0; else if(want>t0) inAdd=true; });
+  let skip=0, inAdd=false; ADDS.forEach(s=>{ const t0=T(s.s-s.c+1); if(want>=t0+s.dur) skip+=s.dur; else if(want>=t0) inAdd=true; });
   if(inAdd){ if(!recEl.paused) recEl.pause(); return; }
   want-=skip;
   recEl.playbackRate=speed(); recEl.preservesPitch=true; recEl.webkitPreservesPitch=true; recEl.volume=Math.min(1,mus.vol/100);
@@ -3032,7 +3050,7 @@ function loadAnchors(){ try{ const a=JSON.parse(localStorage.getItem('rm_anchors
 function saveAnchors(){ try{ const a=JSON.parse(localStorage.getItem('rm_anchors')||'{}'); a[recName]=anchors; localStorage.setItem('rm_anchors',JSON.stringify(a)); }catch(e){} }
 const anchorCount=l=>{ const i=SETS.findIndex(s=>s.l===l); return i>0?SETS[i-1].s+1:1; };
 function syncAt(n){ const s=D.sync; if(n>=1&&n<=s.length) return s[n-1]; if(n<1) return s[0]-(1-n)*(s[1]-s[0]); return s[s.length-1]+(n-s.length)*(s[s.length-1]-s[s.length-2]); }
-function addedBefore(n){ let a=0; SETS.forEach(st=>{ if(!st.added) return; const lo=st.s-st.c; if(n>=st.s) a+=syncAt(st.s)-syncAt(lo); else if(n>lo) a+=syncAt(n)-syncAt(lo); }); return a; }
+function addedBefore(n){ return ADDS.reduce((a,s)=>{ const lo=s.s-s.c+1; return a+(n>s.s?s.dur:n>lo?(n-lo)*s.dur/s.c:0); },0); }
 // count times for the recording: drill timing, stretched piecewise between the anchor spots
 function syncS(){ if(!D.sync) return D.sync; const A=anchors.map(a=>{ const c=anchorCount(a.l); return {x:syncAt(c)-addedBefore(c),r:a.r}; }).sort((p,q)=>p.x-q.x);
   if(!A.length) return D.sync;
@@ -3120,7 +3138,7 @@ function play(){
   if(prefs.run==='show' && count>=LAST-1e-6) from=0;
   lastInt=-999;
   if(pv.on){ from=pv.from; A=from; B=LAST; }
-  if(recEl&&musOn()&&mus.src==='rec'){ recEl.muted=true; recEl.currentTime=Math.max(0,T(from)-SETS.filter(s=>s.added&&s.s<=from).reduce((a,s)=>a+T(s.s)-T(s.s-s.c),0)); recEl.play().catch(()=>{}); }  // start inside the tap (iPad rule)
+  if(recEl&&musOn()&&mus.src==='rec'){ recEl.muted=true; recEl.currentTime=Math.max(0,T(from)-addTime(from)); recEl.play().catch(()=>{}); }  // start inside the tap (iPad rule)
   epochs=[]; newEpoch(from, ac.currentTime+0.12, pv.on?pv.ci:true); pv.ci=pv.lead==='ci';
   playing=true; $('bPlay').textContent='❚❚ Pause';
   startTimer(); schedule(); raf=requestAnimationFrame(frame); keepAwake(true);
@@ -3299,31 +3317,32 @@ function svFrame(){ if(!svOpen) return; $('svPlay').textContent=playing?'■':'�
    Compare the drill writer's taps with the score's rits.
    Both slow → the rit is as deep as the drill's. Only one slows → a question to decide ("to check");
    until it's decided the block shows a ! . The blocks are rebuilt from the answer, and the met follows the blocks. */
-(function(){ if(!D.sync||!D.steady||!RITS) return; const sy=D.sync, N=sy.length, b=c=>60/(sy[c]-sy[c-1]);
+(function(){ if(!D.sync||!D.steady||!RITS) return; const sy=D.sync0||D.sync,   // the show's own counts, so added measures never change what it finds or its answers
+    N=sy.length, b=c=>60/(sy[c]-sy[c-1]);
   const med=a=>{ const q=a.slice().sort((x,y)=>x-y); return q[Math.floor(q.length/2)]; };
   const before=a=>med([0,1,2,3,4,5,6,7].map(k=>b(a-8+k)));
   const pctAt=a=>(a<9||a+4>=N)?null:100*(1-((b(a+2)+b(a+3))/2)/before(a));
   const r5=v=>Math.max(5,Math.min(40,Math.round(v/5)*5));
-  const setOf=p=>{ for(let i=1;i<NS;i++) if(SETS[i].s>=p-1e-6) return SETS[i].l; return SETS[NS-1].l; };
-  const btAt=p=>BT.find(x=>Math.abs(x.p-p)<1e-6);
+  const setOf=c=>{ const p=newCount(c); for(let i=1;i<NS;i++) if(SETS[i].s>=p-1e-6) return SETS[i].l; return SETS[NS-1].l; };
+  const btAt=c=>{ const p=newCount(c); return BT.find(x=>Math.abs(x.p-p)<1e-6); };
   // 1) the score's rits
-  RITS.forEach(r=>{ const d=pctAt(r.a); if(d==null) return; r.drill=Math.round(d);
+  RITS.forEach(r=>{ const d=pctAt(ownCount(r.a)); if(d==null) return; r.drill=Math.round(d);
     if(d>=7){ r.def=r5(d); return; }                       // both slow: match the drill
     const x=SC.find(y=>y.ctl&&y.ctl.t==='rit'&&y.ctl.rit===r.a); if(!x) return;   // music slows, drill doesn't
     x.kind='decide'; x.cat='rit'; x.ctl.cf='music'; r.cid=x.id; r.dpct=r.def;
     x.ctl.q=`The score says rit. here, but the drill doesn't slow down. Which should the app follow?`; });
   // 2) slow-downs in the drill taps that the score doesn't mark
-  const busy=p=>RITS.some(r=>Math.abs(r.a-p)<8)||SC.some(y=>y.ctl&&/tempo|freely|m17|rit\+atempo|missing/.test(y.ctl.t)&&Math.abs(y.p-p)<8);
+  const busy=p=>RITS.some(r=>Math.abs(ownCount(r.a)-p)<8)||SC.some(y=>y.ctl&&/tempo|freely|m17|rit\+atempo|missing/.test(y.ctl.t)&&Math.abs(ownCount(y.p)-p)<8);
   const add=[]; let last=-99;
   for(let a=9;a<N-12;a++){ const bf=before(a), end=(b(a+2)+b(a+3))/2, af=med([0,1,2,3,4,5,6,7].map(k=>b(a+4+k)));
     if(!(end<0.85*bf&&af>0.92*bf&&af<1.12*bf&&b(a+3)<b(a)*0.97)) continue;
     if(a-last<=6){ last=a; continue; } last=a;
     let s0=a; for(const k of [0,-1,1,-2,2]){ const t=btAt(a+k); if(t&&t.b===1){ s0=a+k; break; } }
     const bt=btAt(s0); if(!bt||busy(s0)) continue; add.push({a:s0,d:pctAt(s0)??pctAt(a),bt}); }
-  add.forEach(({a,d,bt})=>{ const id='rd'+a;
-    RITS.push({sc:'',m:bt.m,set:setOf(a),a,n:4,def:0,k:'d'+a,dpct:r5(d||10),cid:id,drill:Math.round(d||0)});
+  add.forEach(({a:c,d,bt})=>{ const id='rd'+c, a=newCount(c);
+    RITS.push({sc:'',m:bt.m,set:setOf(c),a,n:4,def:0,k:'d'+c,dpct:r5(d||10),cid:id,drill:Math.round(d||0)});
     SC.push({id,mv:bt.mv,m:bt.m,kind:'decide',cat:'rit',mlabel:`m. ${bt.m}`,says:[['w','drill: slows'],['plain','score: no rit.']],
-      ctl:{t:'rit',rit:a,cf:'drill',q:`The drill slows down here, but the score has no rit. Which should the app follow?`},p:a,set:setOf(a)}); });
+      ctl:{t:'rit',rit:a,cf:'drill',q:`The drill slows down here, but the score has no rit. Which should the app follow?`},p:a,set:setOf(c)}); });
   SC.sort((x,y)=>x.mv-y.mv||x.p-y.p);
   // a decided conflict sets the rit: Slow → the rit, Steady → no rit
   RITS.forEach(r=>{ if(!r.cid) return; const x=SC.find(y=>y.id===r.cid), ch=sc.ch[r.cid];
@@ -3514,40 +3533,94 @@ $('dReset').onclick=()=>{ setTestBpm(120); freeUI(); setDial(120,false); };
 $('dTap').onclick=tapTempo;
 window.addEventListener('resize',()=>{ if(!$('dial').hidden){ tickPos(); setDial(prefs.testBpm,false); } placeMo(); });
 
-/* ---------- + Set: add measures after the selected set ---------- */
-const AP={meas:2,ts:'4/4',bpm:120,after:0};
-const APTS=['2/4','3/4','4/4','5/4','6/8','7/8','9/8','12/8'];
-function nextName(i){ const L=SETS[i].l, used=new Set(SETS.map(s=>s.l));
-  if(/[A-Za-z]$/.test(L)){ for(let n=2;n<100;n++) if(!used.has(L+n)) return L+n; }
-  for(let c=65;c<91;c++){ const x=L+String.fromCharCode(c); if(!used.has(x)) return x; } return L+'+'; }
-function apUI(){ $('apMeas').textContent=AP.meas; $('apBpm').textContent=AP.bpm;
-  const b=$('apTs'); b.innerHTML=''; APTS.forEach(x=>{ const e=document.createElement('button'); e.textContent=x; e.classList.toggle('sel',x===AP.ts); e.onclick=()=>{ AP.ts=x; apUI(); }; b.appendChild(e); });
-  const [n,d]=AP.ts.split('/').map(Number), k=n*AP.meas, nm=$('apName').value||'?';
-  $('apNote').innerHTML=`<b>${k} counts</b> (${AP.meas} bar${AP.meas>1?'s':''} of ${AP.ts}${d===8?', counting 8ths':''}) · everyone holds set ${SETS[AP.after].l}'s spot · metronome only, no music · shows as <b>${nm} +</b> in the list`;
-  $('apOk').textContent=`Add ${nm}`; }
-function openAdd(){ if(TEST_SRC||SBX.on||typeof EMBED==='string'){ FCLook.tell('Adding sets works on the real show, not a test show.'); return; }
-  AP.after=cur; AP.meas=2; const mu=MM[Math.max(1,cur)]; AP.ts=(mu&&mu.ts&&mu.ts[mu.ts.length-1][0])||'4/4'; AP.bpm=Math.round(bpmInto(Math.max(1,cur)));
-  $('apHead').textContent=`Add a set after ${SETS[cur].l}`; $('apName').value=nextName(cur); apUI(); $('addScrim').hidden=false; $('addPop').hidden=false; }
+/* ---------- ADD MEASURES: the form (Show Setup) ---------- */
+const AP={meas:2,ts:'4/4',bpm:120,i:1,where:'after',edit:null,own:{}};
+const APTS=['2/4','3/4','4/4','5/4','6/4','6/8','7/8','9/8','12/8'];
+// the new set's name comes from the set right before it: 24 → 24A, 24A → 24B, or 24A2 when 24B is there; a number whose A is there → 28-2
+function nextName(l){ const used=new Set(SETS.map(s=>s.l)), m=String(l).match(/^(\d+)(?:([A-Z])(\d*)|-(\d+))?$/); if(!m) return l+'-2';
+  if(!m[2]&&!m[4]&&!used.has(m[1]+'A')) return m[1]+'A';
+  if(m[2]&&!m[3]&&m[2]!=='Z'){ const n=m[1]+String.fromCharCode(m[2].charCodeAt(0)+1); if(!used.has(n)) return n; }
+  for(let n=2;;n++){ const y=m[1]+(m[2]||'-')+n; if(!used.has(y)) return y; } }
+const apAdd=key=>loadAdds().find(a=>a.l===key);
+const apFirst=()=>AP.where==='before'&&AP.i===apMin();   // before set 1
+const apMin=()=>SETS[1].nm?1:0;
+const apDot=()=>prefs.pulse==='dotted'&&/^(6|9|12)\/8$/.test(AP.ts)?1.5:1;   // the metronome's pulse for these is a dotted quarter then
+// what the music does around the spot: where it is (the added set goes after set at), and the block the meter and tempo come from
+function apSpot(){ const at=AP.edit?SETS.findIndex(s=>s.key===AP.edit)-1:AP.where==='after'?AP.i:Math.max(0,AP.i-1), next=AP.edit?SETS[at+1].p!==SETS[at].p||at===0:AP.where==='before'&&(apFirst()||SETS[AP.i].p!==SETS[AP.i-1].p);
+  const p=SETS[at].s+0.99, own=BT.filter(b=>!addAt(b.p)); return {at,next,prev:own.filter(b=>b.p<p).pop(),foll:own.find(b=>b.p>p)}; }
+function apMusic(){ const s=apSpot(), r=runBuild('show'), its=r.chain.items.map((it,f)=>it.t==='ref'&&!r.blocks[it.id].add?{b:r.blocks[it.id],p:BT[r.meas[f][0].js[0]].p}:0).filter(Boolean), p=SETS[s.at].s+0.99;
+  const before=its.filter(x=>x.p<p).reverse(), after=its.filter(x=>x.p>p), list=s.next||!before.length?after:before, b=(list.find(x=>x.b.a===x.b.b)||list[0]||{b:{ts:[4,4],a:120}}).b, near=(list[0]||{b}).b;
+  if(!AP.own.ts) AP.ts=near.ts.join('/'); if(!AP.own.bpm) AP.bpm=Math.round(b.a); }
+function apUI(){ const now=AP.edit?SETS.find(s=>s.key===AP.edit):null, dup=!AP.edit&&apFirst()&&!!SETS[1].nm;
+  document.querySelector('.apwhere').hidden=!!AP.edit; $('apDel').hidden=!AP.edit; $('apHead').textContent=AP.edit?'Edit measures':'Add measures'; $('apNewL').textContent=AP.edit?'Set':'New set'; $('apOk').textContent=AP.edit?'Save':'Add measures';
+  document.querySelectorAll('#apSw button').forEach(b=>{ b.classList.toggle('on',b.dataset.w===AP.where); b.setAttribute('aria-pressed',b.dataset.w===AP.where); });
+  $('apSet').textContent=SETS[AP.i].l; $('apMeas').textContent=AP.meas; $('apBpm').textContent=AP.bpm; $('apOk').disabled=dup;
+  const s=apSpot(); $('apName').textContent=AP.name=AP.edit||(apFirst()?'0':nextName(SETS[s.at].l));
+  const b=$('apTs'), L=APTS.includes(AP.ts)?APTS:[AP.ts,...APTS]; b.innerHTML=''; L.forEach(t=>{ const e=document.createElement('button'); e.textContent=t; e.classList.toggle('sel',t===AP.ts); e.onclick=()=>{ const f=apDot(); AP.ts=t; AP.own.ts=1; if(f!==apDot()&&!AP.own.bpm&&!AP.edit) AP.bpm=Math.round(AP.bpm*f/apDot()); apUI(); }; b.appendChild(e); });
+  { const e=b.querySelector('.sel'); if(e) b.scrollLeft=e.offsetLeft-b.offsetLeft-(b.clientWidth-e.offsetWidth)/2; }
+  const k=+AP.ts.split('/')[0]*AP.meas, stay=s.foll?` · m. ${s.foll.m} stays m. ${s.foll.m}`:'';
+  $('apNote').innerHTML=dup?'There is already a set 0. Tap it in the list to make it longer.':`<b>${k} counts</b> ${s.at===0&&(apFirst()||now&&now.nm)?'at the start of the show':s.prev?`after m. ${c2Esc(s.prev.m)}`:''}${s.foll?stay:' · at the end of the show'}`; }
+function openAdd(o){ o=o||{}; if(rehRemote()){ FCLook.tell("Can't edit on remote"); return; } if(TEST_SRC||SBX.on||typeof EMBED==='string'){ FCLook.tell('Adding measures works on the real show, not a test show.'); return; }
+  Object.assign(AP,{edit:null,where:'after',i:Math.max(apMin(),o.i??cur),meas:2,own:{}}); $('apText').value='';
+  const ad=o.edit&&apAdd(o.edit); if(ad){ Object.assign(AP,{edit:ad.l,meas:ad.meas,ts:ad.ts}); AP.bpm=Math.round(ad.bpm/apDot()); $('apText').value=ad.lab||''; } else apMusic();
+  $('addScrim').hidden=false; $('addPop').hidden=false; apUI();
+  if(!window.FCMet){ const s=document.createElement('script'); s.src='/fc-met.js?v='+APP_V; document.head.appendChild(s); } }   // the number pad
 function closeAdd(){ $('addScrim').hidden=true; $('addPop').hidden=true; }
-$('addSet').onclick=openAdd; $('apNo').onclick=closeAdd; $('addScrim').onclick=closeAdd; $('apName').oninput=apUI;
-document.querySelectorAll('#addPop [data-m]').forEach(b=>b.onclick=()=>{ AP.meas=Math.max(1,Math.min(32,AP.meas+ +b.dataset.m)); apUI(); });
-document.querySelectorAll('#addPop [data-t]').forEach(b=>b.onclick=()=>{ AP.bpm=Math.max(30,Math.min(300,AP.bpm+ +b.dataset.t)); apUI(); });
-function shiftRuns(at,by){ sections.forEach(s=>{ if(s.a>at) s.a+=by; if(s.b>at) s.b+=by; }); sections=sections.filter(s=>s.a>=0&&s.b>=0&&s.a<NS+by&&s.b<NS+by); }
-$('apOk').onclick=()=>{ const nm=($('apName').value||'').trim(); if(!nm) return; if(SETS.some(s=>s.l===nm)){ FCLook.tell(`There's already a set ${nm}.`); return; }
-  const adds=loadAdds(); adds.push({after:SETS[AP.after].l,l:nm,meas:AP.meas,ts:AP.ts,bpm:AP.bpm});
-  shiftRuns(AP.after,1); save(); try{ localStorage.setItem('rm_added',JSON.stringify(adds)); localStorage.setItem('rm_goto',nm); }catch(e){} if(playing) stop(); location.reload(); };
+$('addSet').onclick=()=>openAdd(); $('apNo').onclick=closeAdd; $('addScrim').onclick=closeAdd;
+{ const hold=(b,fn)=>{ let a=0,c=0; const end=()=>{ clearTimeout(a); clearInterval(c); a=c=0; }; b.onpointerdown=e=>{ if(e.button) return; end(); a=setTimeout(()=>{ c=setInterval(fn,80); },420); }; b.onpointerup=b.onpointerleave=b.onpointercancel=end; b.onclick=fn; };
+  const each=(q,fn)=>document.querySelectorAll('#addPop '+q).forEach(b=>hold(b,()=>{ fn(b); apUI(); }));
+  each('[data-s]',b=>{ AP.i=Math.max(apMin(),Math.min(NS-1,AP.i+ +b.dataset.s)); apMusic(); });
+  each('[data-m]',b=>{ AP.meas=Math.max(1,Math.min(32,AP.meas+ +b.dataset.m)); });
+  each('[data-t]',b=>{ AP.own.bpm=1; AP.bpm=Math.max(30,Math.min(300,AP.bpm+ +b.dataset.t)); });
+  document.querySelectorAll('#apSw button').forEach(b=>b.onclick=()=>{ AP.where=b.dataset.w; apMusic(); apUI(); });
+  document.querySelectorAll('#addPop [data-ar]').forEach(b=>b.onclick=()=>$('apTs').scrollBy({left:+b.dataset.ar*$('apTs').clientWidth*0.7,behavior:'smooth'}));
+  const pad=(id,...a)=>{ const e=$(id); e.onclick=()=>{ if(!window.FCMet) return; let h=$('apPad'); if(!h){ h=document.createElement('div'); h.id='apPad'; h.className='fxm'; document.body.appendChild(h); } h.innerHTML=''; FCMet.pad(a[0],+e.textContent,a[1],a[2],a[3],n=>{ a[4](n); apUI(); },h); }; };
+  pad('apMeas','MEASURES',1,32,'measures',n=>{ AP.meas=n; }); pad('apBpm','TEMPO',30,300,'BPM',n=>{ AP.own.bpm=1; AP.bpm=n; });
+  $('apText').onkeydown=e=>{ if(e.key==='Enter') e.target.blur(); };
+  // keys stay in the form while it is up: Space must not start the metronome
+  addEventListener('keydown',e=>{ if($('addPop').hidden||document.querySelector('#fcPop,#apPad .fx-kp-ov')||e.target===$('apText')&&e.key!=='Escape') return; e.stopPropagation();
+    if(e.key==='Escape'){ e.preventDefault(); closeAdd(); } else if((e.key==='Enter'||e.key===' ')&&/^(apMeas|apBpm)$/.test(e.target.id)){ e.preventDefault(); e.target.onclick(); } },true); }
+$('apOk').onclick=()=>{ if($('apOk').disabled) return; const s=apSpot(), first=!AP.edit&&apFirst(), old=AP.edit?apAdd(AP.edit):null;
+  const ad=Object.assign(old?JSON.parse(JSON.stringify(old)):first?{l:'0',first:true}:{l:AP.name,after:SETS[s.at].l},{meas:AP.meas,ts:AP.ts,bpm:AP.bpm*apDot(),lab:$('apText').value.trim()}); if(!old&&!first&&AP.where==='before') ad.before=true;
+  if(old&&JSON.stringify(old)===JSON.stringify(ad)){ closeAdd(); return; }
+  const say=a=>`${a.meas} bar${a.meas>1?'s':''} of ${a.ts}${a.lab?' · '+a.lab:''}`;
+  addsSave(addsPut(loadAdds(),ad.l,ad),{l:ad.l,before:old,after:ad,desc:old?`Set ${ad.l} · ${say(old)} → ${say(ad)}`:`Added set ${ad.l} · ${say(ad)}`}); };
+async function apDelete(l){ const a=apAdd(l); if(!a||!await FCLook.yes(`Delete added set ${l} (${a.meas} bar${a.meas>1?'s':''} of ${a.ts}${a.lab?', '+a.lab:''})?`)) return;
+  addsSave(addsPut(loadAdds(),l,null),{l,before:a,after:null,desc:`Deleted set ${l}`}); }
+$('apDel').onclick=()=>apDelete(AP.edit);
+// the list with set l put in, changed or taken out; sets that followed a deleted one follow the set it came after
+function addsPut(list,l,ad){ const out=list.filter(a=>a.l!==l||ad).map(a=>a.l===l?ad:a), gone=list.find(a=>a.l===l);
+  if(ad&&!gone) out.push(ad); if(!ad&&gone) out.forEach(a=>{ if(a.after===l){ if(gone.first){ a.after='1'; } else { a.after=gone.after; if(gone.before&&!a.first) a.before=true; } } }); return out; }
+/* Save a new list of added measures and load the show again with them. What points at sets by number (A-B chains, the loaded run, the rehearsal's list) moves along by the sets' names;
+   Show Setup's edits are fitted to the new blocks after the reload (ovFit). */
+function addsSave(list,h,goTo){ if(rehRemote()){ FCLook.tell("Can't edit on remote"); return; } const keys=SETS.map(s=>s.l), now=applyAdds(EMBED,list).sets.map(s=>s.l), mv=i=>{ for(let k=i;k>=0;k--){ const j=now.indexOf(keys[k]); if(j>=0) return j; } return Math.max(0,now.indexOf('1')); };
+  const id=v=>{ const m=String(v).match(/^v:(\d+):(\d+)$/); if(!m) return v; const a=mv(+m[1]), b=mv(+m[2]); return a<b?`v:${a}:${b}`:'show'; };
+  if(playing) stop(); if(testing){ if(C2.on) c2Stop(); else testStop(); }
+  const sel=String(prefs.run).startsWith('s:')?sections[+prefs.run.slice(2)]:null; const runNow=RUN.id&&FC.metChain?RUN.id:'', loaded=String(runNow||'').startsWith('s:')?sections[+runNow.slice(2)]:null;
+  sections.forEach(s=>{ s.a=mv(s.a); s.b=mv(s.b); }); sections=sections.filter(s=>s.a!==s.b); const sid=s=>sections.includes(s)?'s:'+sections.indexOf(s):'show';
+  prefs.run=sel?sid(sel):id(prefs.run); REH.shows.forEach(x=>{ x.s=id(x.s); }); const seen=new Set(); REH.shows=REH.shows.filter(x=>!seen.has(x.s)&&seen.add(x.s));
+  save(); rehSave();
+  try{ if(runNow) localStorage.setItem('rm_ssurun',loaded?sid(loaded):id(runNow));
+    if(h){ SHOWED.hist.push({t:Date.now(),key:null,desc:h.desc,add:h.l?{l:h.l,before:h.before,after:h.after}:undefined,before:h.ov||null,after:null}); if(!h.ov&&Object.keys(SHOWED.ov).length) SHOWED.fit=ovNow(); }
+    localStorage.setItem('rm_showed',JSON.stringify(SHOWED)); localStorage.setItem('rm_added',JSON.stringify(list)); localStorage.setItem('rm_ssu',goTo||(h&&h.after?h.l:'')||(h&&h.before&&(h.before.after||'1'))||'-');
+  }catch(e){ console.warn(e); FCLook.tell("Couldn't save that: this device's storage for the app is full."); return; } location.reload(); }
 // mark added sets in the list; long-press one to delete it
-document.querySelectorAll('#setList .row').forEach(r=>{ const s=SETS[+r.dataset.i]; if(!s||!s.added) return; r.classList.add('added'); r.title='Added by you · long-press to delete';
-  longPress(r,async()=>{ if(!await FCLook.yes(`Delete added set ${s.l} (${s.m}, ${s.ts} at ${s.bpm})?`)) return;
-    const adds=loadAdds().filter(a=>a.l!==s.l).map(a=>a.after===s.l?Object.assign(a,{after:SETS[+r.dataset.i-1].l}):a);
-    shiftRuns(+r.dataset.i-1,-1); save(); try{ localStorage.setItem('rm_added',JSON.stringify(adds)); }catch(e){} if(playing) stop(); location.reload(); }); });
+document.querySelectorAll('#setList .row').forEach(r=>{ const s=SETS[+r.dataset.i]; if(!s||!s.added) return; r.classList.add('added'); r.title='Added by you · long-press to delete'; longPress(r,()=>apDelete(s.key)); });
 
 /* ---------- Voice commands (push-to-talk) ----------
    Hold 🎤 (or press V) and speak; let go to run it. Uses the device's built-in speech recognition. */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const NUMW={zero:0,oh:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+// added sets like 24A2 and 28-2, however they are said or typed ("24 a 2", "28 dash 2", "28 2") → 24a2 and 28_2. Only names this show has, and never a measure or a longer count
+const ODDS=SETS.map(s=>s.l).filter(l=>/^\d+-\d+$|^\d+[A-Z]\d+$/.test(l)).map(l=>{ const m=l.match(/^(\d+)([A-Z]?)-?(\d+)$/); return {a:m[1],b:m[2].toLowerCase(),c:m[3],w:Object.keys(NUMW).find(w=>NUMW[w]===+m[3])||m[3]}; });
+function oddSets(s){ const end='(?![\\w%]| (?:beats?|bars?|measures?|counts?|times?)\\b)';
+  const sub=(re,to)=>{ s=s.replace(new RegExp(re+end,'g'),(m,...g)=>{ const at=g.find(v=>typeof v==='number'), pre=s.slice(0,at); return /[\w.]$|(?:^|[^a-z0-9])(?:m|ms|meas|measures?|bars?|counts?)\.? ?$/.test(pre)?m:to(m); }); };
+  ODDS.forEach(o=>{ const two=`(?:${o.c}|${o.w}${o.c==='2'?'|too|to(?=\\s*$)':''})`;
+    if(o.b){ const L={a:'(?:a|ay|eh)',b:'(?:b|be|bee)',c:'(?:c|see|sea)',d:'(?:d|dee)'}[o.b]||o.b; sub(`${o.a} ?${L} ?-?${two}`,()=>o.a+o.b+o.c); }
+    else { sub(`${o.a} ?(?:-|–|dash|hyphen) ?${two}`,()=>o.a+'_'+o.c); sub(`(?:sets?|run|cue|to|through|thru|from|after|before) ${o.a} ${two}`,m=>m.split(' ')[0]+' '+o.a+'_'+o.c);
+      if(!SETS.some(x=>x.l===o.a+o.c)) sub(`sets? ${o.a}${o.c}`,m=>m.split(' ')[0]+' '+o.a+'_'+o.c); } }); return s; }
 function wordsToNums(s){ // "one twenty" -> 120, "one hundred twenty" -> 120, "ninety six" -> 96, "six eight" kept as "6 8"
-  s=s.toLowerCase().replace(/[-,]/g,' ').replace(/(\d+)\s*%/g,'$1 percent');
+  s=oddSets(s.toLowerCase()).replace(/[-,]/g,' ').replace(/(\d+)\s*%/g,'$1 percent');
   const tok=s.split(/\s+/); const out=[]; let i=0;
   while(i<tok.length){ const w=tok[i];
     if(NUMW[w]===undefined&&w!=='hundred'){ out.push(w); i++; continue; }
@@ -3557,7 +3630,7 @@ function wordsToNums(s){ // "one twenty" -> 120, "one hundred twenty" -> 120, "n
     else if(v>=20&&v<100&&NUMW[tok[i]]!==undefined&&NUMW[tok[i]]>0&&NUMW[tok[i]]<10){ v+=NUMW[tok[i]]; i++; }
     else if(v>0&&v<10&&NUMW[tok[i]]!==undefined&&NUMW[tok[i]]>=20&&!/time|signature|meter|in/.test(out[out.length-1]||'')){ v=v*100+NUMW[tok[i]]; i++; if(NUMW[tok[i]]!==undefined&&NUMW[tok[i]]<10&&NUMW[tok[i]]>0){ v+=NUMW[tok[i]]; i++; } } // "one twenty" -> 120
     out.push(String(v)); }
-  return out.join(' '); }
+  return oddSets(out.join(' ')); }
 const metFree=()=>freeOn&&view==='met';
 function vStart(){ if(freeOn&&view==='met'){ if(!testing){ testStart(); playLabel(); } return 'Start'; } if(!playing) play(); return 'Play'; }
 function vStop(){ if(testing){ testStop(); playLabel(); } if(playing) stop(); return 'Stop'; }
@@ -3590,6 +3663,7 @@ function runVoice(raw){
   if(has(/\bloop (on|off)\b|\bloop\b/)){ prefs.mloop=has(/\boff\b/)?false:!prefs.mloop||has(/\bon\b/); try{ lpUI(); }catch(e){} save(); return prefs.mloop?'Loop on':'Loop off'; }
   if(has(/\bnext set\b/)){ goSet(cur+1); return `Set ${SETS[cur].l}`; }
   if(has(/\b(previous|last|back a) set\b|\bset back\b/)){ goSet(cur-1); return `Set ${SETS[cur].l}`; }
+  { const m=s.match(/\bset (\d+(?:_|[a-z])\d+)\b/), k=m?setIdx(m[1]):-1; if(k>=0){ if(freeOn) setFree(false); goSet(k); if(has(/\b(play|start|run)\b/)||/\bgo\b(?! to)/.test(s)) vStart(); return `Set ${SETS[k].l}`; } }
   { const m=s.match(/\bset (\d+) ?([a-z])?\b/); if(m){ const lab=m[1]+(m[2]&&m[2].length===1&&m[2]!=='a'||m[2]==='a'&&!/\bset \d+ a (tempo|bpm)/.test(s)?(m[2]||'').toUpperCase():''); let k=SETS.findIndex(x=>x.l===lab); if(k<0) k=SETS.findIndex(x=>x.l===m[1]); if(k>=0){ if(freeOn) setFree(false); goSet(k); if(has(/\b(play|start|run)\b/)||/\bgo\b(?! to)/.test(s)) vStart(); return `Set ${SETS[k].l}`; } } }
   { const m=s.match(/\bmeasure (\d+)\b/); if(m){ $('gM').value=m[1]; $('gGo').click(); return `Measure ${m[1]}`; } }
   { const m=s.match(/\brun (\d+)\b/); if(m){ const k=sections.findIndex(x=>x.name===m[1]); if(k>=0){ prefs.run='s:'+k; goSet(rangeOf(prefs.run)[0]); runChips(); drawLoopZone(); save(); return `Chain ${m[1]}`; } } }
@@ -3819,7 +3893,7 @@ function vrLabel(id){ const [a,b]=id.slice(2).split(':').map(Number); if(!SETS[a
   const ps=PARTS.map(p=>[p,_rangeOf0('p:'+p)]), pa=ps.find(x=>x[1][0]===a), pb=ps.find(x=>x[1][1]===b);
   if(pa&&pb) return `Parts ${pa[0].replace(/^Part\s*/,'')}–${pb[0].replace(/^Part\s*/,'')}`;
   return `Sets ${SETS[a].l}–${SETS[b].l}`; }
-function setIdx(lab){ lab=String(lab).toUpperCase(); let k=SETS.findIndex(x=>x.l===lab&&!x.added); if(k<0) k=SETS.findIndex(x=>x.l===lab); return k; }
+function setIdx(lab){ lab=String(lab).toUpperCase().replace('_','-'); let k=SETS.findIndex(x=>x.l===lab&&!x.added); if(k<0) k=SETS.findIndex(x=>x.l===lab); return k; }
 function runName(id){ id=id||prefs.run; return id==='show'?'Full show':id==='move'?'This move':id.startsWith('p:')?id.slice(2):id.startsWith('v:')?vrLabel(id):id.startsWith('s:')?secName(sections[+id.slice(2)]):id; }
 function setRun(id){ if(testing){ testStop(); playLabel(); } if(freeOn) setFree(false); if(view==='mset') setView('drill');
   prefs.run=id; goSet(id==='show'?0:id==='move'?Math.max(1,cur):rangeOf(id)[0]); runChips(); drawLoopZone(); save(); }
@@ -3836,7 +3910,7 @@ function vRun(raw){
     if(bad&&/\b(sets?|run|cue)\b/.test(s)) return `No set ${bad.toUpperCase()}`; }
   const cue=/\bcue\b/.test(s);
   const go=!cue&&(/\b(run|play|start|begin)\b|\bgo\b(?! to)/.test(s));
-  const L='(\\d{1,2}(?:[a-h](?![a-z]))?)', SEP='(?: to| through| thru| till| until| and| -)? ';
+  const L='(\\d{1,2}(?:_\\d+|[a-h]\\d*(?![a-z]))?)', SEP='(?: to| through| thru| till| until| and| -)? ';
   const fin=(id,txt)=>{ if(playing) stop(); setRun(id); if(go) vStart(); return go?'▶ Play · '+(txt||runName(id)):(cue?'Cued · '+(txt||runName(id))+' · say “play”':(txt||runName(id))); };
   if(cue&&/^\s*(cue|cue it|cue it up|cue up|cue that|cue again)\s*$/.test(s)){ const id=prefs.run; if(playing) stop(); goSet(id==='show'?0:id==='move'?cur:rangeOf(id)[0]); return `Cued · ${runName(id)} · say “play”`; }
   if(go&&/^\s*(run|run it|go|play|start|begin)\s*$/.test(s)){ if(!playing) vStart(); return `▶ Play · ${runName()}`; }
@@ -3849,7 +3923,7 @@ function vRun(raw){
   if((m=s.match(new RegExp('\\bfrom set '+L+'(?: to(?: the)? end)?\\b')))){ const k=setIdx(m[1]); if(k>=0&&k<NS-1) return fin(`v:${k}:${NS-1}`,`Set ${SETS[k].l} to the end`); }
   if((m=s.match(new RegExp('\\bsets? '+L+SEP+L+'\\b')))){ let a=setIdx(m[1]), b=setIdx(m[2]); if(a>=0&&b>=0&&a!==b){ if(a>b) [a,b]=[b,a]; return fin(`v:${a}:${b}`); } }
   if((m=s.match(new RegExp('\\b(?:run|cue) '+L+'(?: to| through| thru| -)? '+L+'\\b')))){ let a=setIdx(m[1]), b=setIdx(m[2]); if(a>=0&&b>=0&&a!==b){ if(a>b) [a,b]=[b,a]; return fin(`v:${a}:${b}`); } }
-  if((go||cue)&&(m=s.match(new RegExp('\\bset '+L+'\\b')))&&!/\bset \d+\w? (tempo|bpm)\b/.test(s)){ const k=setIdx(m[1]); if(k>0) return fin(`v:${k-1}:${k}`,`Move into set ${SETS[k].l}`); }
+  if((go||cue)&&(m=s.match(new RegExp('\\bset '+L+'\\b')))&&!/\bset \d+\w? (tempo|bpm)\b/.test(s)){ const at=setIdx(m[1]), k=at===0&&SETS[1].nm?1:at===1&&SETS[1].nm?0:at; if(k>0) return fin(`v:${k-1}:${k}`,SETS[k].nm?'Set 0':`Move into set ${SETS[k].l}`); }
   return null; }
 const _runVoice0=runVoice; runVoice=function(raw){ const r=vRun(raw); return r!==null?r:_runVoice0(raw); }; window.runVoice=runVoice;
 
@@ -4963,6 +5037,8 @@ setTimeout(()=>{ freeUI(); fcUI(); requestAnimationFrame(freeLayout); },0);
 
 /* ================= v31: runs from the show play on the Met as blocks; Nudge bar; hand off to the Drill mid-run ================= */
 var RUN={id:null,chain:null,blocks:{},btMap:{},meas:{},a:0,z:0};
+// a beat's number in the show without the added measures (null inside them): what Show Setup's edits and the to-dos hold on to
+const BTO=(()=>{ let n=0; return BT.map(b=>addAt(b.p)?null:n++); })(), btoNext=j=>{ while(j<BTO.length&&BTO[j]==null) j++; return BTO[j]??'e'; };
 let CHF=1;  // Nudge bar: the whole loaded chain or run, in proportion
 try{ CHF=+localStorage.getItem('rm_chf')||1; }catch(e){}
 function runBuild(id){
@@ -4983,24 +5059,26 @@ function runBuild(id){
     m.first=bp[0]; m.last=bp[bp.length-1]; m.avg=bp.reduce((x,y)=>x+y,0)/bp.length; m.steady=Math.abs(m.first-m.last)<1; });
   const r1=v=>Math.round(v*10)/10, blocks=[], items=[]; let cur=null, part=null;
   // v57: a new block at every rehearsal mark in the score (not when the show setup has edits, whose keys follow the old blocks)
-  const v57split=!(typeof SHOWED!=='undefined'&&SHOWED.ov&&Object.keys(SHOWED.ov).length);
-  ms.forEach(m=>{ const bt=BT[m.js[0]]; m.mlab=bt?String(bt.m):''; m.reh=!!(bt&&bt.b===1&&MV[bt.mv]&&(MV[bt.mv].reh||[]).map(String).includes(String(bt.m))); });
-  ms.forEach((m,mi)=>{
+  const v57split=!(typeof SHOWED!=='undefined'&&!SHOWED.sp&&SHOWED.ov&&Object.keys(SHOWED.ov).length);
+  ms.forEach(m=>{ const bt=BT[m.js[0]]; m.mlab=bt?String(bt.m):''; m.reh=!!(bt&&bt.b===1&&MV[bt.mv]&&(MV[bt.mv].reh||[]).map(String).includes(String(bt.m))); m.add=bt&&addAt(bt.p)||null; });
+  let own=null; ms.forEach((m,mi)=>{ if(m.add!==own){ own=m.add; cur=null; }   // added measures are a block of their own
     if(id==='show'&&m.part!==part){ part=m.part; cur=null; items.push({t:'div',name:part}); }
     if(v57split&&m.reh) cur=null;
     const same=cur&&cur.ts[0]===m.ts[0]&&cur.ts[1]===m.ts[1];
     if(m.steady){ if(same&&cur.kind==='st'&&Math.abs(cur.b-m.avg)<1){ cur.bars++; cur.ms.push(mi); }
-      else { cur={kind:'st',ts:m.ts,a:m.avg,b:m.avg,bars:1,ms:[mi],mlab:m.mlab}; blocks.push(cur); items.push({t:'ref',blk:cur}); } }
+      else { cur={kind:'st',ts:m.ts,a:m.avg,b:m.avg,bars:1,ms:[mi],mlab:m.mlab,add:m.add}; blocks.push(cur); items.push({t:'ref',blk:cur}); } }
     else { const dir=Math.sign(m.last-m.first);
       if(same&&cur.kind==='rp'&&cur.dir===dir&&Math.abs(cur.b-m.first)<4){ cur.b=m.last; cur.bars++; cur.ms.push(mi); }
-      else { cur={kind:'rp',dir,ts:m.ts,a:m.first,b:m.last,bars:1,ms:[mi],mlab:m.mlab}; blocks.push(cur); items.push({t:'ref',blk:cur}); } }
-    if(m.ferm>0.05){ items.push({t:'hold',n:0,sec:Math.round(m.ferm*100)/100,key:'h'+m.js[0]}); cur=null; } });
+      else { cur={kind:'rp',dir,ts:m.ts,a:m.first,b:m.last,bars:1,ms:[mi],mlab:m.mlab,add:m.add}; blocks.push(cur); items.push({t:'ref',blk:cur}); } }
+    if(m.ferm>0.05){ items.push({t:'hold',n:0,sec:Math.round(m.ferm*100)/100,key:'h'+(()=>{ let q=mi; while(q>0&&ms[q].add) q--; return ms[q].add?'@'+ms[q].add.key:BTO[ms[q].js[0]]; })()}); cur=null; } });
+  // measures added in the middle of a silence: one hold, after them
+  if(ADDS.length) for(let i=items.length-1;i>=0;i--){ const h=items[i], p=h.t==='hold'?items.slice(0,i).findIndex(y=>y.t==='hold'&&y.key===h.key):-1; if(p>=0){ h.sec=Math.round((h.sec+items[p].sec)*100)/100; items.splice(p,1); i--; } }
   while(items.length&&items[items.length-1].t==='hold') items.pop();   // the run ends at its last set; no pause after it
-  { const p0=BT[idx[0]].p, lead=T(p0)-T(A)-dur(idx[0]); if(lead>0.3) items.unshift({t:'hold',n:0,sec:Math.round(lead*100)/100,key:'hL'+idx[0]}); }
+  { const p0=BT[idx[0]].p, lead=T(p0)-T(A)-dur(idx[0]); if(lead>0.3) items.unshift({t:'hold',n:0,sec:Math.round(lead*100)/100,key:'hL'+btoNext(idx[0])}); }
   const name=id==='show'?'Full show':id.startsWith('p:')?id.slice(2):runName(id), out={blocks:{},btMap:{},meas:{}};
   let k=0; const its=items.map(it=>{ if(it.t!=='ref') return it; const b=it.blk, bid='run.'+(++k);
-    const key='k'+ms[b.ms[0]].js[0], orig={ts:[...b.ts],a:r1(b.a),b:r1(b.b),bars:b.bars,chg:'smooth',crv:'lin'}, ov=(typeof SHOWED!=='undefined'&&SHOWED.ov[key])||null;
-    out.blocks[bid]=Object.assign({id:bid,name:`${name} · ${k}`,run:1,key,orig},orig,ov?JSON.parse(JSON.stringify(ov)):{}); return {t:'ref',id:bid,_b:b,mlab:b.mlab?'m.'+b.mlab:''}; });
+    const key='k'+(b.add?'@'+b.add.key:BTO[ms[b.ms[0]].js[0]]), orig={ts:[...b.ts],a:r1(b.a),b:r1(b.b),bars:b.bars,chg:'smooth',crv:'lin'}, ov=!b.add&&(typeof SHOWED!=='undefined'&&SHOWED.ov[key])||null;
+    out.blocks[bid]=Object.assign({id:bid,name:`${name} · ${k}`,run:1,key,orig,add:b.add||undefined},orig,ov?JSON.parse(JSON.stringify(ov)):{}); return {t:'ref',id:bid,_b:b,mlab:b.mlab&&!b.add?'m.'+b.mlab:''}; });
   its.forEach(it=>{ if(it.t==='hold'&&it.key&&typeof SHOWED!=='undefined'&&SHOWED.ov[it.key]){ it.orig=it.sec; it.sec=SHOWED.ov[it.key].sec; } else if(it.t==='hold') it.orig=it.sec; });
   its.forEach((it,fi)=>{ if(it.t!=='ref') return; const b=it._b; delete it._b; out.meas[fi]=b.ms.map(mi=>ms[mi]);
     b.ms.forEach((mi,bar)=>{ const m=ms[mi]; m.js.forEach((j,q)=>{ out.btMap[j]={it:fi,bar,beat:Math.min(m.ts[0]-1,Math.round(q*m.ts[0]/m.len))}; }); }); });
@@ -5009,8 +5087,8 @@ function runBuild(id){
    sets / si = the sets you land on in it (one landed on in a pause belongs to the block before it, the set the run starts from to its first block); next = with none, the set it is on the way to. PLAN and the Met's note side show these. */
 function runInfo(r){ if(r.info) return r.info; const js={}, out={}; Object.keys(r.btMap).map(Number).sort((x,y)=>x-y).forEach(j=>(js[r.btMap[j].it]=js[r.btMap[j].it]||[]).push(j));
   const list=[]; r.chain.items.forEach((it,i)=>{ if(it.t!=='ref') return; const J=js[i]||[], f=BT[J[0]], l=BT[J[J.length-1]], q=BT[J[J.length-2]];
-    list.push(out[i]={p0:f?f.p:0,m1:f?f.m:'',m2:l?l.m:'',ct:f?Math.round(l.p+(q?l.p-q.p:1)-f.p):0,sets:[],si:[]}); });
-  if(list.length) for(let i=r.a;i<=r.z;i++){ const b=list.filter(x=>x.p0<=SETS[i].s+1e-3).pop()||list[0]; b.sets.push(SETS[i].l); b.si.push(i); }
+    const add=f&&addAt(f.p), t=add&&add.lab; list.push(out[i]={add,p0:f?f.p:0,m1:t||(f?f.m:''),m2:t||(l?l.m:''),ct:f?Math.round(l.p+(q?l.p-q.p:1)-f.p):0,sets:[],si:[]}); });
+  if(list.length) for(let i=r.a;i<=r.z;i++){ const b=list.filter(x=>x.p0<=SETS[i].s+1e-3).pop()||list[0]; const own=SETS[i].nm?list[list.indexOf(b)+1]||b:b; own.sets.push(SETS[i].l); own.si.push(i); }   // set 1 after measures added at the start: where m. 1 starts
   list.forEach((b,i)=>{ if(!b.sets.length){ const n=list.slice(i+1).find(x=>x.sets.length); b.next=n?n.sets[0]:''; } });
   return r.info=out; }
 const bkSpan=(a,b)=>a==null||a===''?'':String(a)===String(b)?String(a):a+'–'+b, bkN=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
@@ -5111,12 +5189,12 @@ function setGridUI(){ const sw=$('bkSw'), g=$('setGrid'), run=$('c2Run'); if(!sw
   sw.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.v===RV));
   if(!sets) return; const k=RUN.id+'|'+CHF; if(sgKey===k&&g.children.length) return; sgKey=k;
   let h='', ptPrev=null; for(let i=RUN.a+1;i<=RUN.z;i++){ const s=SETS[i], A=SETS[i-1].s, B=s.s;
-    if(s.p!==ptPrev){ ptPrev=s.p; const rr=rangeOf('p:'+s.p); h+=`<div class="sgpt"><b>${c2Esc(s.p).toUpperCase()}</b><small>sets ${c2Esc(SETS[Math.max(RUN.a+1,rr[0]+(rr[0]===0?0:1))].l)}–${c2Esc(SETS[Math.min(RUN.z,rr[1])].l)}</small></div>`; } const tl=[]; for(let c=A+0.5;c<B;c+=1) tl.push(60/beatAt(c)); if(!tl.length) tl.push(60/beatAt(A+0.5));
+    if(s.p!==ptPrev){ ptPrev=s.p; const rr=rangeOf('p:'+s.p); h+=`<div class="sgpt"><b>${c2Esc(s.p).toUpperCase()}</b><small>sets ${c2Esc(nmOf(Math.max(RUN.a+1,rr[0]+(rr[0]===0?0:1))))}–${c2Esc(SETS[Math.min(RUN.z,rr[1])].l)}</small></div>`; } const tl=[]; for(let c=A+0.5;c<B;c+=1) tl.push(60/beatAt(c)); if(!tl.length) tl.push(60/beatAt(A+0.5));
     const md=[...tl].sort((x,y)=>x-y)[Math.floor(tl.length/2)], ok=tl.filter(v=>v>=0.6*md); const b0=Math.round((ok[0]||md)*CHF), b1=Math.round((ok[ok.length-1]||md)*CHF);
     // the music of this move: the meter of its first beat, and the measures that start in it (none in a pause: then the drill's own MEAS, if it is a plain range)
     const J=[]; for(let j=lastIdx(BT,A+1e-6)+1;j<BT.length&&BT[j].p<=B+1e-6;j++) J.push(BT[j]); const ts=J.length&&J[0].ts?J[0].ts:'', st=J.filter(b=>b.b===1); if(!st.length&&J.length) st.push(J[0]);
     const mt=String(s.m||'').match(/^(\d+)(?: ?- ?(\d+))?$/), ms=st.length?bkSpan(st[0].m,st[st.length-1].m):mt&&(!mt[2]||+mt[2]>=+mt[1])?bkSpan(mt[1],mt[2]||mt[1]):'';
-    h+=`<div class="sbk bk3${b0===b1?'':b1<b0?' dn':' up'}" data-i="${i}">${ts?`<small class="ts">${c2Esc(ts)}</small>`:''}<span class="sn">${c2Esc(s.l)}</span><div class="bp${b0!==b1?' r':''}">${b0===b1?b0:b0+(b1<b0?'↘':'↗')+b1}</div><div class="sbr"><i></i></div><small class="bc">${st.length?bkN(st.length,'bar')+', ':''}${bkN(s.c,'count')}</small>${ms?`<small class="ms">${c2Esc(ms)}</small>`:''}</div>`; }
+    h+=`<div class="sbk bk3${b0===b1?'':b1<b0?' dn':' up'}" data-i="${i}">${ts?`<small class="ts">${c2Esc(ts)}</small>`:''}<span class="sn">${c2Esc(nmOf(i))}</span><div class="bp${b0!==b1?' r':''}">${b0===b1?b0:b0+(b1<b0?'↘':'↗')+b1}</div><div class="sbr"><i></i></div><small class="bc">${st.length?bkN(st.length,'bar')+', ':''}${bkN(s.c,'count')}</small>${ms?`<small class="ms">${c2Esc(s.lab||ms)}</small>`:''}</div>`; }
   g.innerHTML=h; g.querySelectorAll('.sbk').forEach(e=>e.onclick=()=>runFromSet(+e.dataset.i)); }
 // start the loaded run from a set (count-in first)
 function runFromSet(i){ const A=SETS[i-1].s; return runFromBeat(BT.findIndex(b=>b.p>A+1e-6)); }
@@ -5298,7 +5376,18 @@ setInterval(oneAxis,1500); window.addEventListener('resize',()=>setTimeout(oneAx
 
 /* ================= v42: Show setup: the whole show as blocks; edit, history, versions, revert ================= */
 var SHOWED={ov:{},hist:[],vers:[],pub:0}; try{ const v=JSON.parse(localStorage.getItem('rm_showed')||'null'); if(v&&v.ov) SHOWED=Object.assign(SHOWED,v); }catch(e){}
-function sedSave(){ try{ localStorage.setItem('rm_showed',JSON.stringify(SHOWED)); }catch(e){} for(const k in RUNBPM) delete RUNBPM[k];
+if(!Object.keys(SHOWED.ov).length) SHOWED.sp=1;   // sp: the blocks start at every rehearsal mark, edited or not (edits made before that keep the old, longer blocks they were made on)
+/* Added measures can cut a block in two, or join it again when they are deleted. An edit on it goes along: each new block takes its share of what the old one played.
+   ovNow = the blocks as they are; ovFit = after the reload, put their edits on the blocks as they are now. Beats are the show's own (BTO). */
+function ovNow(){ const r=runBuild('show'); return r.chain.items.map((it,f)=>{ if(it.t!=='ref') return 0; const b=r.blocks[it.id]; if(b.add) return 0; return {k:b.key,js:r.meas[f].map(m=>BTO[m.js[0]]),o:b.orig,on:!!SHOWED.ov[b.key],v:{ts:b.ts,a:b.a,b:b.b,bars:b.bars,chg:b.chg,crv:b.crv}}; }).filter(Boolean); }
+function ovFit(){ const old=SHOWED.fit; if(!old) return; delete SHOWED.fit; const ov={}; for(const k in SHOWED.ov) if(k[0]!=='k') ov[k]=SHOWED.ov[k];
+  ovNow().forEach(n=>{ const parts=old.map(o=>({o,at:o.js.findIndex(j=>n.js.includes(j)),n:o.js.filter(j=>n.js.includes(j)).length})).filter(x=>x.n); if(!parts.some(x=>x.o.on)) return;
+    if(parts.length===1&&parts[0].n===n.js.length&&parts[0].n===parts[0].o.js.length){ ov[n.k]=SHOWED.ov[parts[0].o.k]; return; }
+    const seg=parts.map(({o,at,n})=>{ const N=o.js.length, v=o.v, y=t=>v.a+(v.b-v.a)*t, last=at+n===N; return {a:y(at/N),b:y((at+n)/N),bars:Math.max(1,last?v.bars-at:Math.min(n,v.bars-at)),v}; });
+    ov[n.k]={ts:[...seg[0].v.ts],a:Math.round(seg[0].a),b:Math.round(seg[seg.length-1].b),bars:seg.reduce((s,x)=>s+x.bars,0),chg:seg[0].v.chg,crv:seg.length>1?'lin':seg[0].v.crv};
+    const keys=parts.map(x=>x.o.k); SHOWED.hist.forEach(h=>{ if(keys.includes(h.key)) h.key=null; }); });   // an Undo from before would put the old block's length on this one
+  SHOWED.ov=ov; try{ localStorage.setItem('rm_showed',JSON.stringify(SHOWED)); }catch(e){} }
+function sedSave(){ if(!Object.keys(SHOWED.ov).length) SHOWED.sp=1; try{ localStorage.setItem('rm_showed',JSON.stringify(SHOWED)); }catch(e){} for(const k in RUNBPM) delete RUNBPM[k];
   if(RUN.id){ const c=CHF; const was=FC.side; metLoadRun(RUN.id,true); setCHF(c); FC.side=was; if(was==='met'){ fPage='tempo'; freePages(); } mcUI(); } }
 const bTxt=x=>x.a===x.b?String(Math.round(x.a)):Math.round(x.a)+(x.b<x.a?'↘':'↗')+Math.round(x.b);
 function sedDesc(n,o,x){ const d=[]; if(!x) return `Block ${n} reset to score`; if(o.a!==x.a||o.b!==x.b) d.push(`${bTxt(o)} → ${bTxt(x)}`); if(o.ts.join()!==x.ts.join()) d.push(`${o.ts.join('/')} → ${x.ts.join('/')}`); if(o.bars!==x.bars) d.push(`${o.bars} → ${x.bars} bars`); if(o.crv!==x.crv||o.chg!==x.chg) d.push('curve'); return `Block ${n} · `+(d.join(', ')||'changed'); }
@@ -5312,7 +5401,7 @@ function ssuOpen(){ try{ dlg.close(); }catch(e){} if(playing) stop(); if(testing
 function ssuClose(){ $('ssu').hidden=true; openSettings(); }
 function ssuPending(){ return SHOWED.hist.length-SHOWED.pub; }
 function ssuRender(){ const d=$('ssu'), r=runBuild('show'); ssuBuilt=r; const pend=ssuPending();
-  const need=SC.filter(x=>isNeed(x)), nChg=Object.keys(SHOWED.ov).length;
+  const need=SC.filter(x=>isNeed(x)), nChg=Object.keys(SHOWED.ov).length+ADDS.length;
   let h=`<div class="top"><button data-a="back">‹ Settings</button><b>SHOW SETUP</b><button data-a="${ssuView==='list'?'hist':'list'}">${ssuView==='list'?'History':'Blocks'}</button></div>
    <div class="stat"><span class="pill${pend?' w':''}">${pend?'DRAFT':'PUBLISHED'}</span><small>${pend?`${pend} change${pend>1?'s':''} not published`:(SHOWED.vers.length?'Up to date':'No changes yet')}</small><button data-a="score">Score details</button><button class="g" data-a="pub"${pend?'':' disabled'}>PUBLISH</button></div>`;
   if(ssuView==='hist') h+=ssuHistHtml(); else {
@@ -5328,13 +5417,16 @@ function ssuRender(){ const d=$('ssu'), r=runBuild('show'); ssuBuilt=r; const pe
     const c=ctlEl(x); q.appendChild(c); q.addEventListener('click',()=>setTimeout(()=>{ sedSave(); ssuRender(); },60)); return q; };
   const flushQ=upto=>{ while(qs.length&&SETS.findIndex(s=>s.l===qs[0].set)<=upto){ const x=qs.shift(); if(ssuF==='all'||ssuF==='need') L.appendChild(qEl(x)); } };
   r.chain.items.forEach((it,fi)=>{
-    if(it.t==='div'){ part=it.name; const rr=rangeOf('p:'+part); const h=document.createElement('div'); h.className='pt'; h.innerHTML=`<span>${c2Esc(part).toUpperCase()}</span><small>sets ${c2Esc(SETS[rr[0]].l)}–${c2Esc(SETS[rr[1]].l)}</small>`; if(ssuF!=='need') L.appendChild(h); return; }
+    if(it.t==='div'){ part=it.name; const part0=part; const rr=rangeOf('p:'+part); const h=document.createElement('div'); h.className='pt'; h.innerHTML=`<span>${c2Esc(part).toUpperCase()}</span><small>sets ${c2Esc(SETS[rr[0]].l)}–${c2Esc(SETS[rr[1]].l)}</small><button class="addm">+ MEASURES</button>`; h.querySelector('.addm').onclick=()=>{ const f=SETS.findIndex(s=>s.p===part0); openAdd({i:SETS[cur].p===part0?cur:f}); }; if(ssuF!=='need') L.appendChild(h); return; }
     if(it.t==='hold'){ n++; const chg=!!SHOWED.ov[it.key]; if(ssuF==='need'||(ssuF==='chg'&&!chg)) return;
       const e=document.createElement('div'); e.className='bl hold'+(chg?' chg':''); e.innerHTML=`<span class="n">${n}</span><span class="bp">⏸ ${it.sec}s</span><div class="mt"><b>Hold</b><small>${chg?`changed (score ${it.orig}s)`:'fermata / silence, then go'}</small></div><button class="pl" aria-label="Play from here">▶</button>`;
       const nn=n; e.onclick=()=>ssuEditHold(it,nn); e.querySelector('.pl').onclick=ev=>{ ev.stopPropagation(); ssuPlay(fi); }; L.appendChild(e); return; }
     if(it.t!=='ref') return; n++; const x=r.blocks[it.id], ms=r.meas[fi]||[]; const j0=ms[0]&&ms[0].js[0], j1=ms.length&&ms[ms.length-1].js[0];
     const s0=j0!=null?setOf(j0):0, s1=j1!=null?setOf(j1):s0;
     const chg=!!SHOWED.ov[x.key]; if(ssuF==='need'||ssuF==='hold'||(ssuF==='chg'&&!chg)){ flushQ(s1); return; }
+    if(x.add){ const s=x.add, e=document.createElement('div'), pv=BT.slice(0,j0).filter(b=>!addAt(b.p)).pop(), fo=BT.slice(j0).find(b=>!addAt(b.p)); e.className='bl chg addd'; e.dataset.add=s.key;
+      e.innerHTML=`<span class="n">${n}</span><span class="bp">${bTxt(x)}</span><div class="mt"><b>${s.lab?c2Esc(s.lab)+' · ':''}${x.ts[0]}/${x.ts[1]} · ${x.bars} bar${x.bars>1?'s':''}</b><small>added ${pv?'after m. '+c2Esc(pv.m):fo?'before m. '+c2Esc(fo.m):''} · set ${c2Esc(s.key)}</small></div><button class="pl" aria-label="Play from here">▶</button>`;
+      e.onclick=()=>openAdd({edit:s.key}); e.querySelector('.pl').onclick=ev=>{ ev.stopPropagation(); ssuPlay(fi); }; L.appendChild(e); flushQ(s1); return; }
     const m0=BT[j0], m1=BT[j1]; const lenW=chg&&x.bars!==x.orig.bars;
     const e=document.createElement('div'); e.className='bl'+(chg?' chg':'');
     e.innerHTML=`<span class="n">${n}</span><span class="bp${x.a!==x.b?(x.b<x.a?' d':' a'):''}">${bTxt(x)}</span><div class="mt"><b>${x.ts[0]}/${x.ts[1]} · ${x.bars} bar${x.bars>1?'s':''}</b><small class="${lenW?'wn':''}">m. ${c2Esc(m0?m0.m:'')}${m1&&m0&&m1.m!==m0.m?'–'+c2Esc(m1.m):''} · set ${c2Esc(SETS[s0].l)}${s1!==s0?'–'+c2Esc(SETS[s1].l):''}${lenW?` · ${x.bars>x.orig.bars?x.bars-x.orig.bars+' bars longer':x.orig.bars-x.bars+' bars shorter'} than the drill`:chg?' · changed':''}</small></div><button class="pl" aria-label="Play from here">▶</button>`;
@@ -5362,7 +5454,7 @@ function ssuPlay(fi){ $('ssu').hidden=true; if(FC.mode!=='field') fcMode('field'
   testing=true; tIdx=0; tLog=[]; tNext=ac.currentTime+0.1; startTimer(); testSchedule(); tRaf=requestAnimationFrame(testFrame); keepAwake(true); playLabel(); fGoUI(); }
 function ssuPublish(){ const since=SHOWED.hist.slice(SHOWED.pub); if(!since.length) return;
   const label=since.length===1?since[0].desc:`${since.length} changes: `+since.slice(-2).map(h=>h.desc).join('; ')+(since.length>2?'…':'');
-  SHOWED.vers.push({t:Date.now(),label,ov:JSON.parse(JSON.stringify(SHOWED.ov)),n:SHOWED.hist.length}); SHOWED.pub=SHOWED.hist.length; sedSave(); ssuRender(); }
+  SHOWED.vers.push({t:Date.now(),label,ov:JSON.parse(JSON.stringify(SHOWED.ov)),adds:loadAdds(),sp:SHOWED.sp,n:SHOWED.hist.length}); SHOWED.pub=SHOWED.hist.length; sedSave(); ssuRender(); }
 const fmtD=t=>{ const d=new Date(t); return d.toLocaleDateString([], {month:'short',day:'numeric'})+' · '+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); };
 function ssuHistHtml(){ let h='<div class="pt"><span>VERSIONS</span><small>published</small></div><div class="hs">';
   if(!SHOWED.vers.length) h+='<div class="hr"><div><b>The score</b><small>No published changes yet</small></div></div>';
@@ -5370,12 +5462,16 @@ function ssuHistHtml(){ let h='<div class="pt"><span>VERSIONS</span><small>publi
   if(SHOWED.vers.length) h+=`<div class="hr"><div><b>The score</b><small>Everything as the score and drill say</small></div><button data-rv="-1">Revert</button></div>`;
   h+='</div><div class="pt"><span>CHANGES</span><small>newest first</small></div><div class="hs">';
   if(!SHOWED.hist.length) h+='<div class="hr"><div><small>No changes yet</small></div></div>';
-  [...SHOWED.hist].map((x,i)=>[x,i]).reverse().forEach(([x,i])=>{ h+=`<div class="hr"><div><b>${c2Esc(x.desc)}</b><small>${fmtD(x.t)}${i<SHOWED.pub?' · published':' · not published'}</small></div>${x.key?`<button data-un="${i}">Undo</button>`:''}</div>`; });
+  [...SHOWED.hist].map((x,i)=>[x,i]).reverse().forEach(([x,i])=>{ h+=`<div class="hr"><div><b>${c2Esc(x.desc)}</b><small>${fmtD(x.t)}${i<SHOWED.pub?' · published':' · not published'}</small></div>${x.key||ssuUndoAdd(x)?`<button data-un="${i}">Undo</button>`:''}</div>`; });
   return h+'</div>'; }
+// added, changed or deleted measures: Undo is there while the list still is as that change left it
+const ssuUndoAdd=x=>!!x.add&&JSON.stringify(apAdd(x.add.l)||null)===JSON.stringify(x.add.after||null)&&(!x.add.before||x.add.before.first||SETS.some(s=>s.l===x.add.before.after));
 function ssuHistWire(){ const d=$('ssu');
   d.querySelectorAll('[data-rv]').forEach(b=>b.onclick=async()=>{ const i=+b.dataset.rv, v=SHOWED.vers[i]; if(!await FCLook.yes(i<0?'Go back to the score as written? Your changes stay in the history.':`Go back to the version from ${fmtD(v.t)}?`,'Yes, go back')) return;
-    const before=JSON.parse(JSON.stringify(SHOWED.ov)); SHOWED.ov=i<0?{}:JSON.parse(JSON.stringify(v.ov)); SHOWED.hist.push({t:Date.now(),key:null,desc:i<0?'Reverted to the score':`Reverted to ${fmtD(v.t)}`,before,after:null}); sedSave(); ssuRender(); });
-  d.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{ const x=SHOWED.hist[+b.dataset.un]; if(!x||!x.key) return; const cur=SHOWED.ov[x.key];
+    const before=JSON.parse(JSON.stringify(SHOWED.ov)); SHOWED.ov=i<0?{}:JSON.parse(JSON.stringify(v.ov)); SHOWED.sp=i<0||v.sp||!Object.keys(v.ov).length?1:undefined;
+    const adds=i<0?[]:v.adds||[]; if(JSON.stringify(adds)!==JSON.stringify(loadAdds())){ addsSave(adds,{desc:i<0?'Reverted to the score':`Reverted to ${fmtD(v.t)}`,ov:before},'-'); return; }
+    SHOWED.hist.push({t:Date.now(),key:null,desc:i<0?'Reverted to the score':`Reverted to ${fmtD(v.t)}`,before,after:null}); sedSave(); ssuRender(); });
+  d.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{ const x=SHOWED.hist[+b.dataset.un]; if(x&&ssuUndoAdd(x)){ const u=x.add; addsSave(addsPut(loadAdds(),u.l,u.before),{l:u.l,before:u.after,after:u.before,desc:'Undid: '+x.desc}); return; } if(!x||!x.key) return; const cur=SHOWED.ov[x.key];
     sedSet(x.key,x.before?JSON.parse(JSON.stringify(x.before)):null,'Undid: '+x.desc); ssuRender(); }); }
 
 
@@ -5437,8 +5533,9 @@ function mzStop(){ if(!MZ.on) return; MZ.on=false; try{ killMusic(); }catch(e){}
   if(mus.src==='rec'&&recEl){ let ci=false; for(const e of tLog){ if(e.t<=vNow()) ci=!!e.ci; }
     if(ci){ recEl.muted=true; return; }
     const r=metPos(); if(!r){ return; }   // during a hold the recording just keeps going
-    let want=T(r.p), skip=0; SETS.forEach(st=>{ if(!st.added) return; const t0=T(st.s-st.c), t1=T(st.s); if(want>=t1) skip+=t1-t0; }); want-=skip;
-    recEl.muted=false; recEl.playbackRate=CHF; recEl.preservesPitch=true; recEl.webkitPreservesPitch=true; recEl.volume=Math.min(1,mus.vol/100);
+    // through added measures it rolls silently toward the spot where the music goes on, so it is already in time when it comes back
+    const want=T(r.p)-addTime(r.p), quiet=!!addAt(r.p); if(want<0&&quiet){ recEl.muted=true; if(recEl.paused) recEl.play().catch(()=>{}); if(recEl.currentTime>0.5) recEl.currentTime=0; return; }
+    recEl.muted=quiet; recEl.playbackRate=CHF; recEl.preservesPitch=true; recEl.webkitPreservesPitch=true; recEl.volume=Math.min(1,mus.vol/100);
     if(recEl.paused){ recEl.currentTime=Math.max(0,want); recEl.play().catch(()=>{}); return; }
     if(Math.abs(recEl.currentTime-want)>0.08) recEl.currentTime=Math.max(0,want); } })();
 
@@ -5739,6 +5836,9 @@ applyBrand(); applyFlip(); applyGrid(); setMusicUI(); setView(view); applyUI(); 
 runChips(); $('tBpm').textContent=prefs.testBpm;
 goSet(prefs.run.startsWith('p:')||prefs.run.startsWith('s:')?rangeOf(prefs.run)[0]:(prefs.run==='move'?1:0)); if(me>=0) setMe(me);
 try{ const g=localStorage.getItem('rm_goto'); if(g){ localStorage.removeItem('rm_goto'); const k=SETS.findIndex(s=>s.l===g); if(k>=0){ goSet(k); setUI('side',true); } } }catch(e){} 
+// back from saving added measures: Show Setup again, at them
+try{ ovFit(); const g=localStorage.getItem('rm_ssu'); if(g){ localStorage.removeItem('rm_ssu'); const was=localStorage.getItem('rm_ssurun'); localStorage.removeItem('rm_ssurun'); setTimeout(()=>{ if(was) metLoadRun(was,true); ssuOpen(); const e=document.querySelector(`#ssuList [data-add="${CSS.escape(g)}"]`), d=$('ssu'); if(e) d.scrollTop+=e.getBoundingClientRect().top-d.clientHeight*0.4; },0); } }catch(e){ console.warn(e); }
+
 /* v57 */ // SHOW tab on the Met too · one A-B button (SHOW panel and Met) · a picked run shows only its sets · no + SET
 //          Met: A-B beside the chain ✕, LOOP is just its symbol, Chains drawer opens right under MET | DRILL
 //          colours: off = white with a blue outline · on / picked = navy with a blue outline and white text
@@ -5971,7 +6071,7 @@ function cueSet(i){ CUE=i; cueMark(); try{ fGoUI(); }catch(e){} }
 const _setGridUI59=setGridUI; setGridUI=function(){ const k=RUN.id+'|'+RUN.a+'|'+RUN.z; if(k!==cueKey){ cueKey=k; CUE=-1; } _setGridUI59(); const g=$('setGrid'); if(!g) return;
   g.querySelectorAll('.sbk').forEach(e=>e.onclick=()=>{ const i=+e.dataset.i; if(TAPSET==='cue'){ cueSet(CUE===i?-1:i); return; } if(CUE!==i) cueSet(-1); runFromSet(i); }); cueMark(); };
 const _metLoadRun59=metLoadRun; metLoadRun=function(id,q){ if(TAPSET==='play') CUE=-1; return _metLoadRun59(id,q); };
-const _fGoUI59=fGoUI; fGoUI=function(){ _fGoUI59(); const b=$('fGo2'); if(!b||testing||playing||!cueOn()) return; if(/PLAY/.test(b.textContent)) b.textContent='▶  PLAY FROM '+SETS[CUE].l; };
+const _fGoUI59=fGoUI; fGoUI=function(){ _fGoUI59(); const b=$('fGo2'); if(!b||testing||playing||!cueOn()) return; if(/PLAY/.test(b.textContent)) b.textContent='▶  PLAY FROM '+nmOf(CUE); };
 (function(){ const g=$('fGo2'); if(!g) return; const prev=g.onclick; g.onclick=e=>{ if(cueOn()&&!testing&&!playing){ runFromSet(CUE); try{ fGoUI(); }catch(x){} return; } return prev&&prev.call(g,e); }; })();
 (function(){ const fv=$('vBottom'); const row=fv&&fv.closest('.srow'); if(!row) return; const r=document.createElement('div'); r.className='srow'; r.id='tapSetRow';
   r.innerHTML='<div class="sl">Tap a set (Met)<br><small>Cue: a tap picks the set, PLAY starts it · Play: a tap starts it right away</small></div><div class="seg" role="group" id="tapSetSeg"><button data-v="cue">Cue</button><button data-v="play">Play</button></div>';
@@ -6333,7 +6433,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=112;
+const APP_V=113;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6706,14 +6806,16 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   const showTie={ parts:()=>PARTS,
     part(p){ return tieMemo[p]||(tieMemo[p]=(()=>{ let r=null; try{ r=PARTS.includes(p)?runBuild('p:'+p):null; }catch(e){ console.warn(e); } if(!r) return {list:[],map:{}};
       const nf=runInfo(r), list=r.chain.items.map((it,i)=>{ if(it.t!=='ref') return null; const b=r.blocks[it.id];
-        return Object.assign({p,i,k:+b.key.slice(1),m:(it.mlab||'').replace('m.','m. '),a:Math.round(b.a),b:Math.round(b.b),ts:b.ts,bars:b.bars},nf[i]); }).filter(Boolean);
+        return Object.assign({p,i,k:b.add?b.key.slice(1):+b.key.slice(1),m:b.add?'set '+b.add.key:(it.mlab||'').replace('m.','m. '),a:Math.round(b.a),b:Math.round(b.b),ts:b.ts,bars:b.bars},nf[i]); }).filter(Boolean);
       return {map:r.btMap,list,a:r.a,z:r.z}; })()); },
+    // a to-do's place: a beat of the show without the added measures, or "@28-2" for a block of added ones
+    beat:k=>String(k)[0]==='@'?BT.findIndex(b=>(addAt(b.p)||{}).key===String(k).slice(1)):BTO.indexOf(+k),
     blocks:p=>showTie.part(p).list,
     // the block that beat j falls in
     at(p,j){ const q=showTie.part(p), x=q.map[j]; return x&&q.list.find(b=>b.i===x.it)||null; },
     out:(b,lab)=>b&&{b,lab:lab||b.p+(b.m?' · '+b.m:''),sub:lab?b.p+(b.m?' · '+b.m:''):''},
     tie:(p,k)=>({s:D.title||'',p,k}),
-    get:t=>t.s===(D.title||'')?showTie.out(showTie.at(t.p,t.k),t.set?'Set '+t.set:''):null,
+    get:t=>t.s===(D.title||'')?showTie.out(showTie.at(t.p,showTie.beat(t.k)),t.set?'Set '+t.set:''):null,
     // where the Drill was when PLAN opened from it: {s,p,k,set}, a new to-do starts out tied to it
     spot:null,here:()=>showTie.spot,
     mark(){ const i=cur, on/* between two sets */=Math.abs(count-SETS[i].s)>1e-3; let p=SETS[i].p; if(String(prefs.run).startsWith('p:')){ const q=showTie.part(prefs.run.slice(2)); if(q.list.length&&i>=q.a&&i<=q.z) p=prefs.run.slice(2); }
@@ -6721,8 +6823,8 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     // from a to-do's own words: a set of this show, then a measure (with its part, or when only one place has that number), then a part's first block
     find(text){ const s=' '+wordsToNums(String(text).replace(/[,;:!?()"“”]/g,' ')).replace(/\s+/g,' ').replace(/\.(?= )/g,'')+' ', esc=x=>x.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); let m, k=-1;
       const names=PARTS.filter(p=>new RegExp('(^|[^a-z0-9])'+esc(p)+'($|[^a-z0-9])').test(s)); if(!names.length&&(m=s.match(/\bparts (\d+)\b/))){ const p=PARTS.find(x=>x.toLowerCase()==='part '+m[1]); if(p) names.push(p); }
-      if((m=s.match(/\bsets? (\d{1,3} ?[a-h]?)(?![a-z0-9])/))){ k=setIdx(m[1].replace(' ','')); if(k<0) k=setIdx(m[1].replace(/ .*/,'')); }
-      if(k<0&&(m=[...s.matchAll(/(?:^|[^a-z0-9])(\d{1,3}[a-h])(?![a-z0-9])/g)].find(x=>setIdx(x[1])>=0))) k=setIdx(m[1]);
+      if((m=s.match(/\bsets? (\d{1,3}(?:_\d+| ?[a-h]\d*)?)(?![a-z0-9_])/))){ k=setIdx(m[1].replace(' ','')); if(k<0) k=setIdx(m[1].replace(/ .*/,'')); }
+      if(k<0&&(m=[...s.matchAll(/(?:^|[^a-z0-9])(\d{1,3}(?:[a-h]\d*|_\d+))(?![a-z0-9_])/g)].find(x=>setIdx(x[1])>=0))) k=setIdx(m[1]);
       if(k>=0){ const l=showTie.blocks(SETS[k].p), b=l.find(x=>x.si.includes(k))||l[0]; if(b) return Object.assign(showTie.out(b,'Set '+SETS[k].l),{set:SETS[k].l}); }
       if((m=s.match(/(?:^|[^a-z0-9])(?:m\.?|ms\.?|meas\.?|measures?|bars?) ?(\d{1,3})(?![a-z0-9])/))){ const hit=[]; (names.length?names:PARTS).forEach(p=>{ const q=showTie.part(p); const mv=new Set(); Object.keys(q.map).forEach(j=>{ const b=BT[j]; if(String(b.m)===m[1]&&b.b===1&&!mv.has(b.mv)){ mv.add(b.mv); hit.push([p,+j]); } }); });
         if(hit.length===1||hit.length&&names.length) return showTie.out(showTie.at(...hit[0])); if(!names.length) return null; }
@@ -6733,7 +6835,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     open(b,t,set){ closeBuild(); if(playing) stop(); const q=showTie.part(b.p), at=l=>{ for(let j=q.a;j<=q.z;j++) if(SETS[j].l===l) return j; return -1; };
       if(t&&t.set&&!(isPhoneDev()&&nIH()>nIW())){ const i=at(t.set); if(i>=0){ metLoadRun('p:'+b.p,true); fcGo('drill'); goSet(i); return; } }
       if(view!=='met'||!freeOn) fcGo('met'); metLoadRun('p:'+b.p); mcGo('sets'); C2.resume=C2.tied=b.i; C2.chain=CHS.sel; C2.cueI=b.i; C2.cueFrom=C2.i; c2Render();
-      let i=at(t&&t.set||set); if(i<0) for(i=q.a+1;i<q.z&&SETS[i].s<=b.p0+1e-3;) i++; cueSet(Math.max(q.a+1,i));
+      let i=at(t&&t.set||set); if(i<0) for(i=q.a+1;i<q.z&&SETS[i].s<=b.p0+1e-3;) i++; cueSet(Math.max(q.a+1,i>=0&&SETS[i].nm?i+1:i));
       const see=()=>{ const el=document.querySelector('#setGrid .sbk.cued'); if(el) el.scrollIntoView({block:'center'}); }; see(); requestAnimationFrame(see); } };
   // PLAN: a full page over whatever is on the screen (Met, Drill or BUILD). Nothing under it changes or stops, so RETURN only takes the page away.
   let planUp=false;
@@ -6851,7 +6953,7 @@ function start(){ strip(); if(typeof moCloseSettings==='function') moCloseSettin
   else { // the remote shows the main phone's chains and blocks while linked; nothing it shows is saved on this phone
     if(!RM.borrowed){ RM.borrowed=true; keep(true); window.c2Save=c2Save=function(){}; window.libSave=libSave=function(){}; } } }
 async function end(tell){ const c=RM.code; stopES(); clearInterval(RM.poll); const was=RM.borrowed; RM.role=null; RM.code=null; RM.linked=false; close(); strip();
-  try{ sessionStorage.removeItem('fc_rm'); }catch(e){}
+  try{ sessionStorage.removeItem('fc_rm'); sessionStorage.removeItem('fc_rmadds'); }catch(e){}
   if(tell&&c){ try{ await api(c,'','DELETE'); }catch(e){} }
   if(was){ keep(false); location.replace(HERE); } }   // the remote phone goes back to its own chains and blocks
 function stopES(){ if(RM.es){ RM.es.close(); RM.es=null; } }
@@ -6864,7 +6966,7 @@ function strip(){ let s=document.getElementById('rmStrip');
   s.querySelector('button').onclick=()=>end(true); }
 // ---------- MAIN: publish what the remote needs to show, and press its own buttons for the remote ----------
 function pubState(){ if(RM.role!=='main'||!RM.linked) return;
-  const g=document.getElementById('fGo2'), st={bpm:(document.getElementById('dVal')||{}).textContent||'',go:g?g.textContent.trim():'',gc:g?g.className:'',ts:freeTs(),mc:!!FC.metChain,run:METONLY?'':runId(RUN.id),chf:CHF,sel:CHS.sel,on:!!C2.on,cur:C2.on?C2.cur:-1,cue:C2.cueI==null?-1:C2.cueI,ttl:(document.getElementById('metTitle')||{}).textContent||''};
+  const g=document.getElementById('fGo2'), st={bpm:(document.getElementById('dVal')||{}).textContent||'',go:g?g.textContent.trim():'',gc:g?g.className:'',ts:freeTs(),mc:!!FC.metChain,run:METONLY?'':runId(RUN.id),ad:METONLY?'':JSON.stringify(loadAdds()),chf:CHF,sel:CHS.sel,on:!!C2.on,cur:C2.on?C2.cur:-1,cue:C2.cueI==null?-1:C2.cueI,ttl:(document.getElementById('metTitle')||{}).textContent||''};
   const j=JSON.stringify(st); if(j!==RM.last){ RM.last=j; api(RM.code,'/state','PUT',st).catch(()=>{}); }
   const lj=JSON.stringify({blocks:LIB.blocks,chains:CHS.list,reh:REH}); if(lj!==RM.lib){ RM.lib=lj; api(RM.code,'/lib','PUT',{j:lj}).catch(()=>{}); } }
 const q=s=>document.querySelector(s);
@@ -6888,7 +6990,10 @@ function runCmd(c){ if(!c||!c.k) return; const v=c.v;
 // ---------- REMOTE: show the main phone, send presses instead of playing ----------
 function applyLib(l){ let d; try{ d=JSON.parse(l.j); }catch(e){ return; } if(!d||!Array.isArray(d.chains)) return;
   LIB.blocks.splice(0,LIB.blocks.length,...d.blocks); CHS.list.splice(0,CHS.list.length,...d.chains); REH.day=d.reh&&d.reh.day||''; REH.shows=d.reh&&Array.isArray(d.reh.shows)?d.reh.shows:[]; try{ c2RenderGrid(); }catch(e){} }
-function applyState(st){ RM.st=st;
+function applyState(st){
+  // the main phone's added measures: load the show with the same ones, or a set picked here would be a different set there. end() puts this phone's own back
+  if(!METONLY&&RM.borrowed&&st.ad&&st.ad!==JSON.stringify(loadAdds())) try{ sessionStorage.setItem('fc_rmadds',st.ad); if(JSON.stringify(loadAdds())===st.ad){ location.reload(); return; } }catch(e){}
+  RM.st=st;
   if(st.mc&&st.run&&!METONLY){ if(runId(RUN.id)!==st.run||!FC.metChain) try{ metLoadRun(st.run,true); }catch(e){} }
   else if(st.mc&&(!FC.metChain||RUN.id||CHS.sel!==st.sel)&&CHS.list[st.sel]) metLoadChain(st.sel);
   else if(!st.mc&&FC.metChain) metUnload();
