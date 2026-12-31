@@ -17,11 +17,12 @@ const NOTEI=ic('<path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/
    the sets' counts add up exactly that way. A few sets have no beats in the app: their bars are listed in GAP, [printed bar, counts]. */
 const KEY=['m12','m3','m4','m5'], GAP={'36':['m4',[1,4],[2,4],[3,4],[4,4]],'40':['m4',[16,3],[17,4]],'42A':['m4',[26,4],[27,4]],'43':['m4',[28,6],[29,6]],'51A':['m4',[49,2],[50,3],[51,2],[52,3],[53,2],[54,3],[55,2],[56,3]],'56A':['m5',[13,2]]};
 let POS=null, HAS=false;
-function posBuild(){ if(POS) return POS; HAS=!SBX.on&&MV.length===4&&(MV[1].reh||[]).join()==='7,10,14,19,22,26,30,33,36,41,44,48'; POS=[]; let half=null;
+function posBuild(){ if(POS) return POS; HAS=!SBX.on&&!!MV[3]&&!MV[4]&&(MV[1].reh||[]).join()==='7,10,14,19,22,26,30,33,36,41,44,48'; POS=[]; let half=null;
   BT.forEach((t,j)=>{ let n=parseInt(t.m,10)||1; if(t.mv===2) n+=4;
     if(t.mv===2&&t.ts==='2/4'){ if(half==null) half=0; n=42+(half>>2); half++; }   // set 49: the app has four 2/4 bars where the music has two of 4/4
-    if(addAt(t.p)&&POS.length) n=POS[POS.length-1].n;
-    POS.push({p:t.p,mv:KEY[t.mv],n,b:t.b,bar:t.bar,ts:t.ts,j}); });
+    // a measure the director added has no music of its own: the page stays where it is
+    const o=addAt(t.p)&&POS[POS.length-1], k=KEY[t.mv]||(o?o.mv:'m12'); if(o) n=o.n;
+    POS.push({p:t.p,mv:k,n,b:t.b,bar:t.bar,ts:t.ts,j}); });
   SETS.forEach((s,i)=>{ const g=GAP[s.l]; if(!g||!i) return; const A=SETS[i-1].s, tot=g.slice(1).reduce((x,y)=>x+y[1],0), k=(s.s-A)/tot; if(POS.some(q=>q.p>A+1e-6&&q.p<=s.s+1e-6)) return; let c=0;
     g.slice(1).forEach(([n,len])=>{ POS.push({p:A+1+c*k,mv:g[0],n,b:1,bar:len,ts:'',j:null}); c+=len; }); });
   return POS.sort((x,y)=>x.p-y.p); }
@@ -42,7 +43,7 @@ const runId=()=>FC.metChain&&RUN.id?RUN.id:prefs.run||'show';
 function span(q){ const f=id=>{ const r=rangeOf(id), A=SETS[r[0]].s, B=SETS[r[1]].s; return posBuild().filter(x=>x.p>A+1e-6&&x.p<=B+1e-6); }; let l=[]; try{ l=f(runId()); }catch(e){} if(!l.length||(q&&!l.includes(q))) l=f('show'); return l; }
 
 /* ---------- the files ---------- */
-const FILES={}, MUV=116; let INFO=null, busyFiles=0;
+const FILES={}, MUV=120; let INFO=null, busyFiles=0;
 function muGet(name){ return FILES[name]||(FILES[name]=fetch(`/m/${name}.json?v=${MUV}`).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).catch(e=>{ delete FILES[name]; throw e; })); }
 const GL={}; let glSvg=null;
 async function base(){ if(INFO) return; const [i,g]=await Promise.all([muGet('info'),muGet('glyphs')]); Object.assign(GL,g);
@@ -176,6 +177,10 @@ html body.muup #muP>#muInfo>div${N}{display:flex;flex-direction:column;align-ite
 html body.muup #muP>#muInfo span${N}{font:italic 800 12px/14px "FC Head"!important;color:var(--k-sec-ink,#406a96)!important}
 html body.muup #muP>#muInfo b${N}{font:italic 800 21px/24px "FC Head"!important;color:var(--k-main)!important;white-space:nowrap}
 html body.muup.dLon #dLinfo${N}{display:none!important}
+html body #mcBar>#mAU${N}{position:absolute;right:58px;top:8px;z-index:7;box-sizing:border-box;width:var(--auw,80px)!important;min-width:0!important;height:24px!important;min-height:0!important;margin:0!important;padding:0 0 3px!important;display:flex;align-items:center;justify-content:center;gap:3px;background:none!important;border:1px solid transparent!important;border-radius:0!important;box-shadow:none!important;outline:0!important;border-image:var(--k-ch) 14 fill / 14px!important;color:var(--k-main)!important}
+html body.lay-phoneP #mcBar>#mAU${N}{top:44px!important}html body.lay-phoneP #mcBar.auUp>#mAU${N}{top:11px!important;right:8px;width:76px!important}html body.lay-phoneP #mcBar.auUp>#mcNm${N}{right:92px!important}html body #bMusic.on${N}{border-image:var(--k-sec) 14 fill / 14px!important;color:#fff!important}html body #mcBar>#mAU[hidden]${N}{display:none!important}html body #mcBar>#mAU.on${N}{border-image:var(--k-sec) 14 fill / 14px!important;color:#fff!important}
+html body #mcBar>#mAU span${N}{font:italic 800 14px/1 "FC Head"!important;letter-spacing:.2px!important;color:inherit!important}html body #mcBar>#mAU svg${N}{width:15px;height:15px;flex:none}
+html body #mcBar>#mAU${N}::after{content:'';position:absolute;inset:-8px -3px}
 html body.muup.dLon #dLbot${N}{grid-column:1!important;grid-row:2!important;grid-template-columns:1.3fr .7fr 1fr .7fr 1.3fr!important;grid-template-rows:50px 66px!important;gap:10px 8px!important;padding:0!important}
 html body.muup.dLon #dLbot>#dLp${N}{order:1}html body.muup.dLon #dLbot>#dLmi${N}{order:2}html body.muup.dLon #dLbot>#dLsp${N}{order:3}html body.muup.dLon #dLbot>#dLpl${N}{order:4}html body.muup.dLon #dLbot>#dLn${N}{order:5}
 html body.muup.dLon #dLbot>#dLgo${N}{order:6;grid-column:1 / -1!important;font-size:32px!important}
@@ -362,6 +367,34 @@ function mode(){ const on=MU.on; b.classList.toggle('mumode',on); b.classList.to
   if(on&&RV==='sets') RV='music'; fcKey=''; mcKey=''; if(window.fcPcSet) fcPcSet(); fcUI(); try{ c2RenderGrid(); metTitle(); mcUI(); setGridUI(); layoutField(); runChips(); }catch(e){} }
 // a student who just picked a spot is asked which part they play, when their section has more than one (Trumpet 1, 2, 3)
 window.fcMuSpot={has:()=>{ posBuild(); return HAS; },ask:()=>{ if(!MU.on) return; posBuild(); if(!HAS) return; base().then(()=>{ const s=mySec(); if(!s||s==='none') return; const l=lines('m3'); if(l.length>1&&!l.some(p=>p[0]===lsGet('fc_mpart'))) pickPart(l,null); }).catch(()=>{}); }};
+/* ---------- the AUDIO button: OFF, SCORE, PART ----------
+   PART plays one instrument: a student's own (drill spot, and which part), a director's the one picked on Music. /m/notes.json holds every instrument's notes on the show's counts; the Met's playback (metMusic) plays them like the rest.
+   The app's own notes stop at Part 4, and have no drums: SCORE takes those from the same file. */
+const AU=mk('button','mAU',SPKI+'<span>OFF</span>',$id('mcBar')); AU.hidden=true; AU.onclick=()=>$id('bMusic').click();
+const famG=id=>/^(tp|hn)/.test(id)?1:/^(tb|btb|bar|tu|bs|bcl)/.test(id)?2:/^(vb|mb|sy|ms|sop)/.test(id)?3:0;
+let NB=null, nbBusy=false, nbAt=0, nKey='', asked=false, couldPart=null, nbTold=false;
+const canPart=()=>{ if(SBX.on) return false; posBuild(); return HAS&&!(STU&&mySec()==='none'); }, partNow=()=>INFO&&canPart()?myPart('m3'):null;
+function nbLoad(){ if(nbBusy||(NB&&INFO)||Date.now()<nbAt) return; nbBusy=true; Promise.all([NB||muGet('notes'),base()]).then(([n])=>{ NB=n; }).catch(()=>{ nbAt=Date.now()+5000; if(mus.on&&mus.part&&!nbTold){ nbTold=true; vShow('No sound for PART yet','It needs a signal the first time',true); } }).finally(()=>{ nbBusy=false; fcPart.notes(); }); }
+// a note's counts once the director's added measures are in: the same move the app's own notes get
+const moved=n=>{ let a=newCount(n[0]), z=newCount(n[1]); for(const s of ADDS){ const c0=s.s-s.c; if(a<=c0+.99&&z>c0+1) z=Math.min(z,c0+1); } return [a,z]; };
+function m17(l){ const x=SC.find(i=>i.ctl.t==='m17'), two=x&&chOf(x)==='twice', out=[]; for(const n of l){ if(n[0]>=65&&n[0]<69){ if(two){ out.push(n,[n[0]+4,n[1]+4,n[2]]); continue; } if(n[1]>=68.99&&n[2]>0){ out.push([n[0],73,n[2]]); continue; } } out.push(n); } return out; }
+window.fcPart={can:canPart,
+  build(n){ if(!NB&&mus.on&&mus.part&&!pv.on&&canPart()) return []; if(!NB||SBX.on) return n; posBuild(); if(!HAS) return n; const put=(l,g)=>l.map(q=>[...moved(q),q[2],g]);
+    if(mus.on&&mus.part&&!pv.on){ const id=partNow(); if(!id) return []; const out=[]; KEY.forEach(mv=>{ const p=partIn(mv,id), l=p&&NB[mv][p[0]]; if(l) out.push(...put(mv==='m12'?m17(l):l,famG(p[0]))); }); return out; }
+    const out=n.slice(), seen=new Set(); KEY.forEach(mv=>{ for(const id in NB[mv]){ const g=famG(id); for(const q of put(NB[mv][id],g)){ if(q[2]>0){ if(mv!=='m4') break; const k=q[0]+'|'+q[2]+'|'+g; if(seen.has(k)) continue; seen.add(k); } out.push(q); } } }); return out; },
+  // which notes play now; now = the button was just tapped, so make them at once
+  notes(now){ if(mus.on) nbLoad(); const k=[!!NB,mus.on&&mus.part&&!pv.on?'p:'+partNow():'s'].join(); if(k===nKey&&!now) return; const ch=k!==nKey; nKey=k; if(!ch) return; NOTES=buildNotes(); nNote=firstNoteFrom(count+.05); if(!now){ try{ mzStop(); }catch(e){} } },
+  ui(){ const w=audWord(); [$id('dLmu'),$id('bMusic'),AU].forEach(e=>{ if(!e) return; let t=e.querySelector('span:not(.nt)')||[...e.childNodes].reverse().find(x=>x.nodeType===3); if(t&&t.textContent!==w){ t.textContent=w; } const l='Audio: '+w.toLowerCase(); if(e.getAttribute('aria-label')!==l) e.setAttribute('aria-label',l); });
+    const c=canPart(); if(c!==couldPart){ couldPart=c; setMusicUI(); return; }
+    cls(AU,'on',mus.on); const h=!(!$id('dLmu').getClientRects().length&&FC.metChain&&RUN.id&&!SBX.on&&(D.notes||[]).length); if(AU.hidden!==h) AU.hidden=h;
+    // beside the loop button; on a phone with no room there, right above it
+    if(!h){ const B=$id('mcBar'), l=$id('lpB'), m=$id('mcSw'), tf=getComputedStyle(m).transform, w=l.offsetLeft-m.offsetLeft-(tf==='none'?0:new DOMMatrix(tf).e)-m.offsetWidth-8; if(l.offsetWidth){ const up=b.classList.contains('lay-phoneP')&&w<60; cls(B,'auUp',up); const v=Math.min(80,Math.max(60,w))+'px'; if(!up&&AU.style.getPropertyValue('--auw')!==v) AU.style.setProperty('--auw',v); } } else cls($id('mcBar'),'auUp',false); } };
+// PART with no instrument yet: ask for the drill spot or the part. Closed without an answer: back to OFF
+function askPart(){ if(!mus.on||!mus.part||!INFO){ asked=false; return; } if(!canPart()){ setMusic(scoreSrc()); return; } if(partNow()){ asked=false; return; }
+  if(document.querySelector('dialog[open],#fcPop,#muL,#rmPop')) return; if(asked==='x'){ asked=false; setMusic('off'); return; }
+  if(!mySec()){ if(asked==='spot'){ asked=false; setMusic('off'); return; } asked='spot'; fcSpot.pick(); return; }
+  asked='x'; pickPart(lines('m3'),null); }
+setInterval(()=>{ fcPart.notes(); fcPart.ui(); askPart(); },250);
 window.fcRehearsal=v=>{ if((v==='music')===MU.on) return; MU.on=v==='music'; lsSet('fc_rmode',MU.on?'music':null); mode(); };
 { const row=segRow('modeRow','Rehearsal','Drill shows the field. Music shows '+(STU?'your music':'the scores')+' in its place.',[['drill','Drill'],['music','Music']],()=>MU.on?'music':'drill',fcRehearsal,$id('spotRow')||$id('setTabs')); row.dataset.tab='field'; }
 addEventListener('resize',()=>{ if(window.fcPcSet) fcPcSet(); });
