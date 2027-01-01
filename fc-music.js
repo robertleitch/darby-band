@@ -489,7 +489,7 @@ function askPart(){ if(!mus.on||!mus.part||!INFO){ asked=false; return; } if(!ca
   asked='x'; pickPart(lines(MAIN),null); }
 setInterval(()=>{ fcPart.notes(); fcPart.ui(); askPart(); },250);
 window.fcRehearsal=v=>{ if((v==='music')===MU.on) return; MU.on=v==='music'; lsSet('fc_rmode',MU.on?'music':null); mode(); if(STU&&MU.on&&!playing&&!testing&&!metLive()) fcGo('drill'); };
-{ const row=segRow('modeRow','Rehearsal','Drill shows the field. Music shows '+(STU?'your music':'the scores')+' in its place.',[['drill','Drill'],['music','Music']],()=>MU.on?'music':'drill',fcRehearsal,$id('spotRow')||$id('setTabs')); row.dataset.tab='field'; }
+{ const row=segRow('modeRow','Drill or Music','Drill shows the field. Music shows '+(STU?'your music':'the scores')+' in its place.',[['drill','Drill'],['music','Music']],()=>MU.on?'music':'drill',fcRehearsal,$id('spotRow')||$id('setTabs')); row.dataset.tab='field'; }
 addEventListener('resize',()=>{ if(window.fcPcSet) fcPcSet(); });
 if(MU.on) mode();
 // a student in Music mode starts on the music, not the Met (v123)
