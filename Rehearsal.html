@@ -1823,7 +1823,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=130" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=131" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2148,7 +2148,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-drive.js?v=130"></script><script src="/fc-look.js?v=130"></script>
+<script src="/fc-drive.js?v=131"></script><script src="/fc-look.js?v=131"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const SONGI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/></svg>';
@@ -2192,7 +2192,23 @@ let TEST_SRC=null; try{ TEST_SRC=localStorage.getItem('rm_testshow'); }catch(e){
 // the Sandbox's new band has no drill or music yet: the test show's plain 4/4 counts, with nobody on the field
 function blankShow(){ const D=buildTestShow('120b:4@4/4'); D.title='No drill yet'; D.credit=''; D.perf=[]; D.mv=[{score:'',reh:[]}]; D.sets.forEach(s=>{ s.p='No drill'; s.m=s.i=s.n=''; }); return D; }
 // the show the analysis built from the band's own files (fc-show.js). Only the Sandbox plays it; Standard plays the show below
-function builtShow(){ try{ const D=JSON.parse(localStorage.getItem('fc_show')||'null'); if(!D||!D.sets||D.sets.length<2||!D.steady) return null; D.perf.forEach(p=>p.t=p.t.map(i=>D.tt[i]||'')); D.fromFiles=true; return D; }catch(e){ return null; } }
+function builtShow(){ try{ const D=JSON.parse(localStorage.getItem('fc_show')||'null'); if(!D||!D.sets||D.sets.length<2||!D.steady) return null; evenKeep(D); D.perf.forEach(p=>p.t=p.t.map(i=>D.tt[i]||'')); D.fromFiles=true; return D; }catch(e){ return null; } }
+/* THE MET STAYS EVEN: a show read from the files gets its beats evened out once, the first time it is opened (also one that was already on the device), and is kept that way (D.ev).
+   6/8 bars next to 3/4 bars of the same length are counted in 3 like them: the quarter note goes on, where the Met would click eighths (twice as fast).
+   Counts of the drill with no music of their own get a beat too (b[6]=1), where the Met would be silent. Nothing moves in time: every count stays where it is. */
+function evenBeats(D){ D.ev=1; const B=D.beats, st=D.steady; if(!B||!B.length) return; const t=c=>{ const i=Math.floor(c)-1, f=c-Math.floor(c), g=k=>k<0?st[0]+k*(st[1]-st[0]):k<st.length?st[k]:st[st.length-1]+(k-st.length+1)*(st[st.length-1]-st[st.length-2]); return g(i)+(g(i+1)-g(i))*f; };
+  const bars=[]; B.forEach(b=>{ const l=bars[bars.length-1]; if(l&&b[3]===l.n+1&&b[1]===l.mv&&b[2]===l.m&&Math.abs(b[0]-l.p-l.n)<1e-6) l.n++; else bars.push({p:b[0],n:b[3]===1?1:-99,mv:b[1],m:b[2],full:b[4],ts:b[5]}); });
+  bars.forEach(x=>{ x.ok=x.n===x.full; x.d=x.ok?t(x.p+x.n)-t(x.p):0; }); const six=x=>x.ok&&x.ts==='6/8'&&x.n===2, like=(x,y)=>y&&y.ok&&y.ts==='3/4'&&y.n===3&&y.mv===x.mv&&Math.abs(y.d/x.d-1)<.02;
+  for(let i=0;i<bars.length;i++) if(six(bars[i])){ let z=i; while(z+1<bars.length&&six(bars[z+1])&&bars[z+1].mv===bars[i].mv) z++; if(like(bars[i],bars[i-1])||like(bars[z],bars[z+1])) for(let k=i;k<=z;k++) bars[k].in3=1; i=z; }
+  const in3=new Map(bars.filter(x=>x.in3).map(x=>[x.p,x])), has=new Set(B.map(b=>b[0])), out=[]; let skip=-1;
+  B.forEach(b=>{ if(in3.has(b[0])){ for(let k=0;k<3;k++) out.push([+(b[0]+k*2/3).toFixed(4),b[1],b[2],k+1,3,'3/4']); skip=b[0]+1; } else if(b[0]!==skip) out.push(b); });
+  const last=D.sets[D.sets.length-1].s, fill=[]; for(let c=D.sets[0].s+1;c<=last;c++) if(!has.has(c)){ const g=fill[fill.length-1]; if(g&&g.z===c-1) g.z=c; else fill.push({a:c,z:c}); }
+  fill.forEach(g=>{ const o=[...out].reverse().find(b=>b[0]<g.a), w=o||out.find(b=>b[0]>g.z), N=g.z-g.a+1, two3=o&&in3.has(Math.round(o[0]-(o[3]-1)*2/3))&&N%2===0, n=two3?N*1.5:N; g.b=[]; for(let k=0;k<n;k++) g.b.push([two3?+(g.a+k*2/3).toFixed(4):g.a+k,w[1],w[2],o?(o[3]+k)%w[4]+1:((k-n)%w[4]+w[4])%w[4]+1,w[4],w[5],1]); });
+  D.beats=out.concat(...fill.map(g=>g.b)).sort((a,b)=>a[0]-b[0]);
+  (D.mm||[]).forEach((m,i)=>{ if(!m||!i) return; const A=D.sets[i-1].s, Z=D.sets[i].s, l=bars.filter(x=>x.in3&&x.p+x.n>A+1&&x.p<=Z); if(!l.length) return; m.cv=1; const M=new Set(l.filter(x=>x.mv===m.mv).map(x=>x.m)); (m.ts||[]).forEach(q=>{ if(q[0]==='6/8'&&M.has(q[1])) q[0]='3/4'; }); if(m.bar===2){ m.bar=3; m.nb=Math.round(m.nb*1.5); } }); }
+function evenKeep(D){ if(D.ev) return; const L=localStorage, was=JSON.stringify({title:D.title,files:1,sets:D.sets.map(s=>({l:s.l,s:s.s,c:s.c,...(s.mus?{mus:1}:{})})),beats:D.beats.map(b=>b.slice(0,4)),rits:D.rits.map(r=>r.a)}), had=L.getItem('fc_showprev'); evenBeats(D);
+  // Show Setup's edits and the to-dos hold beat numbers: showCarry moves them over
+  try{ if(!had) L.setItem('fc_showprev',was); L.setItem('fc_show',JSON.stringify(D)); }catch(e){ if(!had) L.removeItem('fc_showprev'); console.warn(e); } }
 /* A new show in the place of the old one (fc-show.js save, a choice changed in Show Setup, or PUT IT BACK): the director's work moves over by the sets' names. Runs once, before anything reads that work.
    fc_showprev = the show it was made on ('app': the one built in). Chains, the loaded run and the rehearsal's list hold set numbers; Show Setup's edits and the to-dos hold beat numbers; the rits hold counts. */
 function showCarry(N){ const L=localStorage, raw=L.getItem('fc_showprev'); if(!raw) return; L.removeItem('fc_showprev'); const J=k=>{ try{ return JSON.parse(L.getItem(k)||'null'); }catch(e){ return null; } }, W=(k,v)=>L.setItem(k,JSON.stringify(v)), lone=raw[0]==='!';   // '!': came with a save from another device, which already moved what goes along with the show
@@ -2372,7 +2388,10 @@ let metMode=false, view='drill', flipped=false, preroll=0, lastInt=-1;
 const BEATS=D.beats||[], MM=D.mm||[], MV=D.mv||[];
 const moveOf=p=>targetIdx(p-1+1e-3);
 function lastIdx(arr,c){ let lo=-1,hi=arr.length; while(hi-lo>1){const m=(lo+hi)>>1; if(arr[m].p<=c+1e-6) lo=m; else hi=m;} return lo; }
-const BT=BEATS.map(b=>({p:b[0],mv:b[1],m:b[2],b:b[3],bar:b[4],ts:b[5]||`${b[4]}/4`}));
+const BT=BEATS.map(b=>({p:b[0],mv:b[1],m:b[2],b:b[3],bar:b[4],ts:b[5]||`${b[4]}/4`,x:b[6]}));   // x: a beat with no music of its own (evenBeats)
+// a move whose steps are slower than the music's beat (two steps to a bar of three): the clicks keep the beat there, so the met doesn't change speed. "Click on: Steps" in Show Setup still gives the steps
+const beatMove=i=>{ if(prefs.unit==='beats') return true; if(typeof sc!=='undefined'&&sc.unit&&sc.unitMoves&&sc.unitMoves.includes(i)) return sc.unit==='beats'; const m=MM[i]; return !!(m&&(m.cv||m.r===1.5)); }, clkX=i=>MM[i]&&MM[i].r===1.5&&beatMove(i)?1.5:1;
+const btIn=(A,B)=>b=>b.p>A+.999&&b.p<B+.999;   // the beats of the counts after A, up to and with B (a count can hold more than one)
 function tsEl(ts,size,est){ const e=document.createElement('span'); e.className='ts '+size+(est?' est':''); if(!ts){e.textContent='–';return e;}
   const [n,d]=String(ts).split('/'); const a=document.createElement('span'),b=document.createElement('span'); a.textContent=n; b.textContent=d; e.append(a,b); return e; }
 function setTs(el,ts,est){ el.innerHTML=''; el.classList.toggle('est',!!est); if(!ts){ el.textContent=el.id==='mTs'?'':'–'; return; } const [n,d]=String(ts).split('/'); const a=document.createElement('span'),b=document.createElement('span'); a.textContent=n; b.textContent=d; el.append(a,b); }
@@ -2595,7 +2614,7 @@ function hud(){
   $('hMeas').textContent=measText(ti)||'–';
   $('hMusic').textContent=musicLabel(count).replace(' · beat ',' b');
   { const mu=musicAt(count)||(MM[ti]?{ts:MM[ti].ts[MM[ti].ts.length-1][0]}:null); setTs($('hTs'),mu&&mu.ts,MM[ti]&&!MM[ti].sc); }
-  $('hBpm').textContent=Math.round(bpmInto(ti)*speed())+(speed()<1?` (${Math.round(speed()*100)}%)`:'');
+  $('hBpm').textContent=Math.round(bpmInto(ti)*clkX(ti)*speed())+(speed()<1?` (${Math.round(speed()*100)}%)`:'');
   $('hPart').textContent=s.p.replace(/^Part\s*/,'');
   { const moving=V.moving&&ti>0&&V.k>=1&&!V.ci; const ni=moving?ti:Math.min(NS-1,cur+1); const left=moving?Math.max(0,s.c-V.k):SETS[ni].c;
     $('hNext').innerHTML=''; const b=document.createElement('b'); b.textContent=SETS[ni].l; const sm=document.createElement('small'); sm.textContent=ni===cur&&!moving?'':` in ${left}`; $('hNext').append(b,sm);
@@ -2684,7 +2703,7 @@ function meterAt(i){ for(let j=i;j<NS;j++) if(MPB[j]) return MPB[j]; for(let j=i
 function ciInfo(from){ // bar length in clicks + click spacing (in drill counts) for the count-in
   const mi=Math.min(NS-1,targetIdx(from+0.5)), mm=MM[mi];
   const r=mm?mm.r:1, bar=mm?mm.bar:meterAt(mi);
-  if(prefs.unit==='beats') return {per:bar,dt:1/r};
+  if(beatMove(mi)) return {per:bar,dt:1/r};
   let per=bar/r; if(!(Number.isInteger(per)&&per>=2&&per<=12)) per=meterAt(mi);
   return {per,dt:1};
 }
@@ -3019,10 +3038,9 @@ const TICK_C=[], TICK_B=[];
   TICK_B.sort((a,b)=>a.p-b.p);
 })();
 let TICK_MIX=null, TICK_KEY='';
-function ticks(){ const g=prefs.unit==='beats'?TICK_B:TICK_C; if(typeof sc==='undefined'||!sc.unit||!sc.unitMoves) return g;
-  const key=prefs.unit+'|'+sc.unit; if(TICK_MIX&&TICK_KEY===key) return TICK_MIX;
-  const mv=new Set(sc.unitMoves), moveAt=p=>{ let i=1; while(i<NS-1&&SETS[i].s<p-1e-6) i++; return i; };
-  const pick=(list,want)=>list.filter(tk=>{ const inR=mv.has(moveAt(tk.p)); return inR?sc.unit===want:prefs.unit===want; });
+function ticks(){ if(prefs.unit==='beats'&&(typeof sc==='undefined'||!sc.unit||!sc.unitMoves)) return TICK_B;
+  const key=prefs.unit+'|'+(typeof sc==='undefined'?'':sc.unit+'|'+sc.unitMoves); if(TICK_MIX&&TICK_KEY===key) return TICK_MIX;
+  const pick=(list,want)=>list.filter(tk=>beatMove(moveOf(tk.p))===(want==='beats'));
   TICK_MIX=[...pick(TICK_C,'counts'),...pick(TICK_B,'beats')].sort((a,b)=>a.p-b.p); TICK_KEY=key; return TICK_MIX; }
 /* ---------- music: the score played by the app, or a loaded recording ---------- */
 let NOTES=D.notes||[];   // [count pos start, count pos end, midi (concert), group 0 winds 1 high brass 2 low brass 3 other]
@@ -3186,7 +3204,7 @@ function ciText(from){ const k=ciCount(from), u=prefs.unit==='beats'?'beats':'co
 // Start playing at `fromCount`. With a count-in, its first click lands at `at`, and the
 // last count-in click falls one click before the first real click (so the downbeat follows).
 function newEpoch(fromCount,at,withCountIn){
-  const tl=ticks(), ni=lastIdx(tl,fromCount)+1, fp=tl[ni]?tl[ni].p:fromCount+1;
+  const tl=ticks(), ni=lastIdx(tl,Number.isInteger(fromCount)?fromCount+.999:fromCount)+1, fp=tl[ni]?tl[ni].p:fromCount+1;
   const lead=(T(fp)-T(fromCount))/speed();           // time from `from` to first real click
   const c=withCountIn?ciSpan(fromCount):{n:0};
   const firstTick=c.n?at+c.n*c.dt:at+lead;
@@ -3222,7 +3240,7 @@ function schedule(){
   scheduleMusic(e,horizon);
   while(true){
     const tk=ticks()[nextTick];
-    if(!tk||tk.p>B+1e-6){
+    if(!tk||tk.p>B+.999){   // the last count's own beats still click
       if(prefs.loop){ const endT=ctxTime(e,B); newEpoch(A,endT+beatAt(B)/speed(),true); return; }
       return;
     }
@@ -3333,7 +3351,7 @@ function ctlEl(x){ const c=x.ctl, h=document.createElement('div'); h.className='
   else if(c.t==='rit') h.appendChild(ritStep(c.rit));
   else if(c.t==='rit+atempo'){ q(c.q); h.appendChild(segEl([['120','120 (score)'],['104','104 (drill)']],chOf(x),set)); h.appendChild(ritStep(c.rit)); }
   else if(c.t==='unit'){ const i0=c.moves[0], st=Math.round(bpmInto(i0)); h.append('Click on ');
-    h.appendChild(segEl([['counts',`Steps (${st} bpm)`],['beats',`Beats (${Math.round(st*1.5)} bpm)`]],sc.unit||prefs.unit,v=>{ sc.unit=v; sc.unitMoves=c.moves; sc.chk[x.id]=1; scApply(); svRows(); })); hint('just for these bars'); }
+    h.appendChild(segEl([['counts',`Steps (${st} bpm)`],['beats',`Beats (${Math.round(st*1.5)} bpm)`]],sc.unit||'beats',v=>{ sc.unit=v; sc.unitMoves=c.moves; sc.chk[x.id]=1; scApply(); svRows(); })); hint('just for these bars'); }
   else if(c.t==='note'){ h.append('Show on the move card '); h.appendChild(segEl([['yes','Yes'],['no','No']],chOf(x),v=>{ sc.ch[x.id]=v; sc.chk[x.id]=1; scSave(); lastPanel=-1; render(); svRows(); })); }
   else hint(c.txt||'Send the Part 4 score and it will be added here.');
   return h; }
@@ -3374,7 +3392,7 @@ let svCurRow=null;
 function svFrame(){ if(!svOpen) return; $('svPlay').textContent=playing?'■':'▶'; $('svPlay').setAttribute('aria-label',playing?'Stop':'Play');
   const rows=[...document.querySelectorAll('#svRows .svit')], list=$('svList'); if(!rows.length) return;
   const lt=list.getBoundingClientRect().top, ys=rows.map(r=>{ const b=r.getBoundingClientRect(); return b.top-lt+b.height/2; }), ps=rows.map(r=>SC.find(x=>x.id===r.dataset.id).p);
-  if(playing){ $('svNow').innerHTML=''; const b=document.createElement('b'); b.textContent=Math.round(60/beatAt(count)*speed()); $('svNow').append(musicLabel(count)+' · ',b,' bpm'); $('svSub').textContent=`set ${SETS[targetIdx(count)].l} · ${preroll>0?'count-in':'playing'}`; }
+  if(playing){ $('svNow').innerHTML=''; const b=document.createElement('b'); b.textContent=Math.round(60/beatAt(count)*clkX(targetIdx(count))*speed()); $('svNow').append(musicLabel(count)+' · ',b,' bpm'); $('svSub').textContent=`set ${SETS[targetIdx(count)].l} · ${preroll>0?'count-in':'playing'}`; }
   else if(!$('svNow').textContent) $('svSub').textContent='or press ▶ to play from the top';
   let k=-1; for(let i=0;i<ps.length;i++) if(ps[i]<=count+1e-6) k=i;
   let y; if(k<0) y=Math.max(0,ys[0]-30); else if(k===ps.length-1) y=ys[k]; else y=ys[k]+(ys[k+1]-ys[k])*Math.max(0,Math.min(1,(count-ps[k])/(ps[k+1]-ps[k])));
@@ -5128,7 +5146,7 @@ let CHF=1;  // Nudge bar: the whole loaded chain or run, in proportion
 try{ CHF=+localStorage.getItem('rm_chf')||1; }catch(e){}
 function runBuild(id){
   const [a,z]=rangeOf(id), A=SETS[a].s, B=SETS[z].s, idx=[];
-  BT.forEach((bt,j)=>{ if(bt.p>A+1e-6&&bt.p<=B+1e-6) idx.push(j); });
+  const inR=btIn(A,B); BT.forEach((bt,j)=>{ if(inR(bt)) idx.push(j); });
   if(!idx.length) return null;
   // a beat lasts until the next beat (beats don't always land one per count)
   const dur=j=>{ const p=BT[j].p, nx=BT[j+1]; let d=nx?T(nx.p)-T(p):T(p+1)-T(p); if(!(d>0)) d=beatAt(p); return d; };
@@ -5207,7 +5225,7 @@ function ownKeep(){ if(!FC.metChain&&prefs.own==null) prefs.own=prefs.testBpm; }
 function ownBack(){ SONG=null; if(prefs.own==null) return; prefs.testBpm=prefs.own; prefs.own=null; delete $('fTs').dataset.lk; $('tBpm').textContent=prefs.testBpm; freeUI(); setDial(prefs.testBpm,false); save(); }
 // where PLAY starts: the cued set, the block to continue from, or the top
 function songAt(){ const segs=_c2Resolve31(c2Flat(c2Cur().items).map(x=>x.it)), ok=s=>s.k==='play'||s.k==='loop'; let i=0, bar=0, beat=0;
-  const m=cueOn()?RUN.btMap[BT.findIndex(b=>b.p>SETS[CUE-1].s+1e-6)]:null; if(m){ i=m.it; bar=m.bar; beat=m.beat; } else if(C2.resume!=null&&C2.chain===CHS.sel) i=C2.resume;
+  const m=cueOn()?RUN.btMap[BT.findIndex(b=>b.p>SETS[CUE-1].s+.999)]:null; if(m){ i=m.it; bar=m.bar; beat=m.beat; } else if(C2.resume!=null&&C2.chain===CHS.sel) i=C2.resume;
   let k=i; while(segs[k]&&!ok(segs[k])) k++; const s=segs[k]||segs.find(ok); return s?{bpm:(k===i?c2Tempo(s,bar,beat):s.a)*CHF,ts:s.ts}:{bpm:(prefs.own||120)*CHF,ts:[4,4]}; }
 function songUI(){ if(C2.on||!songOn()) return; if(prefs.own==null) prefs.own=prefs.testBpm; SONG=songAt(); if(songAway()) return; const b=Math.round(SONG.bpm);
   if(prefs.testBpm!==b||$('dVal').textContent!==String(b)){ prefs.testBpm=b; $('tBpm').textContent=b; setDial(b,false); } }
@@ -5293,15 +5311,15 @@ function setGridUI(){ const sw=$('bkSw'), g=$('setGrid'), run=$('c2Run'); if(!sw
   if(!sets) return; const k=RUN.id+'|'+CHF+'|'+MU.on; if(sgKey===k&&g.children.length) return; sgKey=k;
   let h='', ptPrev=null; for(let i=RUN.a+1;i<=RUN.z;i++){ const s=SETS[i], A=SETS[i-1].s, B=s.s;
     if(s.p!==ptPrev){ ptPrev=s.p; const rr=rangeOf('p:'+s.p); h+=`<div class="sgpt"><b>${c2Esc(s.p).toUpperCase()}</b><small>sets ${c2Esc(nmOf(Math.max(RUN.a+1,rr[0]+(rr[0]===0?0:1))))}–${c2Esc(SETS[Math.min(RUN.z,rr[1])].l)}</small></div>`; } const tl=[]; for(let c=A+0.5;c<B;c+=1) tl.push(60/beatAt(c)); if(!tl.length) tl.push(60/beatAt(A+0.5));
-    const md=[...tl].sort((x,y)=>x-y)[Math.floor(tl.length/2)], ok=tl.filter(v=>v>=0.6*md); const b0=Math.round((ok[0]||md)*CHF), b1=Math.round((ok[ok.length-1]||md)*CHF);
+    const md=[...tl].sort((x,y)=>x-y)[Math.floor(tl.length/2)], ok=tl.filter(v=>v>=0.6*md); const b0=Math.round((ok[0]||md)*clkX(i)*CHF), b1=Math.round((ok[ok.length-1]||md)*clkX(i)*CHF);
     // the music of this move: the meter of its first beat, and the measures that start in it (none in a pause: then the drill's own MEAS, if it is a plain range)
-    const J=[]; for(let j=lastIdx(BT,A+1e-6)+1;j<BT.length&&BT[j].p<=B+1e-6;j++) J.push(BT[j]); const ts=J.length&&J[0].ts?J[0].ts:'', st=J.filter(b=>b.b===1); if(!st.length&&J.length) st.push(J[0]);
+    const J=[]; for(let j=lastIdx(BT,A+.999)+1;j<BT.length&&BT[j].p<B+.999;j++) J.push(BT[j]); const ts=J.length&&J[0].ts?J[0].ts:'', st=J.filter(b=>b.b===1); if(!st.length&&J.length) st.push(J[0]);
     const mt=String(s.m||'').match(/^(\d+)(?: ?- ?(\d+))?$/), ms=st.length?bkSpan(st[0].m,st[st.length-1].m):mt&&(!mt[2]||+mt[2]>=+mt[1])?bkSpan(mt[1],mt[2]||mt[1]):'';
     const mu=MU.on&&!s.lab&&window.fcMuWhere&&(fcMuWhere(i-1,i,true)||'');   // Music mode: its measures big, the set small
     h+=`<div class="sbk bk3${s.added?' add':''}${b0===b1?'':b1<b0?' dn':' up'}" data-i="${i}">${ts?`<small class="ts">${c2Esc(ts)}</small>`:''}<span class="sn">${c2Esc(mu||nmOf(i))}</span><div class="bp${b0!==b1?' r':''}">${b0===b1?b0:b0+(b1<b0?'↘':'↗')+b1}</div><div class="sbr"><i></i></div><small class="bc">${st.length?bkN(st.length,'bar')+', ':''}${bkN(s.c,'count')}</small>${mu||ms?`<small class="ms">${c2Esc(mu?'set '+nmOf(i):s.lab||ms)}</small>`:''}</div>`; }
   g.innerHTML=h; g.querySelectorAll('.sbk').forEach(e=>e.onclick=()=>runFromSet(+e.dataset.i)); }
 // start the loaded run from a set (count-in first)
-function runFromSet(i){ const A=SETS[i-1].s; return runFromBeat(BT.findIndex(b=>b.p>A+1e-6)); }
+function runFromSet(i){ const A=SETS[i-1].s; return runFromBeat(BT.findIndex(b=>b.p>A+.999)); }
 function runFromBeat(j){ const m=j>=0?RUN.btMap[j]:null; if(!m) return;
   if(testing){ if(C2.on) c2Stop(); else testStop(); } if(playing) stop(); ac=ac||new (window.AudioContext||window.webkitAudioContext)(); ac.resume();
   const c=c2Cur(); if(!c) return; _c2Scale=true; const flat=c2Flat(c.items), items=flat.map(x=>x.it), segs=c2Resolve(items); _c2Scale=false;
@@ -5912,7 +5930,7 @@ function asTap(i){ if(AS.pick==='A'){ abA=i; AS.pick='B'; asRunUI(); return; }
   if(metLive()&&RUN.id&&i>RUN.a&&i<=RUN.z){ metJumpSet(i); return; } goSet(i); }
 function asTempo(i){ if(i<1) return ['',''];
   const A=SETS[i-1].s, B=SETS[i].s, tl=[]; for(let c=A+0.5;c<B;c+=1) tl.push(60/beatAt(c)); if(!tl.length) tl.push(60/beatAt(A+0.5));
-  const md=[...tl].sort((x,y)=>x-y)[Math.floor(tl.length/2)], ok=tl.filter(v=>v>=0.6*md), b0=Math.round(ok[0]||md), b1=Math.round(ok[ok.length-1]||md);
+  const md=[...tl].sort((x,y)=>x-y)[Math.floor(tl.length/2)], ok=tl.filter(v=>v>=0.6*md), b0=Math.round((ok[0]||md)*clkX(i)), b1=Math.round((ok[ok.length-1]||md)*clkX(i));
   const mu=musicAt(A+0.5); return [b0===b1?String(b0):`<span class="r">${b0}${b1<b0?'↘':'↗'}${b1}</span>`, mu&&mu.ts?mu.ts:'']; }
 function asBuild(force){ const g=$('asGrid'); if(!g) return; const k=NS+'|'+SETS.map(s=>s.l).join(); if(!force&&AS.key===k&&g.children.length) return; AS.key=k;
   let h='', pp=null; for(let i=0;i<NS;i++){ const s=SETS[i]; if(s.p!==pp){ pp=s.p; const rr=rangeOf('p:'+s.p); h+=`<div class="sgpt"><b>${c2Esc(String(s.p||'')).toUpperCase()}</b><small>sets ${c2Esc(SETS[rr[0]+(rr[0]===0?0:1)].l)}–${c2Esc(SETS[Math.min(NS-1,rr[1])].l)}</small></div>`; }
@@ -6113,7 +6131,7 @@ async function chkNew(only){ if(CHK_BUSY) return; CHK_BUSY=true; CHK_MSG=''; aps
   apsRender();
   if(SBX.on&&!D.fromFiles&&APS&&!GD.asked&&GD.id&&!GD_MSG&&((GD.files.Drill||[]).length||(GD.files['Show Music']||[]).length)){ GD.asked=true; gdSave(); anaOpen(); } }
 // the show analysis (fc-show.js): loaded the first time it is needed. A new band's first files open it by themselves
-let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=130'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
+let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=131'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
 async function anaOpen(){ try{ await anaLib(); }catch(e){ FCLook.tell('The show analysis needs the internet. Check the connection and try again.'); return; } if(playing) stop(); const use=k=>(GD.files[k]||[]).filter(f=>GD.sel[f.id]);
   FCShow.open({files:{Drill:use('Drill'),'Show Music':use('Show Music')},band:BR.name,logo:BR.logo||SCH_LOGO,end:{say:SBX.on?'Nothing goes to students.':'This takes the place of the show in the app now. Your chains, plans and recordings stay. Nothing goes to students.',label:'Open the show',go:(D,src)=>{ FCShow.save(D,'',src); FCShow.open1(); location.reload(); }}}); }
 // the first time a show is opened after the analysis: Drill, first set, with names, paths, props and grid showing. A phone held upright has no Drill, so it gets it when it is turned
@@ -6566,7 +6584,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=130;
+const APP_V=131;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -7040,10 +7058,10 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   const _f=$('dLzo').onclick; $('dLzo').onclick=()=>{ const k=spot(); if(!DL.fol&&dc.k<0&&k>=0&&dlState()==='show') go(k); else _f(); };
   window.fcSpot={at:spot,pick:pickSec,nice,ui}; setTab('field'); })();
 </script>
-<script src="/fc-music.js?v=130"></script>
+<script src="/fc-music.js?v=131"></script>
 <script>
 // a director signed in on this device: keep the setup and the show the same as on their other devices (fc-save.js). Everyone else never loads it
-if(!METONLY&&!STU&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=130'; document.head.appendChild(s); }
+if(!METONLY&&!STU&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=131'; document.head.appendChild(s); }
 </script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================
