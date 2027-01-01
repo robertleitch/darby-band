@@ -135,7 +135,7 @@ async function drvRead(m){ if(!D) await drvLoad(); const t=drvPass()||(await drv
 
 const begin=()=>setTimeout(()=>{ sync(); if(A&&A.drv&&!D) drvLoad().then(tell,()=>{}); },600);
 if(A&&A.ready){ document.readyState==='complete'?begin():addEventListener('load',begin); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) sync(); }); addEventListener('online',()=>sync()); }
-return {signIn,finish,find,first,open,signOut,sync,over,drvOn,drvRead,drvUpdate:()=>drvGo(true), drvLib,
+return {auth:{pass,get uid(){ return A?A.uid:''; }},signIn,finish,find,first,open,signOut,sync,over,drvOn,drvRead,drvUpdate:()=>drvGo(true), drvLib,
   // before leaving the page with a new show: get Google's pass while there is a tap to ask with
   async drvPrep(){ if(A&&A.ready&&A.drv&&!drvPass()) try{ await drvLib(); await drvAsk(); }catch(e){} }, mine:()=>Object.keys(PRE).some(has), dev:DEV, watch:f=>subs.push(f),get bin(){ return !!bin; },get err(){ return err; },get on(){ return !!A; },get ready(){ return !!(A&&A.ready); },get email(){ return A?A.email:''; },
   // what the status lines say
