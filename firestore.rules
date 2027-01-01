@@ -5,5 +5,40 @@ service cloud.firestore {
     match /directors/{uid}/{shelf}/{part} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // a published show: anyone with the band's code can open it, nobody can list the codes, and only the director who made it can change it
+    match /pub/{code} {
+      allow get: if true;
+      allow create: if request.auth != null && code.matches('^[A-Z]{3}[0-9]{3}$') && request.resource.data.owner == request.auth.uid;
+      allow update: if request.auth != null && resource.data.owner == request.auth.uid && request.resource.data.owner == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      match /files/{id} {
+        allow get: if true;
+        allow write: if request.auth != null && getAfter(/databases/$(database)/documents/pub/$(code)).data.owner == request.auth.uid;
+      }
+      // instructors: the director adds them by name. Only the director and that one instructor can read it. e = the logon that works now, n = the one a new link makes (the old one works until then)
+      match /staff/{id} {
+        function boss() { return get(/databases/$(database)/documents/pub/$(code)).data.owner == request.auth.uid; }
+        allow get: if request.auth != null && (request.auth.token.get('email', '-') in [resource.data.e, resource.data.n] || boss());
+        allow list, create, delete: if request.auth != null && boss();
+        allow update: if request.auth != null && (
+          (request.auth.token.get('email', '-') == resource.data.n && request.resource.data.e == resource.data.n && request.resource.data.n == '' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['e', 'n', 'j']))
+          || boss());
+      }
+    }
+    // which spots have joined (PEOPLE): each phone keeps one note, {s: its drill spot}, under a long random id only that phone knows. No name, no account.
+    // Only the director can read them. Whoever has the id can change or remove that one note, so a phone can move to another spot
+    match /pub/{code}/phones/{id} {
+      allow list: if request.auth != null && get(/databases/$(database)/documents/pub/$(code)).data.owner == request.auth.uid;
+      allow create, update: if id.matches('^[a-z0-9]{20}$') && request.resource.data.keys().hasOnly(['s']) && request.resource.data.s is string && request.resource.data.s.size() > 0 && request.resource.data.s.size() <= 12
+        && exists(/databases/$(database)/documents/pub/$(code));
+      allow delete: if id.matches('^[a-z0-9]{20}$');
+    }
+    // rehearsal mode: where the director, or an instructor the director picked for it, is in the show right now
+    match /live/{code} {
+      function boss() { return get(/databases/$(database)/documents/pub/$(code)).data.owner == request.auth.uid; }
+      function lead() { let m = request.auth.token.get('email', '-'); let s = get(/databases/$(database)/documents/pub/$(code)/staff/$(m.split('[.]')[0])).data; return m.matches('^[a-z0-9]{16}[.][a-z0-9]{24}@staff[.]darbybandscores[.]org$') && s.e == m && s.reh == true; }
+      allow get: if true;
+      allow write: if request.auth != null && (boss() || lead());
+    }
   }
 }
