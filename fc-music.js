@@ -406,7 +406,7 @@ let sameNo='', onAt=0; function same(){ if(sl||playing||testing||unl()||FC.mode!
   const at=cur; if(!runBuild(id)){ if(id!=='show'&&!FC.metChain) metLoadRun('show',true); else sameNo=id; return; } metLoadRun(id,true); if(at>RUN.a&&at<=RUN.z) goSet(at); }
 (function tick(){ requestAnimationFrame(tick); sideUI(); if(!MU.on) return; if(!DL.on&&!G.on){ onAt=0; return; } if(!INFO){ if(!busyFiles&&Date.now()>retry){ busyFiles=1; base().then(()=>{ loadErr=false; }).catch(()=>{ loadErr=true; retry=Date.now()+4000; }).finally(()=>{ busyFiles=0; }); } }
   posBuild(); const pd=pdfNow(); if(pd){ const cs=getComputedStyle(S), px=S.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight); if(DL.on&&px>50) pdfShow(pd,Math.round(px)); hid(SP,!HAS||phone()); hid(FAM,true); hid(RET,true); hid(FS,true); hid(INS,PDFS.length<2&&!HAS); cls(P0,'fams',false); tx(INS.firstChild,pd.n); SP.querySelectorAll('button').forEach(e=>cls(e,'on',e.dataset.v==='part')); spKey=''; if(!HAS) return; if(HAS){ const w=where(); numbers(w,span(w.q)); } return; } pdfOff();
-  if(!HAS){ msg(...problem()); return; }
+  if(!HAS){ msg(...problem()); [SP,FAM,INS,RET,FS].forEach(e=>hid(e,true)); cls(P0,'fams',false); cls(b,'munone',true); return; }   // no scores: none of the music buttons do anything, so none show
   if(!DL.on||$id('splash')) onAt=0; else if(!onAt) onAt=Date.now(); else if(Date.now()-onAt>200) same();   // not while the app is still opening: it opens as a plain metronome
   const w=where(), l=span(w.q); numbers(w,l);
   const u=b.classList.contains('pcu')||b.classList.contains('muup'), to=u?P0:$id('dLinfo'); if(IN.parentNode!==to) to.insertBefore(IN,u?null:to.firstChild);
