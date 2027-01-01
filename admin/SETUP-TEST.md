@@ -40,8 +40,17 @@ Settings > TEST SETTINGS (closed menu, last thing in the free and the paid Setti
 
 ## Director sign-in and shared saving (v128)
 `fc-save.js` signs a director in with Google and keeps the setup and the finished show on the server (Firestore, project `field-commander-caddf`), so a computer and a phone share them. Students never load it. Standard and the Sandbox are saved apart.
-- Newest save wins. If a newer save arrives while the page is in use it asks first. Nothing runs while the show plays. With no signal the device keeps its own copy and saves later.
+- If a newer save arrives while the page is in use it asks first. Nothing runs while the show plays. With no signal the device keeps its own copy and saves later.
 - START OVER in the Sandbox empties the Sandbox on every signed-in device. Standard is not touched.
 - `firestore.rules` is the lock: an account can only open its own save. It must be pasted in Firebase > Firestore > Rules by hand.
 - Google Folder screen > TURN ON keeps a scrambled copy in SETUP > AppData. Google's pass lasts about an hour; after that the side panel shows "Update the copy".
-- Not shared: chains, rehearsal plans and recordings. There is no button yet to bring the Drive copy back (`FCSave.drvRead`).
+- There is no button yet to bring the Drive copy back (`FCSave.drvRead`).
+
+## Everything in the cloud (v134)
+Everything a director makes is saved to the account: the setup and show, to-dos, chains, blocks, the day's list, debrief answers, edits and settings. The device always keeps its own copy.
+- The small things are one document, `directors/<uid>/<std|sb>/work`, merged item by item against what was last saved (`fc_base:`). A chain or block changed on two devices is kept twice ("Phone: Warm-up"). Something deleted on one device and changed on the other stays. Debrief answers are put together and the show is built again.
+- Nothing is sent or changed while the met or show plays, or while PLAN, a builder or Show Setup is open. Settings from another device are used at the next open (`fc_pend:`).
+- Stays on the device: light and speaker timing, volume, click on or off, tempo, and what is loaded.
+- APP SETUP starts with YOUR ACCOUNT: saved, waiting with no signal, or sign in.
+- The recording goes scrambled to SETUP > AppData in the director's own Google Drive, once the Drive copy is turned on, and other devices get it from there. It never goes to the app's server.
+- START OVER also covers all of this. A device that was off is emptied when it comes back, and its old items don't return.
