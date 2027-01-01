@@ -9,6 +9,9 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "keep_vars": true,
+  // its address, field-commander-ai.rleitch.workers.dev, stays on after every deploy. No extra preview addresses
+  "workers_dev": true,
+  "preview_urls": false,
   "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "Desk" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Desk"] }],
   "vars": {
