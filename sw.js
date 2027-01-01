@@ -9,7 +9,7 @@ const key=u=>u.origin+u.pathname;
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil((async()=>{const c=await caches.open(CACHE);
   // one missing file must not stop the rest from being saved
   await Promise.all(CORE.map(async p=>{try{const res=await fetch(p,{cache:'no-cache',credentials:'same-origin'});if(res.ok&&!res.redirected)await c.put(location.origin+p,res)}catch(x){}}))})())});
-self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE)await caches.delete(k);await self.clients.claim()})())});
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE&&k!=='fc-ai')await caches.delete(k);await self.clients.claim()})())});
 // Every file from this site (pages, scripts, fonts, pictures, data): try the network first so people get the newest copy; fall back to the last saved copy when offline.
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.origin!==location.origin)return;

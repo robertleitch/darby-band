@@ -1,0 +1,24 @@
+// The small server between Field Commander and Claude. Cloudflare builds it from this folder each time main changes.
+// Two things are typed into Cloudflare by hand and never go in this file, because this repository is public:
+//   ANTHROPIC_API_KEY  the key
+//   DIRECTORS          the sign-in emails that may use the AI, with commas between them
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "field-commander-ai",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true,
+  "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "Desk" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Desk"] }],
+  "vars": {
+    "PROJECT": "field-commander-caddf",
+    "ORIGINS": "https://darbybandscores.org",
+    // the most everybody together may ever spend, in dollars. "0" = nothing is ever sent to Claude that costs money
+    "SPEND_USD": "0",
+    // the most one director may spend, and what one app token stands for. Both are guesses until the first real test
+    "DIRECTOR_USD": "4",
+    "TOKEN_USD": "0.04",
+    "MODEL": "claude-sonnet-5-6"
+  }
+}

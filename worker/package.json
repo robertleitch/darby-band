@@ -1,0 +1,8 @@
+{
+  "name": "field-commander-ai",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy", "test": "node test/run.mjs" },
+  "dependencies": { "@anthropic-ai/sdk": "1.25.0", "jose": "6.3.1" },
+  "devDependencies": { "wrangler": "4.177.0" }
+}
