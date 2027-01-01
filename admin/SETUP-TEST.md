@@ -7,7 +7,7 @@ A clickable test page for reviewing the director setup flow. It is **not** linke
 - Open `admin/` and it runs full screen, like the real app. Add `#test` to the address (`admin/#test`) to get the black review bar for jumping to any screen or starting over.
 - Every screen has its own address: `admin/#analyze`, `#drive`, `#files`, `#review`, `#colors`, `#publish`, `#fee`, `#signin`, `#join`, `#license`, `#band`, `#computer`, `#welcome`. With the review bar: `admin/#test-analyze`.
 - What you type is saved in this browser only (localStorage).
-- Payment, email and sign-in are pretend. Nothing is charged or sent.
+- Payment is pretend. Nothing is charged. Director sign-in (`#signin`) is real.
 
 ## Google Drive
 
@@ -34,3 +34,11 @@ Settings > TEST SETTINGS (closed menu, last thing in the free and the paid Setti
 - Everything the Sandbox saves has `sb:` in front of its name in the browser's storage (the `SBX` block at the top of `Rehearsal.html` and `admin/index.html`; keep the two the same). It never writes any of Standard's data.
 - START OVER removes only the `sb:` data. It never touches Google Drive.
 - The Sandbox is blank until its files are analyzed. The first time files are found in APP SETUP, the setup opens by itself.
+
+## Director sign-in and shared saving (v128)
+`fc-save.js` signs a director in with Google and keeps the setup and the finished show on the server (Firestore, project `field-commander-caddf`), so a computer and a phone share them. Students never load it. Standard and the Sandbox are saved apart.
+- Newest save wins. If a newer save arrives while the page is in use it asks first. Nothing runs while the show plays. With no signal the device keeps its own copy and saves later.
+- START OVER in the Sandbox empties the Sandbox on every signed-in device. Standard is not touched.
+- `firestore.rules` is the lock: an account can only open its own save. It must be pasted in Firebase > Firestore > Rules by hand.
+- Google Folder screen > TURN ON keeps a scrambled copy in SETUP > AppData. Google's pass lasts about an hour; after that the side panel shows "Update the copy".
+- Not shared: chains, rehearsal plans and recordings. There is no button yet to bring the Drive copy back (`FCSave.drvRead`).
