@@ -372,7 +372,9 @@ const PLANK='fc_plan',PLANF='fc_plan_fold';let PLAN=[],FOLD={};
 function planLoad(){try{const a=JSON.parse(localStorage.getItem(PLANK)||'[]');PLAN=Array.isArray(a)?a.filter(x=>x&&x.id&&typeof x.text==='string'):[]}catch(e){PLAN=[]}
  PLAN.forEach(x=>{if(!/^\d{4}-\d\d-\d\d$/.test(x.day||''))delete x.day;['on','off'].forEach(k=>{if(!Array.isArray(x[k])||!x[k].length)delete x[k]})});
  try{FOLD=JSON.parse(localStorage.getItem(PLANF)||'{}')||{}}catch(e){FOLD={}}}
-function planSave(){let ok=true;try{localStorage.setItem(PLANK,JSON.stringify(PLAN))}catch(e){ok=false}planDraw();if(!ok)toast('Couldn’t save. This phone is out of space.')}
+/* the debrief's to-dos (ids that start with deb:): whether each one is done, kept apart, so the debrief knows a cleared one from a deleted one (fc-show.js todoState) */
+function planDeb(){try{const l=PLAN.filter(x=>x.id.startsWith('deb:'));if(!l.length)return;const s=JSON.parse(localStorage.getItem('fc_plan_deb')||'{}')||{};l.forEach(x=>s[x.id]=x.done?1:0);localStorage.setItem('fc_plan_deb',JSON.stringify(s))}catch(e){}}
+function planSave(){let ok=true;planDeb();try{localStorage.setItem(PLANK,JSON.stringify(PLAN))}catch(e){ok=false}planDraw();if(!ok)toast('Couldn’t save. This phone is out of space.')}
 function planDraw(){const sc=$('.fx-scroll'),top=sc?sc.scrollTop:0;render();const s2=$('.fx-scroll');if(s2)s2.scrollTop=top}
 const KW=Object.entries({
  'Music':'music tempo tempos sound sounds shape dynamic dynamics release releases vibrato rall cresc crescendo decrescendo articulate articulation accent accents phrase phrases phrasing breath timing impact texture oom entrance entrances ensemble play measure measures tuning intonation rhythm rhythms chord chords balance',
@@ -502,7 +504,7 @@ function planPop(x){const hero=planHero(x);
  card.querySelector('#pT').onclick=()=>calPop(x.day,d=>{if(d){x.day=d;foldSet('d:'+d,1)}else delete x.day;planSave()},hero);
  card.querySelector('#pE').onclick=()=>planEdit(x);
  card.querySelector('#pD').onclick=()=>{PLAN.splice(PLAN.indexOf(x)+1,0,Object.assign(JSON.parse(JSON.stringify(x)),{id:uid('p'),done:false,day:undefined}));planSave()};
- card.querySelector('#pX').onclick=()=>askDelete(hero,()=>{drop(PLAN,x);planSave()})}
+ card.querySelector('#pX').onclick=()=>askDelete(hero,()=>{if(x.id.startsWith('deb:')){x.done=false;planDeb()}drop(PLAN,x);planSave()})}
 /* The loaded show's parts, each a chain that opens to its blocks. One tap ties the to-do to that block. yes(tie) and back(): for the add box, which has no to-do yet. */
 function blkPick(x,hero,yes,back){yes=yes||(t=>{x.tie=t;planSave()});const cur=tieOf(x),P=showParts();let open=cur?cur.b.p:P[0];
  const card=openPop(hero+`<div class="fx-scroll fx-pks"><div class="fx-cards" id="aL"></div></div><button class="big fx-ch" id="bN">No block</button>`,{fit:'full',cls:'fx-pkc',onClose:back}),L=card.querySelector('#aL');
