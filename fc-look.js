@@ -145,6 +145,9 @@ const POPCSS=`
 #fcPop .ls button:disabled{opacity:.45!important}
 /* a grid to tap: .lb.big title, .sub line, .gr with --n across; a small line can go under each name (the student's drill spot, v115) */
 #fcPop .lb.big{font-size:30px!important;line-height:1!important}
+#fcPop .nfs{max-height:min(56vh,420px)!important;overflow-y:auto!important;text-align:left!important;margin:2px 0 12px!important}
+#fcPop p.nf{margin:0!important;padding:5px 0!important;text-align:left!important;font-size:17px!important;font-weight:500!important;border:0!important}
+#fcPop p.nh{${HEAD}font-size:16px!important;color:#b3261e!important;padding-top:10px!important}
 #fcPop p.sub{margin:-4px 0 4px!important;font-size:15px!important;font-weight:500!important;color:#5d6773!important;text-align:left!important}
 #fcPop .gr{display:grid!important;grid-template-columns:repeat(var(--n),minmax(0,1fr))!important;gap:8px!important;overflow-y:auto!important;min-height:0!important}
 #fcPop#fcPop .gr.gr.gr button{height:52px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:0 2px 4px!important;font-size:20px!important;letter-spacing:0!important;white-space:nowrap!important}
@@ -725,6 +728,10 @@ body.met.freem #hud,body.met.freem #infoRow{display:none!important}
 #dLsu{border-radius:0!important}
 #dLtg{${HEAD}color:#fff!important}
 #dLnx{border-radius:0!important;clip-path:${CUT(6)}}
+html body #dLnx.cut:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k14#k15#k16#k17#k18#k19#k20#k21#k22#k23#k24#k25#k26#k27#k28#k29#k30){pointer-events:auto!important;cursor:pointer;padding-right:62px!important}
+#dLnx.cut::after,#upCard.cut::after{content:"MORE";position:absolute;right:12px;bottom:0;height:28px;${HEAD}font-size:15px!important;line-height:27px!important;color:#ffd666!important}
+body.pc #dLnx.cut::after{height:34px;line-height:33px!important}
+#upCard.cut{position:relative!important;cursor:pointer;pointer-events:auto!important}#upCard.cut #ucNote{padding-right:46px!important}#upCard.cut::after{bottom:2px;height:18px;line-height:18px!important;color:#1f5fb0!important}
 #dLinfo{padding:2px 8px 4px!important}
 #dLinfo .r1 b{font-size:18px!important}
 #dLinfo .r1 span{font-size:11px!important;line-height:1.1!important}
@@ -837,6 +844,7 @@ html:has(.real .wv),body.real:has(.wv){background:#101e2e!important}
 .wv .wcard small{color:#7fc493!important}
 .wv .wcard button:not(.go){${box('wsign')}}
 .wv .wsign button{color:#8bbcf0!important}
+.wv .wcard.wb{border-image:none!important;background:none!important;border:0!important}
 .wv .wlogo{box-shadow:0 0 0 1.5px ${WL}!important}
 `;
 // the director setup and join pages (admin/index.html): the light look, in the app's own navy
@@ -858,6 +866,8 @@ h2.t{${HEAD}font-size:32px!important;line-height:1!important;letter-spacing:.3px
 .sso.apple{border-image:none!important;background:#000!important;clip-path:${CUT(7)}}
 .field,.sl .num{${box('off')}}
 select.field{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23253d56' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center/16px!important;border-image:var(--k-off) 14 / 14px!important;clip-path:${CUT(7)}}
+.pick select.field{background:none!important;clip-path:none!important;border-image:var(--k-off) 14 fill / 14px!important;-webkit-appearance:none!important;appearance:none!important}
+.pick select.field:focus{border-image-source:var(--k-chs)!important}
 .field:focus{border-image-source:var(--k-chs)!important}
 .card,.mbox{${box('box')}}
 .fee{${box('act')}}

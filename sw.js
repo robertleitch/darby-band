@@ -2,14 +2,14 @@
 // The cache name stays darby-v3: Rehearsal.html opens this same cache to save its own copy.
 const CACHE='darby-v3';
 // Saved the first time the app is opened with a signal, so the opening screen, Met Only, BUILD and the main app all open with no signal.
-const CORE=['/','/admin/','/Rehearsal.html','/fc-met.js','/fc-look.js','/fc-drive.js','/fc-save.js','/fc-publish.js','/fc-staff.js','/fc-people.js','/fc-qr.js','/fc-pages.js','/fc-pages-work.js','/fc-music.js','/fc-rehearse.js','/leipzig.woff2','/m/info.json','/m/glyphs.json','/m/notes.json','/c/','/join/','/fc-head.woff2','/fc-text-400.woff2','/fc-text-500.woff2','/fc-text-600.woff2','/pwa.js','/manifest.webmanifest','/admin/fc.webmanifest','/admin/fc-join.webmanifest',
+const CORE=['/','/admin/','/Rehearsal.html','/fc-met.js','/fc-look.js','/fc-drive.js','/fc-save.js','/fc-publish.js','/fc-carry.js','/fc-staff.js','/fc-people.js','/fc-qr.js','/fc-pages.js','/fc-pages-work.js','/fc-music.js','/fc-rehearse.js','/leipzig.woff2','/m/info.json','/m/glyphs.json','/m/notes.json','/c/','/join/','/fc-head.woff2','/fc-text-400.woff2','/fc-text-500.woff2','/fc-text-600.woff2','/pwa.js','/manifest.webmanifest','/admin/fc.webmanifest','/admin/fc-join.webmanifest',
   '/admin/fc-icon-180.png','/admin/fc-icon-192.png','/admin/fc-icon-512.png','/icon-192.png','/icon-512.png','/apple-touch-icon.png','/kaushan.woff2'];
 // one copy per file: the ?v= / ?t= on the end of an address does not make a second copy
 const key=u=>u.origin+u.pathname;
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil((async()=>{const c=await caches.open(CACHE);
   // one missing file must not stop the rest from being saved
   await Promise.all(CORE.map(async p=>{try{const res=await fetch(p,{cache:'no-cache',credentials:'same-origin'});if(res.ok&&!res.redirected)await c.put(location.origin+p,res)}catch(x){}}))})())});
-self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE&&k!=='fc-ai')await caches.delete(k);await self.clients.claim()})())});
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE&&k!=='fc-ai'&&k!=='fc-next')await caches.delete(k);await self.clients.claim()})())});
 // Every file from this site (pages, scripts, fonts, pictures, data): try the network first so people get the newest copy; fall back to the last saved copy when offline.
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.origin!==location.origin)return;

@@ -62,7 +62,7 @@ async function music(say){ const files={}, miss=[], G=window.FCPages; if(!G||!G.
 const idsOf=p=>Object.fromEntries(Object.entries(p).map(([k,s])=>[k,hash(s)]));
 
 /* ================= the director's side ================= */
-let busy='', err='', lost=[], tell=()=>{};
+let calm=false, busy='', err='', lost=[], tell=()=>{};
 const pub=()=>{ const p=rj('fc_pub'); return p&&window.FCSave&&FCSave.on&&p.uid===FCSave.auth.uid?p:null; };
 const newCode=()=>{ const L='ABCDEFGHJKLMNPQRSTUVWXYZ', r=crypto.getRandomValues(new Uint32Array(6)); return [...r].map((x,i)=>i<3?L[x%24]:'23456789'[x%8]).join(''); };
 const KEEP=4;   // versions TAKE BACK can still go back to
@@ -72,7 +72,7 @@ async function send(files,t){ for(let go=0;;go++){ const p=pub(); let code=p&&p.
     const add={}; for(const f of Object.values(files)) if(!had.has(f.id)) add[f.id]=f.z||await pack(f.p); const head={n:(was?was.n:0)+1,cur:{t,ids},old};
     try{ await SRV.save(code,was,head,add,[...had].filter(x=>!use.has(x)),first||!was); }catch(e){ if([400,404,409,412].includes(e.code)&&go<3) continue; throw e; }
     wj('fc_pub',{uid:FCSave.auth.uid,code,n:head.n,t,ids,back:old.length}); return first; } }
-async function press(){ if(busy) return; if(SBX.demo) return; const p=payload(); if(!p) return;
+async function press(quiet){ calm=!!quiet; if(busy) return; if(SBX.demo) return; const p=payload(); if(!p) return;
   if(!window.FCSave||!FCSave.on){ if(await FCLook.yes('Sign in with Google first. That’s how the band’s phones know the show is from you.','Sign in')) location.href='/admin/#signin'; return; }
   busy='Sending…'; err=''; tell(); try{ const ids=idsOf(p), files={}; for(const k in p){ files[k]={id:ids[k],z:await SRV.zip(p[k])}; }
     if(files.show.z.length>1380000) throw new Error('This show is too big to send (over 1 MB zipped).');
@@ -80,7 +80,7 @@ async function press(){ if(busy) return; if(SBX.demo) return; const p=payload();
     const at=pub(), k=Object.keys(files); if(at&&k.length===Object.keys(at.ids).length&&k.every(x=>at.ids[x]===files[x].id)){ busy=''; tell(); FCLook.tell('Nothing has changed since you published this show.'); return; }
     const q={uid:FCSave.auth.uid,files,t:Date.now()}; lost=m.miss; await go(q,true); }
   catch(e){ err=e.message; busy=''; tell(); } }
-async function go(q,mark){ busy='Sending…'; tell(); try{ const first=await send(q.files,q.t); R.del('fc_pubq'); err=''; busy=''; if(mark) markSent(); tell(); const l=lost; lost=[]; if(l.length) await FCLook.tell(`Everything went out except some sheet music that couldn’t be drawn: ${l.join(', ')}.`); if(first) share(); }
+async function go(q,mark){ busy='Sending…'; tell(); try{ const first=await send(q.files,q.t); R.del('fc_pubq'); err=''; busy=''; if(mark) markSent(); tell(); const l=lost; lost=[]; if(l.length) await FCLook.tell(`Everything went out except some sheet music that couldn’t be drawn: ${l.join(', ')}.`); if(first&&!calm) share(); }
   catch(e){ busy=''; if(e.net){ try{ wj('fc_pubq',q); err=''; if(mark) markSent(); }catch(x){ err='No internet, and this device has no room to keep it for later. Press PUBLISH again when you’re online.'; } } else { R.del('fc_pubq'); err=e.code===403?'The server didn’t allow it ('+e.message+').':e.message; console.error(e); } tell(); } }
 const queued=()=>{ const q=rj('fc_pubq'); return q&&window.FCSave&&FCSave.on&&q.uid===FCSave.auth.uid?q:null; };
 const flush=()=>{ const q=queued(); if(q&&!busy&&!busyPlaying()) go(q); };
