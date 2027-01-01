@@ -436,7 +436,12 @@ let sameNo='', onAt=0; function same(){ if(sl||playing||testing||unl()||FC.mode!
       const off=sy.length?g.y0-sy[G.top].y:0; full.show(G.top,g.z,off); full.mark(w.q,G.top,g.z,off); hid($id('muA'),g.z>=sy.length-1); hid($id('muB'),G.top===0); hid($id('muCt'),G.top===0); } } })();
 // the same music for the other way of holding this device, so turning it (or losing the signal) never waits
 /* a show from files: every page not drawn yet is drawn by itself, this instrument's first. It waits while the metronome plays. A phone never shows the full score, so it skips those */
-function ownAhead(id){ if(!MUS||(STU&&FCPages.source)) return; const mine=(S,k)=>{ const l=id&&partIn('s'+MUS.mv.indexOf(S),id); return l&&k==='p'+l[5]?2:k[0]==='p'?1:0; }; FCPages.ready(MUS,{scores:!STU&&!isPhoneDev(),first:mine}).catch(()=>{}); }
+// the Demo brings its pages along, one file for each page width (demo-music/, tools/make-demo.js): [length of the list][{piece:[start,length]}][the pieces]. The widths this device uses are read a few seconds after the Demo opens, so they are also there with no signal
+const DEMOMU=MUS&&SBX.demo&&MUS.mv.some(S=>S&&DEMO_BASE.fc_show.includes(S.h));
+if(DEMOMU){ const F={}, file=w=>F[w]||(F[w]=fetch(`/demo-music/${w}.bin`).then(async r=>{ if(!r.ok) throw new Error('no pages'); const b=new Uint8Array(await r.arrayBuffer()), n=new DataView(b.buffer).getUint32(0); return {b:b.subarray(4+n),at:JSON.parse(new TextDecoder().decode(b.subarray(4,4+n)))}; }).catch(e=>{ delete F[w]; throw e; }));
+  FCPages.source=async k=>{ try{ const d=await file(k.split('|')[2]||'notes'), x=d.at[k]; return x?d.b.slice(x[0],x[0]+x[1]):null; }catch(e){ return null; } };
+  setTimeout(()=>['notes',...(isPhoneDev()?[950,2150]:[1700,2150])].forEach(w=>file(w).catch(()=>{})),4000); }
+function ownAhead(id){ if(!MUS||DEMOMU||(STU&&FCPages.source)) return; const mine=(S,k)=>{ const l=id&&partIn('s'+MUS.mv.indexOf(S),id); return l&&k==='p'+l[5]?2:k[0]==='p'?1:0; }; FCPages.ready(MUS,{scores:!STU&&!isPhoneDev(),first:mine}).catch(()=>{}); }
 if(MUS){ FCPages.show=MUS; FCPages.part=()=>{ try{ return INFO?myPart(where().q.mv):lsGet('fc_mpart'); }catch(e){ return null; } }; FCPages.hold.f=()=>!!(playing||testing||metLive()); setTimeout(()=>{ FCPages.tidyUp().catch(()=>{}); if(!STU) ownAhead(null); },6000); }
 const got=new Set(); function ahead(id,ph){ if(OWN){ if(!got.has(id||'s')){ got.add(id||'s'); setTimeout(()=>ownAhead(id),1500); } return; } if(!id) return; setTimeout(()=>{ KEY.forEach(mv=>{ const p=partIn(mv,id); if(p) (isPhoneDev()?[950,2150]:isPad?[1700,2150]:[]).forEach(W=>{ const n=`${p[2]}-${W}`; if(!got.has(n)){ got.add(n); muGet(n).catch(()=>got.delete(n)); } }); }); },1500); }
 addEventListener('online',()=>{ loadErr=false; retry=0; });
