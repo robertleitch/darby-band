@@ -48,7 +48,7 @@ async function finish(){ if(!bin) return false; const b=bin; bin=null; try{ cons
 async function pass(){ if(Date.now()<A.x) return A.t; try{ const j=await call('https://securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:A.r})});
     A={...A,r:j.refresh_token,t:j.id_token,x:Date.now()+(+j.expires_in-120)*1000}; wj('fc_acct',A); return A.t; }
   catch(e){ if(/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN/.test(e.why||'')) throw Object.assign(new Error('Sign in again to keep saving.'),{out:true}); throw e; } }
-function signOut(){ A=null; R.del('fc_acct'); R.del('fc_sync'); sessionStorage.removeItem('fc_drv'); err=''; tell(); }
+function signOut(){ A=null; R.del('fc_acct'); R.del('fc_sync'); R.del('fc_drv',sessionStorage); err=''; tell(); }
 
 /* ---------------- the server ---------------- */
 const at=(m,p)=>`${DOCS}/directors/${A.uid}/${m}/${p}`, fv=(d,k)=>{ const v=d.fields&&d.fields[k]; return v?v.stringValue!==undefined?v.stringValue:v.integerValue!==undefined?+v.integerValue:v.bytesValue||'':undefined; };
@@ -102,11 +102,11 @@ async function over(){ if(!A||!A.ready) return; const c=Date.now(); PNAMES.forEa
 
 /* ---------------- the copy in Google Drive: SETUP > AppData, scrambled with a key only the account can open ---------------- */
 let D=null, dt=0, drvErr=''; const DN=()=>`${DOCS}/directors/${A.uid}/private/drive`;
-const drvPass=()=>{ try{ const t=JSON.parse(sessionStorage.getItem('fc_drv')||'null'); return t&&t.uid===A.uid&&Date.now()<t.x?t.t:''; }catch(e){ return ''; } };
+const drvPass=()=>{ try{ const t=JSON.parse(R.get('fc_drv',sessionStorage)||'null'); return t&&t.uid===A.uid&&Date.now()<t.x?t.t:''; }catch(e){ return ''; } };
 const lib=s=>new Promise((ok,no)=>{ if(document.querySelector(`script[src="${s}"]`)) return ok(); const e=document.createElement('script'); e.src=s; e.onload=ok; e.onerror=()=>{ e.remove(); no(new Error('Couldn’t reach Google.')); }; document.head.appendChild(e); });
 const drvLib=()=>Promise.all([lib('https://accounts.google.com/gsi/client'),lib('https://apis.google.com/js/api.js')]);
 const drvAsk=()=>new Promise((ok,no)=>{ google.accounts.oauth2.initTokenClient({client_id:CID,scope:'https://www.googleapis.com/auth/drive.file',login_hint:A.email,prompt:D&&D.id?'':undefined,
-    callback:r=>{ if(r.error||!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/drive.file')) return no(new Error('Google Drive wasn’t allowed.')); sessionStorage.setItem('fc_drv',JSON.stringify({uid:A.uid,t:r.access_token,x:Date.now()+(r.expires_in-60)*1000})); ok(r.access_token); },
+    callback:r=>{ if(r.error||!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/drive.file')) return no(new Error('Google Drive wasn’t allowed.')); R.set('fc_drv',JSON.stringify({uid:A.uid,t:r.access_token,x:Date.now()+(r.expires_in-60)*1000}),sessionStorage); ok(r.access_token); },
     error_callback:e=>no(new Error(e&&e.type==='popup_failed_to_open'?'The browser blocked Google’s window. Allow pop-ups for this site, then try again.':'Google’s window was closed.'))}).requestAccessToken(); });
 async function drvLoad(){ const n=DN(), d=(await read([n]))[n]; D=d?JSON.parse(fv(d,'j')||'{}'):{}; if(D.id){ A.drv=1; wj('fc_acct',A); } return D; }
 const drvKeep=()=>write(DN(),{j:{stringValue:JSON.stringify(D)}});
@@ -126,7 +126,7 @@ async function drvSave(m,t){ const iv=crypto.getRandomValues(new Uint8Array(12))
   D.files={...D.files,[m]:r.id}; D.at={...D.at,[m]:Date.now()}; await drvKeep(); const x=meta(); if(x.drv) delete x.drv[m]; wj('fc_sync',x); }
 // a save on the server makes the Drive copy due. It is written by itself while Google's pass lasts (about an hour), and after that at the next tap on UPDATE THE COPY
 function drvDue(m){ const x=meta(); (x.drv=x.drv||{})[m]=1; wj('fc_sync',x); }
-async function drvGo(ask){ if(!A||!A.ready||!A.drv) return; const due=Object.keys(meta().drv||{}).filter(has); if(!due.length) return; drvErr=''; try{ if(!D) await drvLoad(); if(!D.id) return; if(ask&&!drvPass()){ await drvLib(); await drvAsk(); } const t=drvPass(); if(!t) return tell(); for(const m of due) await drvSave(m,t); }catch(e){ if(e.code===401) sessionStorage.removeItem('fc_drv'); drvErr=e.net?'':e.message; } tell(); }
+async function drvGo(ask){ if(!A||!A.ready||!A.drv) return; const due=Object.keys(meta().drv||{}).filter(has); if(!due.length) return; drvErr=''; try{ if(!D) await drvLoad(); if(!D.id) return; if(ask&&!drvPass()){ await drvLib(); await drvAsk(); } const t=drvPass(); if(!t) return tell(); for(const m of due) await drvSave(m,t); }catch(e){ if(e.code===401) R.del('fc_drv',sessionStorage); drvErr=e.net?'':e.message; } tell(); }
 // open the copy again (no button for this yet)
 async function drvRead(m){ if(!D) await drvLoad(); const t=drvPass()||(await drvLib(),await drvAsk()); const r=await fetch(`https://www.googleapis.com/drive/v3/files/${D.files[m]}?alt=media`,{headers:{authorization:'Bearer '+t}}); if(!r.ok) throw new Error('Drive said no ('+r.status+')'); const b=new Uint8Array(await r.arrayBuffer());
   return JSON.parse(await unzip(new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},await aes(),b.subarray(12))))); }
