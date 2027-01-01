@@ -901,7 +901,7 @@ body.zoomed svg#field{border-radius:8px!important}
 .dot.picked circle{stroke:#fff!important;stroke-width:.3!important}
 /* note tag */
 .notechip{position:absolute;z-index:5;display:flex;align-items:center;gap:6px;height:24px;padding:0 9px;border:0;border-radius:6px;background:var(--accent);color:#fff;font:600 10px system-ui;letter-spacing:.12em;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
-.notechip[hidden]{display:none!important}
+.notechip[hidden]{display:none!important}.notechip .nc{position:relative;z-index:1;display:inline-flex;align-items:center;height:24px;margin-right:-9px;padding:0 9px;background:#a86400;color:#fff;border-radius:0 6px 6px 0}.notechip .nc.solo{margin-left:-9px;border-radius:6px}
 .notechip small{font:700 10px system-ui;letter-spacing:.06em;opacity:.85;text-transform:uppercase}
 .notechip.open{background:#fff;color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent),0 2px 8px rgba(0,0,0,.25)}
 .notechip::after{content:'';position:absolute;inset:-8px -4px}
@@ -1647,6 +1647,7 @@ html body #ssu .top button:not(#a#b){box-shadow:none!important;background:none!i
 #ssu .top b{flex:1;text-align:center;font:700 16px system-ui;color:#253d56;letter-spacing:.06em}
 #ssu .stat{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid #dfe3df}
 #ssu .stat .pill{font:700 11px system-ui;letter-spacing:.08em;padding:4px 8px;border-radius:3px;background:#e6f4ec;color:#2e8b57}#ssu .stat .pill.w{background:#fff6dd;color:#9a6b00}
+#ssu button.deb:not(#a#b#c){display:flex!important;align-items:center;justify-content:space-between;width:100%!important;text-align:left!important;padding:12px 14px!important;height:auto!important;min-height:56px!important;background:#fff!important;color:#253d56!important;border:0!important;border-bottom:1px solid #dfe3df!important;border-radius:0!important;text-transform:none!important;letter-spacing:0!important;font:600 16px system-ui!important}#ssu button.deb small{display:block;font:600 13px system-ui;color:#8a4b00;margin-top:2px;text-transform:none;letter-spacing:0}#ssu .chl.gs{color:#8a4b00}
 #ssu .stat small{flex:1;font:600 13px system-ui;color:#6b7380}
 html body #ssu .stat button:not(#a#b){height:36px;padding:0 12px!important;font:700 12px system-ui;letter-spacing:.06em;background:#fff!important;color:#253d56!important}
 html body #ssu .stat button.g:not(#a#b){background:#2e8b57!important;color:#fff!important}
@@ -1823,7 +1824,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=131" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=132" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2148,7 +2149,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-drive.js?v=131"></script><script src="/fc-look.js?v=131"></script>
+<script src="/fc-drive.js?v=132"></script><script src="/fc-look.js?v=132"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const SONGI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/></svg>';
@@ -2199,7 +2200,7 @@ function builtShow(){ try{ const D=JSON.parse(localStorage.getItem('fc_show')||'
 function evenBeats(D){ D.ev=1; const B=D.beats, st=D.steady; if(!B||!B.length) return; const t=c=>{ const i=Math.floor(c)-1, f=c-Math.floor(c), g=k=>k<0?st[0]+k*(st[1]-st[0]):k<st.length?st[k]:st[st.length-1]+(k-st.length+1)*(st[st.length-1]-st[st.length-2]); return g(i)+(g(i+1)-g(i))*f; };
   const bars=[]; B.forEach(b=>{ const l=bars[bars.length-1]; if(l&&b[3]===l.n+1&&b[1]===l.mv&&b[2]===l.m&&Math.abs(b[0]-l.p-l.n)<1e-6) l.n++; else bars.push({p:b[0],n:b[3]===1?1:-99,mv:b[1],m:b[2],full:b[4],ts:b[5]}); });
   bars.forEach(x=>{ x.ok=x.n===x.full; x.d=x.ok?t(x.p+x.n)-t(x.p):0; }); const six=x=>x.ok&&x.ts==='6/8'&&x.n===2, like=(x,y)=>y&&y.ok&&y.ts==='3/4'&&y.n===3&&y.mv===x.mv&&Math.abs(y.d/x.d-1)<.02;
-  for(let i=0;i<bars.length;i++) if(six(bars[i])){ let z=i; while(z+1<bars.length&&six(bars[z+1])&&bars[z+1].mv===bars[i].mv) z++; if(like(bars[i],bars[i-1])||like(bars[z],bars[z+1])) for(let k=i;k<=z;k++) bars[k].in3=1; i=z; }
+  for(let i=0;i<bars.length;i++) if(six(bars[i])){ let z=i; while(z+1<bars.length&&six(bars[z+1])&&bars[z+1].mv===bars[i].mv) z++; if(like(bars[i],bars[i-1])||like(bars[z],bars[z+1])) if(((D.ans||{}).six3||{}).v!=='2') for(let k=i;k<=z;k++) bars[k].in3=1; i=z; }
   const in3=new Map(bars.filter(x=>x.in3).map(x=>[x.p,x])), has=new Set(B.map(b=>b[0])), out=[]; let skip=-1;
   B.forEach(b=>{ if(in3.has(b[0])){ for(let k=0;k<3;k++) out.push([+(b[0]+k*2/3).toFixed(4),b[1],b[2],k+1,3,'3/4']); skip=b[0]+1; } else if(b[0]!==skip) out.push(b); });
   const last=D.sets[D.sets.length-1].s, fill=[]; for(let c=D.sets[0].s+1;c<=last;c++) if(!has.has(c)){ const g=fill[fill.length-1]; if(g&&g.z===c-1) g.z=c; else fill.push({a:c,z:c}); }
@@ -2367,13 +2368,15 @@ const meLine=el('line',{stroke:'#fff','stroke-width':.22,'stroke-dasharray':'.5 
 meG.style.display='none';
 
 /* ---------- positions ---------- */
-const BEND=[];   // for a set: who goes around a desk on the way, and how far their path bends out (spotBends)
-const pathD=(p,h,i)=>{ const a=p.xy[h], b=p.xy[i], w=i===h+1&&BEND[i]&&BEND[i].get(p); return `M${a[0]} ${-a[1]}`+(w?`Q${((a[0]+b[0])/2+w[0]).toFixed(2)} ${(-(a[1]+b[1])/2-w[1]).toFixed(2)} ${b[0]} ${-b[1]}`:`L${b[0]} ${-b[1]}`); };
+const BEND=[], ROW=[], WAIT=[];   // for a set, and only what the director confirmed: who goes around a desk on the way, and how far their path bends out; who walks along a row of props (17 points); who waits for part of the set [[hold?,counts]...] (spotBends)
+const pathD=(p,h,i)=>{ const r=i===h+1&&ROW[i]&&ROW[i].get(p); if(r) return 'M'+r.map(q=>q[0]+' '+-q[1]).join('L'); const a=p.xy[h], b=p.xy[i], w=i===h+1&&BEND[i]&&BEND[i].get(p); return `M${a[0]} ${-a[1]}`+(w?`Q${((a[0]+b[0])/2+w[0]).toFixed(2)} ${(-(a[1]+b[1])/2-w[1]).toFixed(2)} ${b[0]} ${-b[1]}`:`L${b[0]} ${-b[1]}`); };
 function setIdxAtCount(c){let i=0;while(i+1<NS&&SETS[i+1].s<=c)i++;return i;}
 function posAt(p,c){
   if(c>=LAST) return p.xy[NS-1];
   const i=setIdxAtCount(c), j=i+1, a=p.xy[i], b=p.xy[j];
-  const f=(c-SETS[i].s)/(SETS[j].s-SETS[i].s), w=BEND[j]&&BEND[j].get(p);
+  const h=WAIT[j]&&WAIT[j].get(p), r=ROW[j]&&ROW[j].get(p), w=BEND[j]&&BEND[j].get(p); let f=(c-SETS[i].s)/(SETS[j].s-SETS[i].s);
+  if(h){ let n=c-SETS[i].s, go=0, all=0; for(const [hold,k] of h){ if(!hold){ all+=k; go+=Math.max(0,Math.min(k,n)); } n-=k; } f=go/all; }
+  if(r){ const k=Math.min(15,Math.floor(f*16)), g=f*16-k; return [r[k][0]+(r[k+1][0]-r[k][0])*g, r[k][1]+(r[k+1][1]-r[k][1])*g]; }
   if(w){ const u=2*f*(1-f); return [a[0]+(b[0]-a[0])*f+w[0]*u, a[1]+(b[1]-a[1])*f+w[1]*u]; }
   return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f];
 }
@@ -4051,8 +4054,8 @@ function peekOpen(i){ const txt=noteText(i); if(!txt) return; const pk=$('notePe
 function peekClose(){ $('notePeek').hidden=true; noteChip.classList.remove('open'); }
 noteFlag=function(i){ const txt=noteText(i); $('edge').classList.toggle('note',!!txt); $('edgeT').textContent=txt?'NOTE · SHOW':'SHOW';
   if(i===chipSet) return; chipSet=i; lastNoteSet=i; peekClose();
-  noteChip.hidden=!txt||STU; if(txt){ noteChip.innerHTML=''; const b=document.createElement('b'); b.textContent='✎ NOTE'; const sm=document.createElement('small'); sm.textContent=`set ${SETS[i].l}`; noteChip.append(b,sm); } };
-noteChip.onclick=e=>{ e.stopPropagation(); $('notePeek').hidden?peekOpen(chipSet):peekClose(); };
+  const nc=D.deb&&!STU&&!METONLY&&debOpen().some(x=>x.ls.includes(SETS[i].l)); noteChip.hidden=!(txt||nc)||STU; noteChip.innerHTML=''; if(txt){ const b=document.createElement('b'); b.textContent='✎ NOTE'; const sm=document.createElement('small'); sm.textContent=`set ${SETS[i].l}`; noteChip.append(b,sm); } if(nc){ const e=document.createElement('b'); e.className='nc'+(txt?'':' solo'); e.textContent='NOT CONFIRMED'; noteChip.append(e); } };
+noteChip.onclick=e=>{ e.stopPropagation(); if(e.target.closest('.nc')){ debriefOpen(SETS[chipSet].l); return; } $('notePeek').hidden?peekOpen(chipSet):peekClose(); };
 $('notePeek').onclick=()=>{ peekClose(); setUI('side',true); };
 document.addEventListener('pointerdown',e=>{ if(!$('notePeek').hidden&&!e.target.closest('#notePeek,#noteChip')) peekClose(); },true);
 (function chipPlace(){ requestAnimationFrame(chipPlace); if(noteChip.hidden) return;
@@ -4562,7 +4565,7 @@ const CRVN={lin:'Straight',late:'Late',early:'Early',s:'S-curve'};
 
 /* turn a chain's items into playable segments (follow / loop / count-in pick up their neighbours) */
 function c2Resolve(items){ let prev={bpm:prefs.own||prefs.testBpm||120,ts:[4,4]}; const segs=items.map(it=>{
-    if(it.t==='ref'){ const b=libGet(it.id); if(!b) return {k:'skip'}; prev={bpm:b.b,ts:[...b.ts]}; return {k:'play',ts:[...b.ts],a:b.a,b:b.b,bars:b.bars,chg:b.chg||'smooth',crv:b.crv||'lin'}; }
+    if(it.t==='ref'){ const b=libGet(it.id); if(!b) return {k:'skip'}; prev={bpm:b.b,ts:[...b.ts]}; return {k:'play',ts:[...b.ts],a:b.a,b:b.b,bars:b.bars,chg:b.chg||'smooth',crv:b.crv||'lin',...(D.deb&&b.run&&!b.add&&b.ts[1]===8&&b.ts[0]%3===0?{big:1}:{})}; }
     if(it.t==='follow') return {k:'play',ts:[...prev.ts],a:prev.bpm,b:prev.bpm,bars:it.bars||1,chg:'smooth',crv:'lin',fol:1};
     if(it.t==='loop') return {k:'loop',ts:[...prev.ts],a:prev.bpm,b:prev.bpm};
     if(it.t==='hold') return {k:'wait',n:it.n||0,hold:1,sec:it.sec||0};
@@ -4603,11 +4606,13 @@ function c2Schedule(){ const segs=C2.segs, horizon=ac.currentTime+HORIZON; let g
     if(C2.ci>0&&C2.bar===0&&C2.beat===0){ const cb=Math.max(20,s.a+C2.nudge), sp=c2Span(cb,s.ts), N=C2.ci; C2.ci=0;
       for(let k=0;k<N;k++){ click(tNext,k===0?'start':(k%n===0?'bar':'off'),'ci'); tLog.push({t:tNext,col:k%n,it:C2.i,ci:1,prog:0,lab:`${k+1} of ${N}`,bpm:cb,ts:s.ts}); if(tLog.length>64) tLog.shift(); tNext+=sp; } continue; }
     const bpm=Math.max(20,Math.min(400,c2Tempo(s,C2.bar,C2.beat)+C2.nudge)), span=c2Span(bpm,s.ts), P=patFor(`${n}/${d}`), col=C2.beat%12, t=tNext;
+    if(!(s.big&&C2.beat%3)){   // the show's own 6/8 clicks its big beats, the same as the Drill does (the debrief asks how)
     if(P.acc[col]) click(t,'bar','acc'); else if(P.q[col]) click(t,'beat','q');
     if(P.e[col]) click(t+span/2,'sub','e');
     if(P.s[col]){ click(t+span/4,'sub','s'); click(t+3*span/4,'sub','s'); if(!P.e[col]) click(t+span/2,'sub','s'); }
     if(P.t[col]){ click(t+span/3,'trip','t'); click(t+2*span/3,'trip','t'); }
     if(P.f&&P.f[col]){ for(let k=1;k<5;k++) click(t+k*span/5,'trip','f'); }
+    }
     if(typeof c2Cheat==='function') c2Cheat(s,t,span);
     tLog.push({t,col:C2.beat,it:C2.i,prog:s.k==='loop'?(C2.beat+1)/n:(C2.bar*n+C2.beat+1)/(s.bars*n),lab:s.k==='loop'?'LOOP':`${C2.bar+1} OF ${s.bars}`,bpm,ts:s.ts,loop:s.k==='loop'});
     if(tLog.length>64) tLog.shift(); tNext+=span; tIdx++; C2.beat++; if(C2.beat>=n){ C2.beat=0; C2.bar++; } } }
@@ -5527,13 +5532,13 @@ function ssuPending(){ return SHOWED.hist.length-SHOWED.pub; }
 function ssuRender(){ const d=$('ssu'), r=runBuild('show'); ssuBuilt=r; const pend=ssuPending();
   const CH=D.choices||[], need=D.fromFiles?[]:SC.filter(x=>isNeed(x)), nChg=Object.keys(SHOWED.ov).length+ADDS.length+Object.keys(SHOWED.spots||{}).length;
   let h=`<div class="top"><button data-a="back">‹ Settings</button><b>SHOW SETUP</b><button data-a="${ssuView==='list'?'hist':'list'}">${ssuView==='list'?'History':'Blocks'}</button></div>
-   <div class="stat"><span class="pill${pend?' w':''}">${pend?'DRAFT':'PUBLISHED'}</span><small>${pend?`${pend} change${pend>1?'s':''} not published`:(SHOWED.vers.length?'Up to date':'No changes yet')}</small><button data-a="score">Score details</button><button class="g" data-a="pub"${pend?'':' disabled'}>PUBLISH</button></div>`;
+   <div class="stat"><span class="pill${pend?' w':''}">${pend?'DRAFT':'PUBLISHED'}</span><small>${pend?`${pend} change${pend>1?'s':''} not published`:(SHOWED.vers.length?'Up to date':'No changes yet')}</small><button data-a="score">Score details</button><button class="g" data-a="pub"${pend?'':' disabled'}>PUBLISH</button></div>${D.fromFiles?`<button class="deb" data-a="deb"><span><b>Show debrief</b><small>${!D.deb?'Press RUN in APP SETUP to get it':debOpen().length?debOpen().length+' not confirmed':'Everything is confirmed'}</small></span><span aria-hidden="true">›</span></button>`:''}`;
   if(ssuView==='hist') h+=ssuHistHtml(); else {
     let nB=0,nH=0; r.chain.items.forEach(it=>{ if(it.t==='ref') nB++; if(it.t==='hold') nH++; });
     h+=`<div class="flt">${[['all',`All ${nB+nH}`],...(D.fromFiles?[...(CH.length?[['ch',`Choices ${CH.length}`]]:[]),...(SPOTS.length?[['prop',`Props ${SPOTS.length}`]]:[])]:[['need',`⚠ Needs answer ${need.length}`,'w']]),['chg',`Changed ${nChg}`],['hold',`Holds ${nH}`]].map(([f,l,c])=>`<button data-f="${f}" class="${(c||'')+(ssuF===f?' on':'')}">${l}</button>`).join('')}</div><div id="ssuList"></div>`; }
   d.innerHTML=h; const fl=d.querySelector('.flt'); if(fl) fl.style.top=d.querySelector('.top').offsetHeight+'px';
   d.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ const a=b.dataset.a;
-    if(a==='back') ssuClose(); else if(a==='hist'||a==='list'){ ssuView=a; ssuRender(); } else if(a==='score'){ $('ssu').hidden=true; svOpenFn(); } else if(a==='pub') ssuPublish(); });
+    if(a==='back') ssuClose(); else if(a==='hist'||a==='list'){ ssuView=a; ssuRender(); } else if(a==='score'){ $('ssu').hidden=true; svOpenFn(); } else if(a==='pub') ssuPublish(); else if(a==='deb') debriefOpen(); });
   d.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ ssuF=b.dataset.f; ssuRender(); });
   if(ssuView==='hist'){ ssuHistWire(); return; }
   const L=$('ssuList'); let n=0, setOf=j=>targetIdx(BT[j].p), qs=need.slice(), part=null;
@@ -5544,10 +5549,10 @@ function ssuRender(){ const d=$('ssu'), r=runBuild('show'); ssuBuilt=r; const pe
   const setI=l=>SETS.findIndex(s=>s.l===l), blk=i=>{ let f=-1; r.chain.items.forEach((it,k)=>{ const J=it.t==='ref'&&r.meas[k]; if(J&&J.length&&BT[J[0].js[0]].p<=SETS[i].s+1e-3) f=k; }); return Math.max(0,f); };
   const pick=(c,v,go)=>{ const e=document.createElement('div'); e.className='ch2'; c.o.forEach(([id,t,sub])=>{ const b=document.createElement('button'); b.className=id===v?'sel':''; b.setAttribute('aria-pressed',id===v); b.innerHTML=c2Esc(t)+(sub?`<small>${c2Esc(sub)}</small>`:''); b.onclick=ev=>{ ev.stopPropagation(); go(id); }; e.appendChild(b); }); return e; };
   const boxed=(t,small,c,v,go,play)=>{ const e=document.createElement('div'); e.className='bl ch'; e.dataset.ch=c.id; e.innerHTML=`<div class="mt"><b>${c2Esc(t)}</b>${small}</div><button class="pl" aria-label="Play from here">▶</button>`; e.querySelector('.pl').onclick=play; e.appendChild(pick(c,v,go)); return e; };
-  const chBox=c=>boxed(c.num?c.t+' · “'+c.o[0][2].replace(/^“|” has no speed$/g,'')+'”':c.t,`<small>${c2Esc(c.m)}</small>`,c,c.v,v=>chSet(c,v),()=>ssuPlay(blk(setI(c.l)))), spBox=s=>{ const v=spotV(s), mine=(SHOWED.spots||{})[s.id]; return boxed(`Set ${s.l} · ${s.t[0].toLowerCase()+s.t.slice(1)}`,`<small>${c2Esc(s.who)}</small><small class="${mine||s.why?'':'gs'}">${mine?'You picked this':s.why?'Drill notes: “'+c2Esc(s.why)+'”':'Best guess: the drill notes don’t say'}</small>`,s,v,x=>spotSet(s,x),()=>spotPlay(s)); };
+  const chBox=c=>boxed(c.num?c.t+' · “'+c.o[0][2].replace(/^“|” has no speed$/g,'')+'”':c.t,`<small>${c2Esc(c.m)}</small>${chNo(c)}`,c,chV(c),v=>chSet(c,v),()=>ssuPlay(blk(setI(c.l)))), spBox=s=>{ const v=spotV(s), mine=(SHOWED.spots||{})[s.id]; return boxed(`Set ${s.l} · ${s.t[0].toLowerCase()+s.t.slice(1)}`,`<small>${c2Esc(s.who)}</small><small class="${v?'':'gs'}">${v?mine||s.src==='you'?'You picked this'+(v==='else'&&s.t2?': '+c2Esc(s.t2):''):'Your drill writer’s notes say “'+c2Esc(s.why)+'”':'Not confirmed. '+(s.g?'My guess: '+c2Esc((s.o.find(o=>o[0]===s.g)||[,''])[1])+(s.why?', from the drill writer’s notes: “'+c2Esc(s.why)+'”':''):'I don’t have a guess')}</small>`,s,v,x=>spotSet(s,x),()=>spotPlay(s)); };
   const partBoxes=p=>{ const mine=l=>{ const i=setI(l); return i>=0&&SETS[i].p===p; }, a=ssuF==='ch'?CH.filter(c=>mine(c.l)):ssuF==='prop'?SPOTS.filter(s=>mine(s.l)):ssuF==='chg'?SPOTS.filter(s=>mine(s.l)&&(SHOWED.spots||{})[s.id]):[]; return a.sort((x,y)=>setI(x.l)-setI(y.l)).map(ssuF==='ch'?chBox:spBox); };
   const inAll=new Map(); if(ssuF==='all') CH.forEach(c=>{ const k=blk(setI(c.l)); if(!inAll.has(k)) inAll.set(k,[]); inAll.get(k).push(c); });
-  const withCh=(e,fi)=>{ (inAll.get(fi)||[]).forEach(c=>{ if(c.at==='before'){ L.insertBefore(chBox(c),e); return; } if(c.at==='after'){ e.after(chBox(c)); return; } e.classList.add('ch'); const q=pick(c,c.v,v=>chSet(c,v)); q.dataset.ch=c.id; if(!c.num){ const s=document.createElement('small'); s.className='chl'; s.textContent=c.t; e.appendChild(s); } e.appendChild(q); }); };
+  const withCh=(e,fi)=>{ (inAll.get(fi)||[]).forEach(c=>{ if(c.at==='before'){ L.insertBefore(chBox(c),e); return; } if(c.at==='after'){ e.after(chBox(c)); return; } e.classList.add('ch'); const q=pick(c,chV(c),v=>chSet(c,v)); q.dataset.ch=c.id; if(chNo(c)){ const u=document.createElement('small'); u.className='chl gs'; u.textContent=chNo(c).replace(/<[^>]*>/g,''); e.appendChild(u); } if(!c.num){ const s=document.createElement('small'); s.className='chl'; s.textContent=c.t; e.appendChild(s); } e.appendChild(q); }); };
   r.chain.items.forEach((it,fi)=>{
     if((ssuF==='ch'||ssuF==='prop')&&it.t!=='div') return;
     if(it.t==='div'&&(ssuF==='ch'||ssuF==='prop'||ssuF==='chg')){ const bs=partBoxes(it.name); if(ssuF!=='chg'){ if(!bs.length) return; const h=document.createElement('div'); h.className='pt'; h.innerHTML=`<span>${c2Esc(it.name).toUpperCase()}</span>`; L.append(h,...bs); return; } setTimeout(()=>{ const h=[...L.querySelectorAll('.pt')].find(x=>x.dataset.p===it.name); if(h) h.after(...bs); },0); }
@@ -5566,23 +5571,31 @@ function ssuRender(){ const d=$('ssu'), r=runBuild('show'); ssuBuilt=r; const pe
     e.innerHTML=`<span class="n">${n}</span><span class="bp${x.a!==x.b?(x.b<x.a?' d':' a'):''}">${bTxt(x)}</span><div class="mt"><b>${x.ts[0]}/${x.ts[1]} · ${x.bars} bar${x.bars>1?'s':''}</b><small class="${lenW?'wn':''}">m. ${c2Esc(m0?m0.m:'')}${m1&&m0&&m1.m!==m0.m?'–'+c2Esc(m1.m):''} · set ${c2Esc(SETS[s0].l)}${s1!==s0?'–'+c2Esc(SETS[s1].l):''}${lenW?` · ${x.bars>x.orig.bars?x.bars-x.orig.bars+' bars longer':x.orig.bars-x.bars+' bars shorter'} than the drill`:chg?' · changed':''}</small></div><button class="pl" aria-label="Play from here">▶</button>`;
     const nn=n; e.onclick=()=>ssuEdit(x,nn); e.querySelector('.pl').onclick=ev=>{ ev.stopPropagation(); ssuPlay(fi); }; L.appendChild(e); withCh(e,fi); flushQ(s1); });
   flushQ(1e9); if(!L.children.length) L.innerHTML='<div class="empty">Nothing here.</div>'; }
+/* what the director really answered: the debrief and the choices (D.ans), and the props picked here. A show from before the debrief has no list of its own */
+const saidA=a=>!!(a&&(a.t||a.v&&a.v!=='?')), ansNow=()=>({...(D.ans||{}),...Object.fromEntries(Object.entries(SHOWED.spots||{}).map(([k,v])=>[k,{v}]))}), chOld=c=>c.num&&c.v==='t'?{t:c.o[1][1]}:{v:c.v}, chA=id=>{ if(D.ans) return D.ans[id]||null; const c=(D.choices||[]).find(c=>c.id===id); return c?chOld(c):null; };
+const chV=c=>!D.deb||c.ok?c.v:null, chNo=c=>!D.deb||c.ok?'':`<small class="gs">Not confirmed. Playing: ${c2Esc((c.o.find(o=>o[0]===c.v)||[,''])[1])}</small>`;
+const debOpen=()=>{ const a=ansNow(); return STU?[]:(D.deb||[]).filter(x=>!x.ids.every(id=>saidA(a[id]))); };
+// SHOW DEBRIEF again, any time: the same pages as before the show opened the first time. from: the set it was opened at in the Drill
+async function debriefOpen(from,first){ if(STU||rehRemote()) return; const src=localStorage.getItem('fc_showsrc'); if(!src||!D.deb){ FCLook.tell('This show was made before the debrief was there, and this device doesn’t have what it needs to make one. In APP SETUP, press RUN again.'); return; } try{ await anaLib(); }catch(e){ FCLook.tell('The show debrief needs the internet. Check the connection and try again.'); return; } if(playing) stop();
+  const at=from?(debOpen().find(x=>x.ls.includes(from))||{}).id:''; FCShow.open({review:{src,D:JSON.parse(localStorage.getItem('fc_show')),ans:ansNow(),at,first,go:(a,was)=>{ const set={}; new Set([...Object.keys(a),...Object.keys(was)]).forEach(k=>{ const x=was[k]||null, y=a[k]||null; if(JSON.stringify(x)!==JSON.stringify(y)) set[k]=[x,y]; }); const n=D.deb.filter(x=>x.ids.some(id=>set[id])).length;
+    return chApply(set,`Show debrief · ${n} answer${n===1?'':'s'}`,S=>{ for(const k in set) if(S.spots) delete S.spots[k]; },from||''); }},band:BR.name,logo:BR.logo||SCH_LOGO}); }
 /* a choice changed: the show is built again on this device from what the analysis kept, then the app opens it at the same box */
 let chBusy=false;
-async function chSet(c,v,desc){ if(chBusy||rehRemote()) return; let t; if(c.num){ if(v==='t'){ const x=await FCLook.ask('What tempo? 20 to 300',c.o[1][1].replace(/\D/g,''),{num:1}); if(x==null||!(+x>=20&&+x<=300)) return; t=String(+x); if(c.v==='t'&&c.o[1][1]===t) return; } else if(v===c.v) return; } else if(v===c.v) return;
-  const was=c.num&&c.v==='t'?{t:c.o[1][1]}:{v:c.v}, now=t?{t}:{v}; await chApply({[c.id]:[was,now]},desc||`${c.t} · ${t?t:c.o.find(o=>o[0]===v)[1]}${c.num?' tempo':''}`); }
+async function chSet(c,v,desc){ if(chBusy||rehRemote()) return; let t; if(c.num){ if(v==='t'){ const x=await FCLook.ask('What tempo? 20 to 300',c.o[1][1].replace(/\D/g,''),{num:1}); if(x==null||!(+x>=20&&+x<=300)) return; t=String(+x); if(chV(c)==='t'&&c.o[1][1]===t) return; } else if(v===chV(c)) return; } else if(v===chV(c)) return;
+  const was=chA(c.id), now=t?{t}:{v}; await chApply({[c.id]:[was,now]},desc||`${c.t} · ${t?t:c.o.find(o=>o[0]===v)[1]}${c.num?' tempo':''}`); }
 // set: {id:[before,after]}; anything else to save with it goes in more(SHOWED)
-async function chApply(set,desc,more){ const src=localStorage.getItem('fc_showsrc'); if(!src){ FCLook.tell('This device doesn’t have what it needs to change the show. Open APP SETUP, run ANALYZE and open the show again.'); return false; } chBusy=true; const runNow=RUN.id&&FC.metChain?RUN.id:''; if(playing) stop(); if(testing){ if(C2.on) c2Stop(); else testStop(); }
-  try{ await anaLib(); const raw=JSON.parse(localStorage.getItem('fc_show')), all={}; (D.choices||[]).forEach(c=>{ all[c.id]=c.num&&c.v==='t'?{t:c.o[1][1]}:{v:c.v}; }); for(const k in set) all[k]=set[k][1]; const R=await FCShow.rebuild(src,raw,all); FCShow.save(R.D,''); localStorage.setItem('fc_showans',JSON.stringify({sig:R.sig,a:all}));
-    save(); SHOWED.hist.push({t:Date.now(),key:null,desc,ch:set}); if(more) more(SHOWED); localStorage.setItem('rm_showed',JSON.stringify(SHOWED)); localStorage.setItem('rm_ssu','-'); if(runNow) localStorage.setItem('rm_ssurun',runNow); localStorage.setItem('rm_ssuch',JSON.stringify([ssuF,Object.keys(set)[0],ssuView])); location.reload(); return true; }
+async function chApply(set,desc,more,at){ const src=localStorage.getItem('fc_showsrc'); if(!src){ FCLook.tell('This device doesn’t have what it needs to change the show. Open APP SETUP, run ANALYZE and open the show again.'); return false; } chBusy=true; const runNow=RUN.id&&FC.metChain?RUN.id:''; if(playing) stop(); if(testing){ if(C2.on) c2Stop(); else testStop(); }
+  try{ await anaLib(); const raw=JSON.parse(localStorage.getItem('fc_show')), all={}; if(D.ans) Object.assign(all,D.ans); else (D.choices||[]).forEach(c=>{ all[c.id]=chOld(c); }); for(const k in set) if(set[k][1]) all[k]=set[k][1]; else delete all[k]; const R=await FCShow.rebuild(src,raw,all), bad=FCShow.gate(R.D); if(bad.length) throw new Error('the app filled in something without asking you ('+bad[0]+').'); FCShow.save(R.D,''); localStorage.setItem('fc_showans',JSON.stringify({sig:R.sig,a:all,q:1}));
+    save(); SHOWED.hist.push({t:Date.now(),key:null,desc,ch:set}); if(more) more(SHOWED); localStorage.setItem('rm_showed',JSON.stringify(SHOWED)); if(at) localStorage.setItem('rm_debat',at); else { localStorage.setItem('rm_ssu','-'); if(runNow) localStorage.setItem('rm_ssurun',runNow); localStorage.setItem('rm_ssuch',JSON.stringify([ssuF,Object.keys(set)[0],ssuView])); } location.reload(); return true; }
   catch(e){ console.error(e); chBusy=false; FCLook.tell(/quota/i.test(e.name+e.message)?'This device is out of space for the app, so nothing was changed.':'The show wasn’t changed: '+e.message); return false; } }
 function spotSet(s,v){ const was=spotV(s); if(v===was) return; spotPut(s.id,v); SHOWED.hist.push({t:Date.now(),key:null,desc:`Set ${s.l} · ${s.t[0].toLowerCase()+s.t.slice(1)}: ${(s.o.find(o=>o[0]===v)||[,v])[1].toLowerCase()}`,sp:{[s.id]:[was,v]}}); sedSave(); ssuKeep(); }
-function spotPut(id,v){ const s=SPOTS.find(x=>x.id===id); SHOWED.spots=SHOWED.spots||{}; if(!s||s.v===v) delete SHOWED.spots[id]; else SHOWED.spots[id]=v; spotBends(); render(); if(dc.k>=0) dcFill(); }
+function spotPut(id,v){ const s=SPOTS.find(x=>x.id===id); SHOWED.spots=SHOWED.spots||{}; if(!s||s.v===v) delete SHOWED.spots[id]; else SHOWED.spots[id]=v; spotBends(); chipSet=-1; noteFlag(cur); render(); if(dc.k>=0) dcFill(); }
 function ssuKeep(){ const d=$('ssu'), y=d.scrollTop; ssuRender(); d.scrollTop=y; }
 // a props box plays in the Drill, from the set before, where you can see it
 function spotPlay(s){ $('ssu').hidden=true; if(FC.mode!=='field') fcMode('field'); metLoadRun('show',true); if(isPhoneDev()&&nIH()>nIW()){ fcGo('met'); } else fcGo('drill'); goSet(Math.max(0,SETS.findIndex(x=>x.l===s.l)-1)); $('fGo2').click(); }
 // the choices and props as they were after the first n changes (0 = right after setup)
-function histBack(n){ const ch={}, sp={}; for(let i=SHOWED.hist.length-1;i>=n;i--){ const h=SHOWED.hist[i]; for(const k in h.ch||{}) ch[k]=h.ch[k][0]; for(const k in h.sp||{}) sp[k]=h.sp[k][0]; } const CH=D.choices||[], now=c=>c.num&&c.v==='t'?{t:c.o[1][1]}:{v:c.v}, a={}, b={};
-  for(const k in ch){ const c=CH.find(x=>x.id===k); if(c&&JSON.stringify(now(c))!==JSON.stringify(ch[k])) a[k]=[now(c),ch[k]]; } for(const k in sp){ const s=SPOTS.find(x=>x.id===k); if(s&&spotV(s)!==sp[k]) b[k]=[spotV(s),sp[k]]; } return {ch:a,sp:b}; }
+function histBack(n){ const ch={}, sp={}; for(let i=SHOWED.hist.length-1;i>=n;i--){ const h=SHOWED.hist[i]; for(const k in h.ch||{}) ch[k]=h.ch[k][0]; for(const k in h.sp||{}) sp[k]=h.sp[k][0]; } const a={}, b={};
+  for(const k in ch) if(JSON.stringify(chA(k))!==JSON.stringify(ch[k])) a[k]=[chA(k),ch[k]]; for(const k in sp){ const s=SPOTS.find(x=>x.id===k); if(s&&spotV(s)!==sp[k]) b[k]=[spotV(s),sp[k]]; } return {ch:a,sp:b}; }
 let ssuEd=null;
 function ssuEdit(x,n){ ssuEd={key:x.key,n,orig:Object.assign({},x.orig,{a:Math.round(x.orig.a),b:Math.round(x.orig.b)})}; Object.assign(ED,{id:'show:'+x.key,name:'Show block '+n,ts:[...x.ts],a:Math.round(x.a),b:Math.round(x.b),bars:x.bars,chg:x.chg||'smooth',crv:x.crv||'lin'}); ED.lnk=ED.a===ED.b; edOrig=null;
   $('edTitle').textContent='Edit show block '+n; $('edScrim').hidden=false; $('edPop').hidden=false; edRender(); }
@@ -5618,7 +5631,7 @@ function ssuHistHtml(){ let h='<div class="pt"><span>VERSIONS</span><small>publi
 // added, changed or deleted measures: Undo is there while the list still is as that change left it
 const ssuUndoAdd=x=>!!x.add&&JSON.stringify(apAdd(x.add.l)||null)===JSON.stringify(x.add.after||null)&&(!x.add.before||x.add.before.first||SETS.some(s=>s.l===x.add.before.after));
 // a choice or a props answer: Undo is there while it still is what that change made it
-const ssuUndoCh=x=>x.ch?(D.choices||[]).length>0&&Object.entries(x.ch).every(([k,[,b]])=>{ const c=D.choices.find(c=>c.id===k); return c&&JSON.stringify(c.num&&c.v==='t'?{t:c.o[1][1]}:{v:c.v})===JSON.stringify(b); }):x.sp?Object.entries(x.sp).every(([k,[,b]])=>{ const s=SPOTS.find(s=>s.id===k); return s&&spotV(s)===b; }):false;
+const ssuUndoCh=x=>x.ch?D.fromFiles&&Object.entries(x.ch).every(([k,[,b]])=>JSON.stringify(chA(k))===JSON.stringify(b)):x.sp?Object.entries(x.sp).every(([k,[,b]])=>{ const s=SPOTS.find(s=>s.id===k); return s&&spotV(s)===b; }):false;
 const flip=o=>Object.fromEntries(Object.entries(o).map(([k,[a,b]])=>[k,[b,a]]));
 function ssuHistWire(){ const d=$('ssu');
   d.querySelectorAll('[data-rv]').forEach(b=>b.onclick=async()=>{ const i=+b.dataset.rv, v=SHOWED.vers[i]; if(!await FCLook.yes(i<0?'Go back to the score as written? Your changes stay in the history.':`Go back to the version from ${fmtD(v.t)}?`,'Yes, go back')) return;
@@ -5954,17 +5967,18 @@ function fmtXY(x,y){ const ax=Math.abs(x), side=x<0?'S1':'S2', L=Math.max(0,Math
   const lr=st===0?`On ${L}`:L===50?`${st} ${side} of 50`:`${st} ${off>0?'out':'in'} ${L}`;
   const refs=[[0,'FS'],[17.5,'HH'],[35,'VH'],[52.5,'BS']]; let best=refs[0]; refs.forEach(r=>{ if(Math.abs(y-r[0])<Math.abs(y-best[0])) best=r; });
   const fo=y-best[0], fs=Math.round(Math.abs(fo)/0.625*2)/2; return `${side}: ${lr} · ${fs===0?'on '+best[1]:fs+' '+(fo>0?'bh':'fr')+' '+best[1]}`; }
-/* where people and props meet (D.spots, worked out by fc-show.js). The director's own pick is in SHOWED.spots; without one the app's answer stands */
-const SPOTS=D.spots||[], spotV=s=>(SHOWED.spots||{})[s.id]||s.v;
-function spotJob(k,i){ const l=P[k]&&P[k].l, L=SETS[i]&&SETS[i].l; for(const s of SPOTS){ if(s.l!==L||!s.d[l]) continue; const v=spotV(s), j=v==='mix'?((s.r||[]).includes(l)?'ride':'push'):v, nm=(PR.names||{})[s.d[l]]||s.d[l];
-    return {job:{over:'Climb over',around:'Go around',push:'Push',ride:'Ride',walk:'Walk along with'}[j],name:nm,set:L}; } return null; }
+/* where people and props meet (D.spots, worked out by fc-show.js). NO GUESSES: only what the director confirmed (in the debrief or here, SHOWED.spots) or what the drill notes say in plain words counts. '' = not confirmed, and nothing uses it */
+const SPOTS=D.spots||[], spotV=s=>(SHOWED.spots||{})[s.id]||(D.deb?s.v:'')||'';
+function spotJob(k,i){ const l=P[k]&&P[k].l, L=SETS[i]&&SETS[i].l; for(const s of SPOTS){ if(s.l!==L||!s.d[l]) continue; const v=spotV(s), j=v==='mix'?((s.r||[]).includes(l)?'ride':'push'):v, nm=s.k==='row'?s.t.replace(/^Along /,''):(PR.names||{})[s.d[l]]||s.d[l]; if(!v||j==='straight') continue; if(j==='else'){ if(s.t2) return {job:s.t2,name:'',set:L}; continue; }
+    return {job:{over:'Climb over',around:'Go around',push:'Push',carry:'Carry',ride:'Ride',along:'Walk along',walk:'Walk beside'}[j]||'',name:nm,set:L}; } return null; }
 // "go around": the path bends to the side of the desk it was already closer to, far enough to clear it
-function spotBends(){ BEND.length=0; if(!PR) return; SPOTS.forEach(s=>{ if(s.k!=='cross'||spotV(s)!=='around') return; const i=SETS.findIndex(x=>x.l===s.l); if(i<1) return; const m=BEND[i]=BEND[i]||new Map(), need=Math.hypot(...PR.deskSize)/2+.8;
-    P.forEach(p=>{ const k=s.d[p.l]; if(!k||!PR.desks[k]) return; const a=p.xy[i-1], b=p.xy[i], A=PR.desks[k][i-1], B=PR.desks[k][i], dx=b[0]-a[0], dy=b[1]-a[1], n=Math.hypot(dx,dy); let best=99, bf=.5, side=1; for(let f=.05;f<1;f+=.05){ const x=a[0]+dx*f-lerp(A[0],B[0],f), y=a[1]+dy*f-lerp(A[1],B[1],f), d=Math.hypot(x,y); if(d<best){ best=d; bf=f; side=n?(x*-dy+y*dx>=0?1:-1):1; } }
+function spotBends(){ BEND.length=ROW.length=WAIT.length=0; if(((D.ans||{}).hold||{}).v==='yes') for(let i=1;i<NS;i++){ const g=subsFor(i), n=new Map(); if(!g||SETS[i].added) continue; (g.groups||g.merged||g).forEach(m=>{ if(m.total!==SETS[i].c||!m.segs.some(x=>x.t==='hold')||!m.segs.some(x=>x.t!=='hold')) return; m.members.forEach(k=>n.set(P[k],n.has(P[k])?null:m.segs.map(x=>[x.t==='hold',x.n]))); }); n.forEach((v,p)=>{ if(v) (WAIT[i]=WAIT[i]||new Map()).set(p,v); }); }
+  if(!PR) return; SPOTS.forEach(s=>{ const i=SETS.findIndex(x=>x.l===s.l); if(i<1) return; if(s.k==='row'&&spotV(s)==='along'){ const m=ROW[i]=ROW[i]||new Map(); P.forEach(p=>{ if((s.w||{})[p.l]) m.set(p,s.w[p.l]); }); return; } if(s.k!=='cross'||spotV(s)!=='around') return; const m=BEND[i]=BEND[i]||new Map();
+    P.forEach(p=>{ const k=s.d[p.l]; if(!k||!PR.desks[k]) return; const need=Math.hypot(...((PR.sizes||{})[k]||PR.deskSize))/2+.8, a=p.xy[i-1], b=p.xy[i], A=PR.desks[k][i-1], B=PR.desks[k][i], dx=b[0]-a[0], dy=b[1]-a[1], n=Math.hypot(dx,dy); let best=99, bf=.5, side=1; for(let f=.05;f<1;f+=.05){ const x=a[0]+dx*f-lerp(A[0],B[0],f), y=a[1]+dy*f-lerp(A[1],B[1],f), d=Math.hypot(x,y); if(d<best){ best=d; bf=f; side=n?(x*-dy+y*dx>=0?1:-1):1; } }
       const w=n?Math.min(9,(need-Math.min(best,need-.5))/Math.max(.25,2*bf*(1-bf))):0; if(w) m.set(p,[-dy/n*w*side,dx/n*w*side]); }); }); }
 spotBends(); if(count===SETS[cur].s) render();
 function propJob(k,i){ if(!PR||!P[k]||i<0) return null; const q=P[k].xy[i]; let best=null;
-  if(SPOTS.length){ const j=spotJob(k,i); return j?{job:j.job,name:j.name,kind:'Set '+j.set,where:''}:null; }
+  if(SPOTS.length||D.fromFiles){ const j=spotJob(k,i); return j?{job:j.job,name:j.name,kind:'Set '+j.set,where:''}:null; }
   for(const d in PR.desks){ const A=PR.desks[d][i]; if(!A) continue; const dd=Math.hypot(q[0]-A[0],q[1]-A[1]);
     if(dd<0.7){ if(!best||dd<best.dd) best={job:'RIDE',d,dd,A}; continue; }
     if(dd<2.4){ for(const j of [i,i+1]){ if(j<1||j>=NS) continue; const a0=PR.desks[d][j-1], a1=PR.desks[d][j], p0=P[k].xy[j-1], p1=P[k].xy[j]; if(!a0||!a1||!p0||!p1) continue;
@@ -6131,9 +6145,13 @@ async function chkNew(only){ if(CHK_BUSY) return; CHK_BUSY=true; CHK_MSG=''; aps
   apsRender();
   if(SBX.on&&!D.fromFiles&&APS&&!GD.asked&&GD.id&&!GD_MSG&&((GD.files.Drill||[]).length||(GD.files['Show Music']||[]).length)){ GD.asked=true; gdSave(); anaOpen(); } }
 // the show analysis (fc-show.js): loaded the first time it is needed. A new band's first files open it by themselves
-let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=131'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
+let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=132'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
 async function anaOpen(){ try{ await anaLib(); }catch(e){ FCLook.tell('The show analysis needs the internet. Check the connection and try again.'); return; } if(playing) stop(); const use=k=>(GD.files[k]||[]).filter(f=>GD.sel[f.id]);
   FCShow.open({files:{Drill:use('Drill'),'Show Music':use('Show Music')},band:BR.name,logo:BR.logo||SCH_LOGO,end:{say:SBX.on?'Nothing goes to students.':'This takes the place of the show in the app now. Your chains, plans and recordings stay. Nothing goes to students.',label:'Open the show',go:(D,src)=>{ FCShow.save(D,'',src); FCShow.open1(); location.reload(); }}}); }
+/* a show made before the debrief was there: made again on this device from what the analysis kept, so nobody has to press RUN again. Only answers the director really gave go along (FCShow.oldAns). Then the debrief opens by itself, once */
+addEventListener('load',()=>setTimeout(async()=>{ const L=localStorage; try{ if(STU||METONLY||!D.fromFiles||rehRemote()) return; if(D.deb){ const at=L.getItem('rm_debat'); L.removeItem('rm_debat'); const k=at?SETS.findIndex(s=>s.l===at):-1; if(k>=0){ if(FC.mode!=='field') fcMode('field'); if(!(isPhoneDev()&&innerHeight>innerWidth)) fcGo('drill'); goSet(k); } if(L.getItem('rm_debnew')){ L.removeItem('rm_debnew'); if(debOpen().length) debriefOpen('',1); } return; }
+  const src=L.getItem('fc_showsrc'); if(!src||playing||testing) return; await anaLib(); const a=FCShow.oldAns(SHOWED.hist), R=await FCShow.rebuild(src,JSON.parse(L.getItem('fc_show')),a.ans), bad=FCShow.gate(R.D); if(playing||testing) return; if(bad.length){ console.warn('debrief',bad); return; }
+  save(); FCShow.save(R.D,''); L.setItem('fc_showans',JSON.stringify({sig:R.sig,a:a.ans,q:1})); SHOWED.hist=a.hist; L.setItem('rm_showed',JSON.stringify(SHOWED)); L.setItem('rm_debnew','1'); location.reload(); }catch(e){ console.warn('debrief',e); } },600));
 // the first time a show is opened after the analysis: Drill, first set, with names, paths, props and grid showing. A phone held upright has no Drill, so it gets it when it is turned
 addEventListener('load',()=>setTimeout(()=>{ if(!D.fromFiles||!localStorage.getItem('fc_showopen')) return; localStorage.removeItem('fc_showopen'); try{ ['cLabels','cPaths','cProps','cGrid'].forEach(k=>{ if($(k)) $(k).checked=true; }); applyGrid(); fcMode('field'); const up=innerWidth<=innerHeight; if(!up) fcGo('drill'); metLoadRun('show',true); goSet(0); save();
   if(up){ const turn=()=>setTimeout(()=>{ if(innerWidth<=innerHeight) return; removeEventListener('resize',turn); if(!playing&&!testing&&FC.mode==='field'&&RUN.id==='show'){ fcGo('drill'); goSet(0); } },250); addEventListener('resize',turn); } }catch(e){ console.warn(e); } },0));
@@ -6584,7 +6602,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=131;
+const APP_V=132;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -7058,10 +7076,10 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   const _f=$('dLzo').onclick; $('dLzo').onclick=()=>{ const k=spot(); if(!DL.fol&&dc.k<0&&k>=0&&dlState()==='show') go(k); else _f(); };
   window.fcSpot={at:spot,pick:pickSec,nice,ui}; setTab('field'); })();
 </script>
-<script src="/fc-music.js?v=131"></script>
+<script src="/fc-music.js?v=132"></script>
 <script>
 // a director signed in on this device: keep the setup and the show the same as on their other devices (fc-save.js). Everyone else never loads it
-if(!METONLY&&!STU&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=131'; document.head.appendChild(s); }
+if(!METONLY&&!STU&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=132'; document.head.appendChild(s); }
 </script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================
