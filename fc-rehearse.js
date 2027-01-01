@@ -60,12 +60,13 @@ async function push(){ const w=role(); if(!w||!w.lead) return; const s=pend, k=J
 
 /* ---------- FOLLOW ---------- */
 let stop=null, todo=null, tried=0, mode=null;
+const OPENED=P().n||0, mark=s=>s.t+'|'+OPENED;   // a spot counts as done only for the show this page opened with: when a newer show opens the page again, the same spot is gone to again
 const find=q=>q&&typeof q.s==='string'?SETS.findIndex(x=>x.l===q.s&&!!x.added===!!q.x):-1;
 const covered=()=>document.body.classList.contains('mobuild')||FC.mode!=='field'||!!document.querySelector('#fcPop,#rmPop')||isRemote();
-function got(s){ if(!s.on||s.t===+raw.get('fc_rehseen')) { todo=null; return; } todo=s; follow(); }
+function got(s){ if(!s.on||mark(s)===raw.get('fc_rehseen')) { todo=null; return; } todo=s; follow(); }
 async function follow(){ const s=todo; if(!s||live()||covered()) return;   // waits: looked at again every second until it can
   if(s.n>(P().n||0)&&tried!==s.n&&P().check){ tried=s.n; try{ if(await P().check({now:true})) return; }catch(e){} if(todo!==s||live()||covered()) return; }   // a newer show was published: it comes first (the page opens again with it, and gets this spot again)
-  todo=null; raw.set('fc_rehseen',String(s.t)); try{ apply(s); }catch(e){ console.error(e); } }
+  todo=null; raw.set('fc_rehseen',mark(s)); try{ apply(s); }catch(e){ console.error(e); } }
 function apply(s){ const i=find(s); if(i<0) return;
   let id=null; if(s.r==='show') id='show'; else if(typeof s.r==='string'&&PARTS.includes(s.r.slice(2))) id=s.r; else if(Array.isArray(s.r)){ const a=find(s.r[0]), z=find(s.r[1]); if(a>=0&&z>a) id=`v:${a}:${z}`; } if(!id) return;
   // Drill or Music goes along when the director changes it, so a player who likes the other one keeps it. No music for this phone (the guard): it stays on the Drill
