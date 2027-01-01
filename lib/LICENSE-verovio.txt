@@ -1,0 +1,4 @@
+Verovio 6.5.0, https://www.verovio.org, https://github.com/rism-digital/verovio
+lib/verovio-toolkit-wasm.js is the file dist/verovio-toolkit-wasm.js of the npm package "verovio" 6.5.0, not changed.
+Licensed under the GNU Lesser General Public License, version 3 (LGPL-3.0): https://www.gnu.org/licenses/lgpl-3.0.html
+Its source code: https://github.com/rism-digital/verovio/tree/version-6.5.0
