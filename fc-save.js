@@ -5,7 +5,7 @@
 window.FCSave=(()=>{
 const KEY=FCK, CID='415613880947-j5kevutqhu88ujobbrfn6fhc1lsactka.apps.googleusercontent.com', APPID='415613880947';
 const DOCS='projects/field-commander-caddf/databases/(default)/documents', FS='https://firestore.googleapis.com/v1/';
-const PARTS={setup:['fcSetupTest','rm_brand','rm_gdrive','rm_yt'], show:['fc_show','fc_showans','fc_showsrc','rm_showed','rm_score','rm_rits','rm_added','rm_sections']};
+const PARTS={setup:['fcSetupTest','rm_brand','rm_gdrive','rm_yt'], show:['fc_show','fc_showans','fc_showsrc','fc_ai','rm_showed','rm_score','rm_rits','rm_added','rm_sections']};
 const PNAMES=Object.keys(PARTS), PRE={std:''}, MODE='std', OF={};
 for(const m in PRE) for(const p of PNAMES) PARTS[p].forEach(k=>OF[PRE[m]+k]=[m,p]);
 const R=SBX.raw, rj=k=>{ try{ return JSON.parse(R.get(k)||'null'); }catch(e){ return null; } }, wj=(k,v)=>v?R.set(k,JSON.stringify(v)):R.del(k);
@@ -184,7 +184,7 @@ async function wiped(e){ await new Promise(ok=>{ try{ const q=indexedDB.open('rm
   const y=meta(); y.std={work:{e}}; if(y.drv) delete y.drv.std; SBX.wipe(); wj('fc_sync',y); location.replace('/admin/'); }
 
 /* ---------------- the setup and the show, changed on both sides ---------------- */
-const partBase=(m,p)=>{ const s=snap(m,p); if(p==='setup') return s; const D=JSON.parse(s.fc_show||'null'), o={...s}; delete o.fc_show; delete o.fc_showsrc; delete o.fc_showans; o.ans=D&&D.ans||null; return o; };
+const partBase=(m,p)=>{ const s=snap(m,p); if(p==='setup') return s; const D=JSON.parse(s.fc_show||'null'), o={...s}; delete o.fc_show; delete o.fc_showsrc; delete o.fc_showans; delete o.fc_ai; o.ans=D&&D.ans||null; return o; };
 const baseNote=(m,p)=>{ try{ const B=baseOf(m); baseSet(m,{...B,['_'+p]:partBase(m,p)}); }catch(e){ console.warn(e); } };
 // map by map: what one side changed, and the newest where both did
 function three(b,l,s,mine){ b=b||{}; l=l||{}; s=s||{}; const o={}; new Set([...Object.keys(l),...Object.keys(s)]).forEach(k=>{ const a=!same(l[k],b[k]), z=!same(s[k],b[k]), v=a&&z?l[k]===undefined?s[k]:s[k]===undefined?l[k]:mine(k,l[k],s[k])?l[k]:s[k]:a?l[k]:s[k]; if(v!==undefined) o[k]=v; }); return o; }
@@ -204,7 +204,7 @@ async function both(m,p,y,c){ const L=snap(m,p), S=JSON.parse(y.s||'{}'), B=base
   const rest=three(Object.fromEntries(['rm_score','rm_sections'].map(k=>[k,B[k]])),Object.fromEntries(['rm_score','rm_sections'].map(k=>[k,L[k]])),Object.fromEntries(['rm_score','rm_sections'].map(k=>[k,S[k]])),newer), rits=three(P(B,'rm_rits',{}),P(L,'rm_rits',{}),P(S,'rm_rits',{}),newer);
   const by=a=>Object.fromEntries((Array.isArray(a)?a:[]).map(x=>['_'+x.l,x])), adds=Object.values(three(by(P(B,'rm_added',[])),by(P(L,'rm_added',[])),by(P(S,'rm_added',[])),newer));
   const set=(k,v,none)=>{ if(v===undefined||none) localStorage.removeItem(k); else localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v)); };
-  if(!free()) return 'wait'; quiet=true; try{ if(N){ await anaLib(); FCShow.save(N,''); set('fc_showans',{...P(L,'fc_showans',{}),a:ans}); } set('rm_showed',out); for(const k of ['rm_score','rm_sections']) set(k,rest[k]); set('rm_rits',rits,!Object.keys(rits).length); set('rm_added',adds,!adds.length&&!L.rm_added); }finally{ quiet=false; } return true; }
+  if(!free()) return 'wait'; quiet=true; try{ if(N){ await anaLib(); FCShow.save(N,''); set('fc_showans',{...P(L,'fc_showans',{}),a:ans}); } set('rm_showed',out); for(const k of ['rm_score','rm_sections']) set(k,rest[k]); set('rm_rits',rits,!Object.keys(rits).length); set('rm_added',adds,!adds.length&&!L.rm_added); const ai=(P(S,'fc_ai',{}).at||0)>(P(L,'fc_ai',{}).at||0)?S.fc_ai:L.fc_ai; if(ai) set('fc_ai',ai); }finally{ quiet=false; } return true; }
 
 /* ---------------- the first time on a device ---------------- */
 // what the account has, or null if nothing is saved yet

@@ -107,7 +107,7 @@ async function share(){ const p=pub(); if(!p) return; let pic=null, src=''; try{
   const b=o.querySelector('[data-q]'); if(b) b.onclick=async()=>{ const n=`Join ${(BR.short||BR.name||'the band').replace(/[^\w ]/g,'')} ${nice(p.code)}.png`, f=new File([pic],n,{type:'image/png'}); try{ if(hand&&navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return; } }catch(e){ if(e&&e.name==='AbortError') return; } const a=document.createElement('a'); a.href=src; a.download=n; document.body.appendChild(a); a.click(); a.remove(); }; }
 
 /* ================= everyone else's side ================= */
-const OWN=['rm_showed','rm_added','rm_rits','rm_score','rm_sections','rm_brand','fc_showsrc','fc_showans','rm_testshow','rm_anchors'];
+const OWN=['rm_showed','rm_added','rm_rits','rm_score','rm_sections','rm_brand','fc_showsrc','fc_showans','fc_ai','rm_testshow','rm_anchors'];
 const joined=()=>signed()||SBX.demo?null:rj('fc_join');
 // puts a published show on this phone. Their own chains, drill spot, part and settings stay
 function put(code,h,txt){ const x=JSON.parse(txt.replace(/</g,'‹')); if(!x.show||!x.show.sets||x.show.sets.length<2) throw new Error('That show didn’t come through. Try again.'); const was=(()=>{ try{ return JSON.parse(R.get('fc_show')||'null'); }catch(e){ return null; } })(), old=['fc_show',...OWN].map(k=>[k,R.get(k)]);
