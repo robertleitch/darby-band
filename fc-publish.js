@@ -32,18 +32,28 @@ const SRV=(()=>{ const FS='https://firestore.googleapis.com/v1/', DOCS='projects
       if(first) w.push({update:{name:`${DOCS}/directors/${FCSave.auth.uid}/private/publish`,fields:{code:{stringValue:code}}}}); await post(w); } }; })();
 
 /* ================= what goes out ================= */
-const SEND='title name credit sets perf tt sec beats mm sync steady tmap mv notes rits score props dv ev'.split(' ');
+const SEND='title name credit sets perf tt sec beats mm sync steady tmap mv notes rits score props dv ev mus'.split(' ');
 const J=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } };
 let memo=['',null];
 // {show:text}, or null when no show has been built from the band's files
 function payload(){ const raw=localStorage.getItem('fc_show'); if(!raw) return null; const sig=['rm_showed','rm_added','rm_rits','rm_score','rm_brand'].map(k=>localStorage.getItem(k)||'').join('|')+raw; if(memo[0]===sig) return memo[1];
   const S=J('fc_show'), E=J('rm_showed')||{}, C=J('rm_score')||{}, P={}; SEND.forEach(k=>{ if(S[k]!==undefined) P[k]=S[k]; });
+  if(P.mus){ const {pdf,...m}=P.mus; if(m.mv.some(Boolean)) P.mus=m; else delete P.mus; }   // music that is only a PDF stays with the director
   // where people and props meet: only what the director confirmed, without the reasons and guesses
   const v=s=>(E.spots||{})[s.id]||(S.deb?s.v:'')||''; P.spots=(S.spots||[]).filter(v).map(({why,g,src,own,...s})=>({...s,v:v(s)}));
   const a=S.ans||{}; P.ans={}; ['hold','six3'].forEach(k=>{ if(a[k]&&a[k].v) P.ans[k]={v:a[k].v}; });   // two yes/no answers the field and the met play by
   const b={name:BR.name,short:BR.short,color:BR.color,sh:BR.sh,logo:BR.logo||SCH_LOGO};
   const show=JSON.stringify({v:1,show:P,brand:b,keep:{rm_showed:{ov:E.ov||{},hist:[],vers:[],pub:0,...(E.sp||!Object.keys(E.ov||{}).length?{sp:E.sp||1}:{}),spots:Object.fromEntries(P.spots.map(s=>[s.id,s.v]))},rm_added:J('rm_added')||[],rm_rits:J('rm_rits')||{},rm_score:{ch:C.ch||{},chk:{},unit:null,unitMoves:null}}});
   memo=[sig,{show}]; return memo[1]; }
+/* the sheet music (fc-pages.js): one file for each instrument line, holding its pages and notes in every score, so a phone gets its own line with one read and the list of files stays short. The full score stays with the director.
+   A file = the length of its list, the list [[piece, bytes]...], then the pieces one after another (they are zipped already) */
+const pack=async l=>{ const z=[]; for(const id of l){ const b=await FCPages.zip(id); if(!b) throw new Error('Some of the sheet music isn’t on this device anymore. Press PUBLISH again.'); z.push([id,b]); } const h=new TextEncoder().encode(JSON.stringify(z.map(([id,b])=>[id,b.length]))), o=new Uint8Array(4+h.length+z.reduce((n,x)=>n+x[1].length,0)); new DataView(o.buffer).setUint32(0,h.length); o.set(h,4); let at=4+h.length; for(const [,b] of z){ o.set(b,at); at+=b.length; } return SRV.b64(o); };
+const unpack=b=>{ const n=new DataView(b.buffer,b.byteOffset).getUint32(0), o={}; let at=4+n; for(const [id,l] of JSON.parse(new TextDecoder().decode(b.subarray(4,at)))){ o[id]=b.slice(at,at+l); at+=l; } return o; };
+// draws what isn't drawn yet, then {files, miss: lines that couldn't be drawn whole}
+async function music(say){ const files={}, miss=[], G=window.FCPages; if(!G||!G.show) return {files,miss}; const need=async()=>(await G.list()).filter(x=>x.kind!=='score'&&x.part); let l=await need();
+  if(l.some(x=>!x.here)){ let done=false; G.ready(null,{scores:false}).catch(()=>{}).then(()=>done=true); while(!done&&l.some(x=>!x.here)){ say(`Drawing the sheet music · ${l.filter(x=>x.here).length} of ${l.length}`); await new Promise(r=>setTimeout(r,700)); l=await need(); } if(l.some(x=>!x.here)){ await G.ready(null,{scores:false}).catch(()=>{}); l=await need(); } }
+  const by={}; l.forEach(x=>(by[x.part]=by[x.part]||[]).push(x)); for(const k in by){ const p=by[k].filter(x=>x.here).map(x=>x.id).sort(); if(p.length<by[k].length) miss.push((G.show.lines.flat().find(x=>x[0]===k)||[,k])[1]); if(!p.length) continue; const z=await pack(p); if(z.length>1380000) throw new Error(`The music for ${k} is too big to send (over 1 MB).`); files['pg:'+k]={id:hash(z),p}; }
+  return {files,miss}; }
 const idsOf=p=>Object.fromEntries(Object.entries(p).map(([k,s])=>[k,hash(s)]));
 
 /* ================= the director's side ================= */
@@ -54,17 +64,16 @@ const KEEP=4;   // versions TAKE BACK can still go back to
 // files: {name:text}. Another device of the same director may have published in between: look again and go on from there
 async function send(files,t){ for(let go=0;;go++){ const p=pub(); let code=p&&p.code||await SRV.code(), first=!code; if(first) code=newCode(); const was=await SRV.head(code); if(first&&was){ if(go<5) continue; throw new Error('Couldn’t make a code. Try again.'); }
     const ids=Object.fromEntries(Object.entries(files).map(([k,f])=>[k,f.id])), old=was&&was.n?[was.cur,...was.old].slice(0,KEEP):[], had=new Set(was?[was.cur,...was.old].flatMap(x=>Object.values(x.ids)):[]), use=new Set([ids,...old.map(x=>x.ids)].flatMap(x=>Object.values(x)));
-    const add={}; for(const f of Object.values(files)) if(!had.has(f.id)) add[f.id]=f.z; const head={n:(was?was.n:0)+1,cur:{t,ids},old};
+    const add={}; for(const f of Object.values(files)) if(!had.has(f.id)) add[f.id]=f.z||await pack(f.p); const head={n:(was?was.n:0)+1,cur:{t,ids},old};
     try{ await SRV.save(code,was,head,add,[...had].filter(x=>!use.has(x)),first||!was); }catch(e){ if([400,404,409,412].includes(e.code)&&go<3) continue; throw e; }
     wj('fc_pub',{uid:FCSave.auth.uid,code,n:head.n,t,ids,back:old.length}); return first; } }
 async function press(){ if(busy) return; if(SBX.on||SBX.demo) return; const p=payload(); if(!p) return;
   if(!window.FCSave||!FCSave.on){ if(await FCLook.yes('Sign in with Google first. That’s how the band’s phones know the show is from you.','Sign in')) location.href='/admin/#signin'; return; }
   busy='Sending…'; err=''; tell(); try{ const ids=idsOf(p), files={}; for(const k in p){ files[k]={id:ids[k],z:await SRV.zip(p[k])}; }
-    // the score pages made from the band's files (fc-pages.js), each piece by itself, so a phone gets only its own part. The full score stays with the director
-    if(window.FCPages){ await FCPages.ready(); for(const x of await FCPages.list()) if(x.kind!=='score'){ const z=SRV.b64(new Uint8Array(await FCPages.zip(x.id))); files['pg:'+x.id]={id:hash(z),z}; } }
-    for(const k in files) if(files[k].z.length>1380000) throw new Error(`One part of this show is too big to send (over 1 MB zipped): ${k.replace('pg:','')}.`);
+    if(files.show.z.length>1380000) throw new Error('This show is too big to send (over 1 MB zipped).');
+    const m=await music(t=>{ busy=t; tell(); }); Object.assign(files,m.files); busy='Sending…'; tell();
     const at=pub(), k=Object.keys(files); if(at&&k.length===Object.keys(at.ids).length&&k.every(x=>at.ids[x]===files[x].id)){ busy=''; tell(); FCLook.tell('The band already has this show. Nothing has changed since you published it.'); return; }
-    const q={uid:FCSave.auth.uid,files,t:Date.now()}; await go(q,true); }
+    const q={uid:FCSave.auth.uid,files,t:Date.now()}; await go(q,true); if(m.miss.length&&!err) FCLook.tell(`Everything went out except some sheet music that couldn’t be drawn: ${m.miss.join(', ')}.`); }
   catch(e){ err=e.message; busy=''; tell(); } }
 async function go(q,mark){ busy='Sending…'; tell(); try{ const first=await send(q.files,q.t); R.del('fc_pubq'); err=''; busy=''; if(mark) markSent(); tell(); if(first) share(); }
   catch(e){ busy=''; if(e.net){ try{ wj('fc_pubq',q); err=''; if(mark) markSent(); }catch(x){ err='No internet, and this device has no room to keep it for later. Press PUBLISH again when you’re online.'; } } else { R.del('fc_pubq'); err=e.code===403?'The server didn’t allow it ('+e.message+').':e.message; console.error(e); } tell(); } }
@@ -95,24 +104,28 @@ const joined=()=>signed()?null:rj('fc_join');
 function put(code,h,txt){ const x=JSON.parse(txt.replace(/</g,'‹')); if(!x.show||!x.show.sets||x.show.sets.length<2) throw new Error('That show didn’t come through. Try again.'); const was=(()=>{ try{ return JSON.parse(R.get('fc_show')||'null'); }catch(e){ return null; } })(), old=['fc_show',...OWN].map(k=>[k,R.get(k)]);
   try{ OWN.forEach(k=>R.del(k)); if(was&&was.beats) R.set('fc_showprev','!'+JSON.stringify({title:was.title,files:1,sets:was.sets.map(s=>({l:s.l,s:s.s,c:s.c,...(s.mus?{mus:1}:{})})),beats:was.beats.map(b=>b.slice(0,4)),rits:(was.rits||[]).map(r=>r.a)})); else R.del('fc_showprev');
     R.set('fc_show',JSON.stringify(x.show)); for(const k of ['rm_showed','rm_added','rm_rits','rm_score']) R.set(k,JSON.stringify(x.keep[k])); const b=x.brand||{}; R.set('rm_brand',JSON.stringify({...b,logo:/^data:image\//.test(b.logo||'')?b.logo:'',drive:''}));
-    stale(h.cur.ids); wj('fc_join',{code,n:h.n,t:h.cur.t,ids:h.cur.ids,band:b.short||b.name||''}); }
+    wj('fc_join',{code,n:h.n,t:h.cur.t,ids:h.cur.ids,band:b.short||b.name||''}); }
   catch(e){ old.forEach(([k,v])=>{ if(v===null) R.del(k); else try{ R.set(k,v); }catch(x){} }); throw e.name==='QuotaExceededError'?new Error('This phone has no room left for the show.'):e; } }
-/* score pages: a phone keeps the ones it has looked at. When the band gets new ones, the old ones are forgotten (fc_pgdrop, done at the next open), and its own part's are fetched right away so they are there with no signal */
-function stale(ids){ const was=(rj('fc_join')||{}).ids||{}, l=Object.keys({...was,...ids}).filter(k=>k.startsWith('pg:')&&was[k]!==ids[k]).map(k=>k.slice(3)); if(l.length) wj('fc_pgdrop',[...new Set([...(rj('fc_pgdrop')||[]),...l])]); }
-async function pages(){ const G=window.FCPages, j=joined(); if(!G||!j) return; G.source=async id=>{ const q=joined(), x=q&&q.ids['pg:'+id]; return x?SRV.raw(q.code,x):null; };
-  try{ const d=rj('fc_pgdrop'); if(d&&G.drop){ await G.drop(d); R.del('fc_pgdrop'); } if(G.want&&G.get) for(const id of await G.want()){ if(busyPlaying()) return; await G.get(id); } }catch(e){ if(!e.net) console.warn(e); } }
+/* sheet music: a phone fetches its own line as soon as it joins or the band gets a new one, so it is there with no signal. Another line comes when somebody opens it. fc_pgs = {line: the file it has} */
+const getting={}; let soon=0;
+function fetchLine(k){ const j=joined(), h=j&&j.ids['pg:'+k]; if(!h) return Promise.resolve(null); return getting[h]=getting[h]||(async()=>{ const o=unpack(await SRV.raw(j.code,h)); for(const id in o) await FCPages.keep(id,o[id]); wj('fc_pgs',{...(rj('fc_pgs')||{}),[k]:h}); return o; })().finally(()=>{ delete getting[h]; }); }
+const source=async id=>{ const x=(await FCPages.list()).find(x=>x.id===id); if(!x||!x.part) return null; const o=await fetchLine(x.part); clearTimeout(soon); soon=setTimeout(pages,1500); return o&&o[id]||null; };
+async function pages(){ const G=window.FCPages, j=joined(); if(!G||!j||!G.show||busyPlaying()) return;
+  try{ const l=await G.list(), has=rj('fc_pgs')||{}, old=Object.keys(has).filter(k=>has[k]!==j.ids['pg:'+k]); if(old.length){ await G.drop(l.filter(x=>old.includes(x.part)).map(x=>x.id)); old.forEach(k=>delete has[k]); wj('fc_pgs',has); }
+    const w=new Set(await G.want()), need=new Set(l.filter(x=>w.has(x.id)).map(x=>x.part)); if(!need.size){ const i=P.findIndex(p=>p.l===R.get('fc_spot')), c=i>=0&&G.show.who[P[i].n]; if(c) G.show.lines.flat().forEach(x=>{ if(x[2]===c) need.add(x[0]); }); }   // spot picked, line not yet: every line of that section
+    for(const k of need){ if(busyPlaying()) return; if(!has[k]) await fetchLine(k); } }catch(e){ if(!e.net) console.warn(e); } }
 async function join(s){ const c=code6(s); if(!c) throw new Error('A code is 3 letters and 3 numbers, like KMT-482.'); if(signed()) throw new Error('This device is signed in as a director. Its own show is already here.');
   const h=await SRV.head(c); if(!h||!h.cur.ids.show) throw new Error('No band has that code. Check it with your director.'); const t=await SRV.file(c,h.cur.ids.show);
   if(!rj('fc_join')&&R.get('fc_show')&&!await FCLook.yes('This device has a show of its own. Joining the band takes it off this device.','Join the band')) return false;
   put(c,h,t); SBX.pick(false); R.set('fc_testver','paid'); R.del('fc_testview'); R.del('fc_metonly',sessionStorage); return true; }
-function leave(){ if(!rj('fc_join')) return; ['fc_join','fc_show','fc_showprev','fc_spot','fc_front','fc_mpart',...OWN].forEach(k=>R.del(k)); }
+function leave(){ if(!rj('fc_join')) return; ['fc_join','fc_show','fc_showprev','fc_spot','fc_front','fc_mpart','fc_pgs',...OWN].forEach(k=>R.del(k)); }
 let last=0, opened=Date.now(), touched=false, working=false;
 // is there a newer show? It opens by itself when the app is opened or unlocked, never while the met plays and never under someone's fingers. No signal: the one on the phone stays
 async function check(o){ o=o||{}; const j=joined(); if(!j||working||busyPlaying()) return false; if(!o.now&&Date.now()-last<60000) return false; last=Date.now(); working=true;
   try{ const h=await SRV.head(j.code); if(!h||h.n===j.n) return false; const same=h.cur.ids.show===j.ids.show, t=same?'':await SRV.file(j.code,h.cur.ids.show); if(!same&&(busyPlaying()||!o.now&&touched&&Date.now()-opened>8000)){ last=0; return false; }
-    if(same){ stale(h.cur.ids); wj('fc_join',{...j,n:h.n,t:h.cur.t,ids:h.cur.ids}); pages(); return false; } put(j.code,h,t); location.reload(); return true; }
+    if(same){ wj('fc_join',{...j,n:h.n,t:h.cur.t,ids:h.cur.ids}); pages(); return false; } put(j.code,h,t); location.reload(); return true; }
   catch(e){ if(!e.net) console.warn(e); last=0; return false; } finally{ working=false; } }
-function start(){ ['pointerdown','keydown'].forEach(n=>addEventListener(n,()=>touched=true,{capture:true,passive:true}));
-  const begin=()=>setTimeout(()=>{ pages(); check(); look().then(flush); },700); document.readyState==='complete'?begin():addEventListener('load',begin);
-  document.addEventListener('visibilitychange',()=>{ if(document.hidden) return; opened=Date.now(); touched=false; check(); look().then(flush); }); addEventListener('online',()=>{ check(); flush(); }); }
+function start(){ if(joined()&&window.FCPages) FCPages.source=source; ['pointerdown','keydown'].forEach(n=>addEventListener(n,()=>touched=true,{capture:true,passive:true}));
+  const begin=()=>setTimeout(()=>{ if(joined()&&window.fcMuSpot){ const a=fcMuSpot.ask; fcMuSpot.ask=()=>{ a(); pages(); }; } pages(); check(); look().then(flush); },700); document.readyState==='complete'?begin():addEventListener('load',begin);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) return; opened=Date.now(); touched=false; pages(); check(); look().then(flush); }); addEventListener('online',()=>{ check(); flush(); }); }
 return {start,pages,press,stat,takeBack,share,join,leave,check,look,payload,code6,nice,clock, onChange:f=>tell=f, onSent:f=>markSent=f, get joined(){ return !!joined(); },get band(){ return (joined()||{}).band||''; },get t(){ return (joined()||{}).t||0; },get code(){ return ((joined()||pub())||{}).code||''; },get n(){ return ((joined()||pub())||{}).n||0; },get canBack(){ const p=pub(); return !!(p&&p.back&&!busy&&!queued()); }}; })();
