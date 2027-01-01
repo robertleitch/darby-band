@@ -18,7 +18,7 @@
     "PROJECT": "field-commander-caddf",
     "ORIGINS": "https://darbybandscores.org",
     // the most everybody together may ever spend, in dollars. "0" = nothing is ever sent to Claude that costs money
-    "SPEND_USD": "0",
+    "SPEND_USD": "4",
     // the most one director may spend, and what one app token stands for. Both are guesses until the first real test
     "DIRECTOR_USD": "4",
     "TOKEN_USD": "0.04",
