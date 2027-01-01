@@ -118,7 +118,7 @@ const ask=(label,value,x)=>new Promise(ok=>{ x=x||{}; const o=popup(`<div class=
 const yes=(text,button)=>new Promise(ok=>{ const o=popup(`<p>${esc(text)}</p><button class="yes">${button||'Yes, delete'}</button>`,v=>ok(!!v)); o.querySelector('.yes').onclick=()=>o.fcEnd(true); });
 const tell=text=>new Promise(ok=>{ const o=popup(`<p>${esc(text)}</p><button class="go">OK</button>`,ok); o.querySelector('.go').onclick=()=>o.fcEnd(null); });
 const fire=(e,...n)=>n.forEach(t=>e.dispatchEvent(new Event(t,{bubbles:true})));
-// a dropdown's list, as buttons
+// a dropdown's list, as buttons. A long one (the states) is marked data-plain and keeps the browser's own list
 function pick(s){ if(s.disabled) return; let h=''; [...s.children].forEach(c=>{ const one=x=>{ const on=x.index===s.selectedIndex; return x.hidden?'':`<button data-i="${x.index}" class="${on?'on':''}" ${x.disabled?'disabled':''}>${on?ico('✓','')+' ':''}${esc(x.textContent)||'–'}</button>`; };
     h+=c.nodeName==='OPTGROUP'?`<div class="lb">${esc(c.label)}</div>`+[...c.children].map(one).join(''):one(c); });
   const o=popup(`<div class="ls">${h}</div>`,()=>{}); o.querySelectorAll('.ls button').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i, ch=i!==s.selectedIndex; o.fcEnd(null); if(ch){ s.selectedIndex=i; fire(s,'input','change'); } });
@@ -152,7 +152,7 @@ const POPCSS=`
 #fcPop .sw{height:64px!important;clip-path:${CUT(8)}}
 #fcPop label{${HEAD}display:flex!important;align-items:center!important;gap:12px!important;font-size:20px!important;color:var(--k-main)!important}
 #fcPop label input{flex:1!important;min-width:0!important}
-select,input[type=color]{pointer-events:none!important}
+select:not([data-plain]),input[type=color]{pointer-events:none!important}
 input[type=number]{-webkit-appearance:none!important;appearance:textfield!important}
 input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none!important;margin:0!important}
 input[type=range]{-webkit-appearance:none!important;appearance:none!important;background:none!important;border:0!important;box-shadow:none!important;height:28px!important;padding:0!important;overflow:hidden!important;cursor:pointer}
@@ -163,9 +163,9 @@ input[type=range]::-moz-range-thumb{${THUMB}}
 `;
 function controls(){ if(window.fcCtlOn) return; window.fcCtlOn=true; add('fcCtl',POPCSS);
   // dropdowns and color fields let the tap through to what is behind them, so the browser never opens its own list; the app's opens here instead
-  document.addEventListener('click',e=>{ if(!e.isTrusted||!e.target.querySelectorAll) return; const hit=[...e.target.querySelectorAll('select,input[type=color]')].find(s=>{ const r=s.getBoundingClientRect(); return r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom; });
+  document.addEventListener('click',e=>{ if(!e.isTrusted||!e.target.querySelectorAll) return; const hit=[...e.target.querySelectorAll('select:not([data-plain]),input[type=color]')].find(s=>{ const r=s.getBoundingClientRect(); return r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom; });
     if(hit){ e.preventDefault(); e.stopPropagation(); hit.nodeName==='SELECT'?pick(hit):color(hit); } },true);
-  document.addEventListener('keydown',e=>{ const t=e.target; if(!/^(Enter| |ArrowDown|ArrowUp)$/.test(e.key)||!t.matches||!t.matches('select,input[type=color]')) return; e.preventDefault(); e.stopPropagation(); t.nodeName==='SELECT'?pick(t):color(t); },true); }
+  document.addEventListener('keydown',e=>{ const t=e.target; if(!/^(Enter| |ArrowDown|ArrowUp)$/.test(e.key)||!t.matches||!t.matches('select:not([data-plain]),input[type=color]')) return; e.preventDefault(); e.stopPropagation(); t.nodeName==='SELECT'?pick(t):color(t); },true); }
 
 const PC='body:not(.lay-phoneP):not(.lay-phoneL)';
 const MET=`
