@@ -188,21 +188,29 @@ body.real.sbx .phone{height:calc(100dvh - 44px - env(safe-area-inset-top,0px))}b
 @media (pointer:coarse){html body .field,html body .num{font-size:16px!important}}
 @media (max-width:820px){.real .dmain{flex-direction:column}.real .side{width:auto;border-right:0;border-bottom:1px solid var(--line)}.real .center{padding:20px 16px}.real .right{width:auto;padding:0 16px 20px}.real .row2{flex-direction:column}.real .dhdr{flex-wrap:wrap;padding:12px 16px}.real .meter{width:140px}.real .dhdr h1{font-size:18px}.real .btns{flex-wrap:wrap}}
 </style></head><body>
+<script>/* the setup pages are not part of the Demo: an address that names one (or the opening screen) leaves it, anything else goes back to the app */
+try{if(localStorage.getItem('fc_setup')==='demo'){if(location.hash.length>1||/[?&]home=1/.test(location.search))localStorage.removeItem('fc_setup');else location.replace('/Rehearsal.html')}}catch(e){}</script>
 <script>
-/* TEST SETTINGS > SETUP: Standard or Sandbox. The same block is at the top of Rehearsal.html and admin/index.html; keep the two the same.
-   Standard is the app as it always was: it reads and writes the same saved data under the same names, and nothing below changes it.
+/* WHICH SHOW: My band, the Demo or the Sandbox. The same block is at the top of Rehearsal.html and admin/index.html; keep the two the same.
+   My band is the app as it always was: it reads and writes the same saved data under the same names, and nothing below changes it.
    In the Sandbox every name this app saves under gets "sb:" in front, so the two never see each other's bands, chains, settings or files.
+   The Demo is a finished show that comes ready-made in demo.js (tools/make-demo.js makes it). What is changed in it is kept under "demo:" and laid over that file, so taking those names away puts the Demo back to its start. It never goes to the account or to Drive.
    The pick is read once, when a page opens. BEFORE OPENING THE APP TO THE PUBLIC: take this out with the rest of the test settings. */
-const SBX=(()=>{ const P=Storage.prototype, get=P.getItem, set=P.setItem, del=P.removeItem, PRE='sb:'; let on=false, off=false;
-  try{ on=get.call(localStorage,'fc_setup')==='sandbox'; }catch(e){}
+const SBX=(()=>{ const P=Storage.prototype, get=P.getItem, set=P.setItem, del=P.removeItem, PRE='sb:'; DP='demo:', GONE='\u0000', base=window.DEMO_BASE; let on=false, demo=false, off=false;
+  try{ const w=get.call(localStorage,'fc_setup'); on=w==='sandbox'; demo=w==='demo'&&!!base; if(w==='demo'&&!base&&!/^\/admin/.test(location.pathname)) del.call(localStorage,'fc_setup'); }catch(e){}   // the Demo's file didn't come (no signal, never opened here before): My band opens
   if(on){ P.getItem=function(k){ return get.call(this,PRE+k); }; P.setItem=function(k,v){ if(!off) set.call(this,PRE+k,v); }; P.removeItem=function(k){ del.call(this,PRE+k); }; }
-  return {on,
+  if(demo){ const inB=(s,k)=>s===localStorage&&Object.hasOwn(base,k);
+    P.getItem=function(k){ const v=get.call(this,DP+k); return v===GONE?null:v!==null?v:inB(this,k)?base[k]:null; }; P.setItem=function(k,v){ if(!off) set.call(this,DP+k,v); }; P.removeItem=function(k){ if(off) return; if(inB(this,k)) set.call(this,DP+k,GONE); else del.call(this,DP+k); }; }
+  const clear=p=>[localStorage,sessionStorage].forEach(s=>Object.keys(s).filter(k=>k.startsWith(p)).forEach(k=>del.call(s,k)));
+  return {on,demo,
     std:k=>{ try{ return get.call(localStorage,k); }catch(e){ return null; } },          // reads Standard's own copy (never writes it)
     box:k=>{ try{ return get.call(localStorage,PRE+k); }catch(e){ return null; } },      // reads the Sandbox's copy
     raw:{get:(k,s)=>get.call(s||localStorage,k), set:(k,v,s)=>set.call(s||localStorage,k,v), del:(k,s)=>del.call(s||localStorage,k)},   // the names exactly as they are kept, for fc-save.js
-    pick(sand){ try{ if(sand) set.call(localStorage,'fc_setup','sandbox'); else del.call(localStorage,'fc_setup'); }catch(e){} },
+    pick(w){ try{ if(w) set.call(localStorage,'fc_setup',w==='demo'?'demo':'sandbox'); else del.call(localStorage,'fc_setup'); }catch(e){} },
+    // START FRESH: only names that start with "demo:" go; in the Demo this page saves nothing more after that
+    fresh(){ if(demo) off=true; clear(DP); },
     // Start over: only names that start with "sb:" go, and this page saves nothing more after that
-    wipe(){ off=true; [localStorage,sessionStorage].forEach(s=>Object.keys(s).filter(k=>k.startsWith(PRE)).forEach(k=>del.call(s,k))); }}; })();
+    wipe(){ off=true; clear(PRE); }}; })();
 </script>
 <div id="rbar"><b>TEST SITE</b><span>Director setup, for review only. Not the live app.</span>
 <select id="jump"></select>
@@ -324,7 +332,7 @@ V.p_join=()=>phone(`<h2 class="t">Join your band</h2><div class="lab">JOIN CODE<
 V.p_signin=()=>{const bad=serr||FCSave.err,f=pick,row=(a,c)=>c?`<div style="display:flex;gap:14px;padding:11px 0;border-top:1px solid #cfdcec"><b style="flex:none">${a}</b><span style="flex:1;text-align:right;color:var(--muted);overflow-wrap:anywhere">${esc(c)}</span></div>`:'';
  if(sbusy)return phone(`<h2 class="t">Director sign in</h2><div class="card" role="status"><b>${sbusy}</b></div>`);
  if(FCSave.on&&f)return phone(`<h2 class="t">Your ${f.sets?'show':'setup'} is here</h2><div class="card"><div style="display:flex;gap:14px;align-items:center;padding-bottom:14px"><img src="${esc(f.logo||(f.mode==='sb'?FC_LOGO:BAND_LOGO))}" alt="" style="width:56px;height:56px;object-fit:contain"><div><b style="font-size:18px">${esc(f.band||'Your band')}</b><div class="muted">Saved from your ${esc(f.by)}, ${clock(f.t)}</div></div></div>
- ${row('Show',f.show)}${row('Sets',f.sets)}${row('People',f.people)}${row('Google Drive',f.drive)}${row('Saved in',f.mode==='sb'?'Sandbox':'Standard')}</div>${bad?`<div class="fix" role="alert">${esc(bad)}</div>`:''}
+ ${row('Show',f.show)}${row('Sets',f.sets)}${row('People',f.people)}${row('Google Drive',f.drive)}${row('Saved in',f.mode==='sb'?'Sandbox':'My band')}</div>${bad?`<div class="fix" role="alert">${esc(bad)}</div>`:''}
  ${!FCSave.ready&&FCSave.mine()?`<div class="muted">This replaces the setup on this ${FCSave.dev}.</div>`:''}<button class="btn green" data-act="openshow">${f.sets?'OPEN THE SHOW':'OPEN THE APP'}</button><div style="flex:1"></div><button class="link" style="align-self:center" data-act="signout">Not your band? Sign out</button>`);
  return phone(`<h2 class="t">Director sign in</h2><div class="card"><b>One sign-in, every device</b><div class="muted" style="margin-top:6px">Your setup and your show are saved to your account. Sign in on your computer and your phone, and both have the same show.</div></div>
  ${bad?`<div class="fix" role="alert" style="margin-bottom:10px">${esc(bad)}</div>`:''}${FCSave.on?'<button class="btn" data-act="account">TRY AGAIN</button>':`<button class="sso" data-act="signin">${GOOGLE_SVG}Sign in with Google</button>`}<div style="flex:1"></div>${FCSave.on?'<button class="link" style="align-self:center" data-act="signout">Sign out</button>':''}<button class="link" style="align-self:center" data-go="p_welcome">Back</button>`)};
@@ -460,7 +468,7 @@ const ACT={
  run:async b=>{ if(!S.files.length){   // the folder may have been added in the app (APP SETUP), which keeps it in a place of its own: use that one
    let g=null;try{g=JSON.parse(LS.getItem('rm_gdrive')||'null')}catch(e){} const f=S.folder||g&&g.id&&{id:g.id,url:g.url||'https://drive.google.com/drive/folders/'+g.id};
    if(f){if(fbusy)return;toast('Reading your Google Drive folder…');await readFolder(f.id,f.url);if(S.screen!=='c_analyze')return}
-   if(!S.files.length){modal(`<div style="padding:22px"><b style="font-size:17px">${f?fmsg?'Your Google Drive folder didn’t open':'No show files in your folder':SBX.on?'The Sandbox has no Google Drive folder':'Add your Google Drive folder first'}</b><div class="muted" style="margin-top:8px">${f?esc(fmsg||'The app looks for folders named Drill, Scores and Audio.'):SBX.on?'The Sandbox keeps its own setup. Your real show is in Standard: tap BACK TO STANDARD at the top.':'The app reads your drill and scores from there.'}</div><div class="btns"><button class="btn out" id="mno">CANCEL</button><button class="btn" id="myes">GOOGLE DRIVE</button></div></div>`);
+   if(!S.files.length){modal(`<div style="padding:22px"><b style="font-size:17px">${f?fmsg?'Your Google Drive folder didn’t open':'No show files in your folder':SBX.on?'The Sandbox has no Google Drive folder':'Add your Google Drive folder first'}</b><div class="muted" style="margin-top:8px">${f?esc(fmsg||'The app looks for folders named Drill, Scores and Audio.'):SBX.on?'The Sandbox keeps its own setup. Your real show is in My band: tap BACK TO MY BAND at the top.':'The app reads your drill and scores from there.'}</div><div class="btns"><button class="btn out" id="mno">CANCEL</button><button class="btn" id="myes">GOOGLE DRIVE</button></div></div>`);
     $('#mno').onclick=closeModal;$('#myes').onclick=()=>{closeModal();go('c_folder')};return} }
   if(!window.FCShow)try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='/fc-show.js?v=133';s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.appendChild(s)})}catch(e){return toast('Couldn\'t load it. Check the internet connection.')}
   const use=k=>S.files.filter(f=>f.folder===k).map(f=>({id:f.id,n:f.name,t:f.t}));
@@ -476,7 +484,7 @@ function sandboxDone(){let old={};try{old=JSON.parse(LS.getItem('rm_brand')||'{}
   LS.setItem('fc_testver','paid');LS.setItem('fc_sbdone','1');sessionStorage.removeItem('fc_metonly')}catch(e){return toast('Couldn\'t save that')}
  location.replace('/Rehearsal.html')}
 // the way back while a Sandbox band is being set up (the app's own Settings has it once the band is saved)
-if(SBX.on){const b=document.createElement('div');b.id='sbBar';b.innerHTML='<span>SANDBOX</span><button>BACK TO STANDARD</button>';document.body.prepend(b);document.body.classList.add('sbx');
+if(SBX.on){const b=document.createElement('div');b.id='sbBar';b.innerHTML='<span>SANDBOX</span><button>BACK TO MY BAND</button>';document.body.prepend(b);document.body.classList.add('sbx');
  b.querySelector('button').onclick=()=>{SBX.pick(false);location.replace('/Rehearsal.html')}}
 
 /* ---------- modal ---------- */

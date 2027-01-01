@@ -375,9 +375,9 @@ ${['on','cue','rm'].map(s=>['st','acc','dec','stp','ci','loop','hold','fol','cha
 #rmPop input{${box('field')}}
 #rmPop .er:empty{margin-bottom:-24px!important}
 #rmPop input.code,#rmPop .big{${HEAD}font-size:32px!important}
-#rmStrip{${box('mark')}color:var(--k-main)!important}
-#rmStrip span{${HEAD}font-size:17px!important;letter-spacing:.8px!important}
-#rmStrip button{${box('chs')}color:var(--k-main)!important;font-size:15px!important;padding-bottom:0!important}
+.fcstrip{${box('mark')}color:var(--k-main)!important}
+.fcstrip span{${HEAD}font-size:17px!important;letter-spacing:.8px!important}
+.fcstrip button{${box('chs')}color:var(--k-main)!important;font-size:15px!important;padding-bottom:0!important}
 /* a computer: the top buttons keep their size instead of filling the row. Phones and narrow windows (lay-phoneP, lay-phoneL) still fill it */
 ${PC} #topBar #bMic,${PC} #moBuild .fx-voice{flex:0 0 190px!important;width:190px!important}
 ${PC} #topBar #moHome,${PC} #moBuild .fx-fc{flex:0 0 196px!important;width:196px!important}

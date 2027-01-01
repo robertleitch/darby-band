@@ -1847,21 +1847,28 @@ html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-siz
 </style>
 </head>
 <body>
+<script>try{if(localStorage.getItem('fc_setup')==='demo')document.write('<script src="/demo.js"><\/script>')}catch(e){}</script>
 <script>
-/* TEST SETTINGS > SETUP: Standard or Sandbox. The same block is at the top of Rehearsal.html and admin/index.html; keep the two the same.
-   Standard is the app as it always was: it reads and writes the same saved data under the same names, and nothing below changes it.
+/* WHICH SHOW: My band, the Demo or the Sandbox. The same block is at the top of Rehearsal.html and admin/index.html; keep the two the same.
+   My band is the app as it always was: it reads and writes the same saved data under the same names, and nothing below changes it.
    In the Sandbox every name this app saves under gets "sb:" in front, so the two never see each other's bands, chains, settings or files.
+   The Demo is a finished show that comes ready-made in demo.js (tools/make-demo.js makes it). What is changed in it is kept under "demo:" and laid over that file, so taking those names away puts the Demo back to its start. It never goes to the account or to Drive.
    The pick is read once, when a page opens. BEFORE OPENING THE APP TO THE PUBLIC: take this out with the rest of the test settings. */
-const SBX=(()=>{ const P=Storage.prototype, get=P.getItem, set=P.setItem, del=P.removeItem, PRE='sb:'; let on=false, off=false;
-  try{ on=get.call(localStorage,'fc_setup')==='sandbox'; }catch(e){}
+const SBX=(()=>{ const P=Storage.prototype, get=P.getItem, set=P.setItem, del=P.removeItem, PRE='sb:'; DP='demo:', GONE='\u0000', base=window.DEMO_BASE; let on=false, demo=false, off=false;
+  try{ const w=get.call(localStorage,'fc_setup'); on=w==='sandbox'; demo=w==='demo'&&!!base; if(w==='demo'&&!base&&!/^\/admin/.test(location.pathname)) del.call(localStorage,'fc_setup'); }catch(e){}   // the Demo's file didn't come (no signal, never opened here before): My band opens
   if(on){ P.getItem=function(k){ return get.call(this,PRE+k); }; P.setItem=function(k,v){ if(!off) set.call(this,PRE+k,v); }; P.removeItem=function(k){ del.call(this,PRE+k); }; }
-  return {on,
+  if(demo){ const inB=(s,k)=>s===localStorage&&Object.hasOwn(base,k);
+    P.getItem=function(k){ const v=get.call(this,DP+k); return v===GONE?null:v!==null?v:inB(this,k)?base[k]:null; }; P.setItem=function(k,v){ if(!off) set.call(this,DP+k,v); }; P.removeItem=function(k){ if(off) return; if(inB(this,k)) set.call(this,DP+k,GONE); else del.call(this,DP+k); }; }
+  const clear=p=>[localStorage,sessionStorage].forEach(s=>Object.keys(s).filter(k=>k.startsWith(p)).forEach(k=>del.call(s,k)));
+  return {on,demo,
     std:k=>{ try{ return get.call(localStorage,k); }catch(e){ return null; } },          // reads Standard's own copy (never writes it)
     box:k=>{ try{ return get.call(localStorage,PRE+k); }catch(e){ return null; } },      // reads the Sandbox's copy
     raw:{get:(k,s)=>get.call(s||localStorage,k), set:(k,v,s)=>set.call(s||localStorage,k,v), del:(k,s)=>del.call(s||localStorage,k)},   // the names exactly as they are kept, for fc-save.js
-    pick(sand){ try{ if(sand) set.call(localStorage,'fc_setup','sandbox'); else del.call(localStorage,'fc_setup'); }catch(e){} },
+    pick(w){ try{ if(w) set.call(localStorage,'fc_setup',w==='demo'?'demo':'sandbox'); else del.call(localStorage,'fc_setup'); }catch(e){} },
+    // START FRESH: only names that start with "demo:" go; in the Demo this page saves nothing more after that
+    fresh(){ if(demo) off=true; clear(DP); },
     // Start over: only names that start with "sb:" go, and this page saves nothing more after that
-    wipe(){ off=true; [localStorage,sessionStorage].forEach(s=>Object.keys(s).filter(k=>k.startsWith(PRE)).forEach(k=>del.call(s,k))); }}; })();
+    wipe(){ off=true; clear(PRE); }}; })();
 </script>
 <div id="splash"><svg viewBox="0 0 440 956" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M-20 95Q180 45 470 -120M240 970Q350 700 480 560M-20 107Q180 57 470 -108M252 970Q362 700 492 560M-20 119Q180 69 470 -96M264 970Q374 700 504 560M-20 131Q180 81 470 -84M276 970Q386 700 516 560M-20 143Q180 93 470 -72M288 970Q398 700 528 560"/></svg><div class="st"><img id="spLogo" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjU0IDEyNTQiPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2wiPjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxMjU0IiBoZWlnaHQ9IjEyNTQiIHJ4PSIyNzUiLz48L2NsaXBQYXRoPjxsaW5lYXJHcmFkaWVudCBpZD0ic2t5IiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMDcxODMzIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGMyNDQ3Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PGcgY2xpcC1wYXRoPSJ1cmwoI2NsKSI+PHJlY3Qgd2lkdGg9IjEyNTQiIGhlaWdodD0iMTI1NCIgZmlsbD0idXJsKCNza3kpIi8+PGVsbGlwc2UgY3g9IjYyNyIgY3k9IjU5OCIgcng9IjI4MCIgcnk9IjEwNCIgZmlsbD0iIzJhMmM0NSIvPjxlbGxpcHNlIGN4PSI2MjciIGN5PSI1OTgiIHJ4PSIxOTAiIHJ5PSI3NCIgZmlsbD0iIzVhM2QzYyIvPjxlbGxpcHNlIGN4PSI2MjciIGN5PSI1OTgiIHJ4PSIxMjAiIHJ5PSI1MCIgZmlsbD0iI2E4NjQyZSIvPjxlbGxpcHNlIGN4PSI2MjciIGN5PSI1OTgiIHJ4PSI2NiIgcnk9IjMwIiBmaWxsPSIjZTg5NjJjIi8+PHBhdGggZD0iTTQxLjEgMzQ2LjAgTDk0LjMgMzQ2LjAgTDQ4OS40IDU5Mi4wIEw0NzcuOCA1OTIuMFoiIGZpbGw9IiNmN2I3MzEiLz48cGF0aCBkPSJNMTE1OS43IDM0Ni4wIEwxMjEyLjkgMzQ2LjAgTDc3Ni4yIDU5Mi4wIEw3NjQuNiA1OTIuMFoiIGZpbGw9IiNmN2I3MzEiLz48cGF0aCBkPSJNMjI4LjUgMjI3LjAgTDI3Mi44IDIyNy4wIEw1NTguMCA1OTIuMCBMNTUyLjQgNTkyLjBaIiBmaWxsPSIjZjdiNzMxIi8+PHBhdGggZD0iTTk4MS4yIDIyNy4wIEwxMDI1LjUgMjI3LjAgTDcwMS42IDU5Mi4wIEw2OTYuMCA1OTIuMFoiIGZpbGw9IiNmN2I3MzEiLz48cGF0aCBkPSJNNDIzLjYgMjE3LjAgTDQ2OS40IDIxNy4wIEw1OTUuMCA1OTIuMCBMNTkxLjAgNTkyLjBaIiBmaWxsPSIjZjdiNzMxIi8+PHBhdGggZD0iTTc4NC42IDIxNy4wIEw4MzAuNCAyMTcuMCBMNjYzLjAgNTkyLjAgTDY1OS4wIDU5Mi4wWiIgZmlsbD0iI2Y3YjczMSIvPjxwYXRoIGQ9Ik02MDcuNSA5Ni4wIEw2NDYuNSA5Ni4wIEw2MzEuMCA1OTIuMCBMNjIzLjAgNTkyLjBaIiBmaWxsPSIjZjdiNzMxIi8+PHBhdGggZD0iTS0yMCA2MDQgUTYyNyA1OTAgMTI3NCA2MDQgTDEyNzQgMTI3MCBMLTIwIDEyNzBaIiBmaWxsPSIjMmY3YTNjIi8+PHBhdGggZD0iTTU3NS44NTcxNDI4NTcxNDI5IDYwMiBMNTg5Ljk1MjM4MDk1MjM4MSA2MDIgTC01NTk3LjAwMDAwMDAwMDAwMSAxMjcwIEwtNzk2NS4wIDEyNzBaIiBmaWxsPSIjM2M5MTQ5Ii8+PHBhdGggZD0iTTYwMC43MTQyODU3MTQyODU3IDYwMiBMNjA5LjM4MDk1MjM4MDk1MjQgNjAyIEwtMjMzMy4wIDEyNzAgTC0zNzg5LjAgMTI3MFoiIGZpbGw9IiMzYzkxNDkiLz48cGF0aCBkPSJNNjE2LjcxNDI4NTcxNDI4NTcgNjAyIEw2MjEuNTcxNDI4NTcxNDI4NiA2MDIgTC0yODUuMCAxMjcwIEwtMTEwMS4wMDAwMDAwMDAwMDAyIDEyNzBaIiBmaWxsPSIjM2M5MTQ5Ii8+PHBhdGggZD0iTTYyNi42MTkwNDc2MTkwNDc2IDYwMiBMNjMxLjk1MjM4MDk1MjM4MSA2MDIgTDE0NTkuMCAxMjcwIEw1NjMuMCAxMjcwWiIgZmlsbD0iIzNjOTE0OSIvPjxwYXRoIGQ9Ik02MzYuODA5NTIzODA5NTIzOSA2MDIgTDY0My43NjE5MDQ3NjE5MDQ4IDYwMiBMMzQ0My4wIDEyNzAgTDIyNzUuMCAxMjcwWiIgZmlsbD0iIzNjOTE0OSIvPjxwYXRoIGQ9Ik02NTEuODU3MTQyODU3MTQyOSA2MDIgTDY2Mi41MjM4MDk1MjM4MDk1IDYwMiBMNjU5NS4wIDEyNzAgTDQ4MDMuMCAxMjcwWiIgZmlsbD0iIzNjOTE0OSIvPjxyZWN0IHg9IjAiIHk9Ijg2MCIgd2lkdGg9IjEyNTQiIGhlaWdodD0iNDEwIiBmaWxsPSIjMGExZDNhIiBvcGFjaXR5PSIwLjM1Ii8+PHJlY3QgeD0iMCIgeT0iOTYwIiB3aWR0aD0iMTI1NCIgaGVpZ2h0PSIzMTAiIGZpbGw9IiMwYTFkM2EiIG9wYWNpdHk9IjAuNiIvPjxyZWN0IHg9IjAiIHk9IjEwNjAiIHdpZHRoPSIxMjU0IiBoZWlnaHQ9IjIxMCIgZmlsbD0iIzBhMWQzYSIgb3BhY2l0eT0iMC44NSIvPjxwYXRoIGQ9Ik02MDAuNDI4NTcxNDI4NTcxNCA2MDAgTDYwMi40Mjg1NzE0Mjg1NzE0IDYwMCBMLTc2MTMuMCAxMjcwIEwtODMxNy4wIDEyNzBaIiBmaWxsPSIjZmZmZmZmIi8+PHBhdGggZD0iTTYwNy40NzYxOTA0NzYxOTA1IDYwMCBMNjA5LjQ3NjE5MDQ3NjE5MDUgNjAwIEwtNTQ2MS4wMDAwMDAwMDAwMDEgMTI3MCBMLTU3MzMuMDAwMDAwMDAwMDAxIDEyNzBaIiBmaWxsPSIjZmZmZmZmIi8+PHBhdGggZD0iTTYxMi44NTcxNDI4NTcxNDI5IDYwMCBMNjE0Ljg1NzE0Mjg1NzE0MjkgNjAwIEwtMzY0NS4wIDEyNzAgTC0zOTMzLjAgMTI3MFoiIGZpbGw9IiNmZmZmZmYiLz48cGF0aCBkPSJNNjE3LjE5MDQ3NjE5MDQ3NjEgNjAwIEw2MTkuMTkwNDc2MTkwNDc2MSA2MDAgTC0yMjA1LjAgMTI3MCBMLTI0NjEuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02MjAuODU3MTQyODU3MTQyOSA2MDAgTDYyMi44NTcxNDI4NTcxNDI5IDYwMCBMLTEwNDUuMDAwMDAwMDAwMDAwMiAxMjcwIEwtMTE1Ny4wMDAwMDAwMDAwMDAyIDEyNzBaIiBmaWxsPSIjZmZmZmZmIi8+PHBhdGggZD0iTTYyMy4yODU3MTQyODU3MTQzIDYwMCBMNjI1LjI4NTcxNDI4NTcxNDMgNjAwIEwtMjI5LjAgMTI3MCBMLTM0MS4wIDEyNzBaIiBmaWxsPSIjZmZmZmZmIi8+PHBhdGggZD0iTTYyNS44MDk1MjM4MDk1MjM5IDYwMCBMNjI3LjgwOTUyMzgwOTUyMzkgNjAwIEw2MzUuMCAxMjcwIEw0OTEuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02MjguNDc2MTkwNDc2MTkwNSA2MDAgTDYzMC40NzYxOTA0NzYxOTA1IDYwMCBMMTUxNS4wIDEyNzAgTDE0MDMuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02MzAuOTA0NzYxOTA0NzYxOSA2MDAgTDYzMi45MDQ3NjE5MDQ3NjE5IDYwMCBMMjMzOS4wIDEyNzAgTDIyMTEuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02MzQuMzgwOTUyMzgwOTUyNCA2MDAgTDYzNi4zODA5NTIzODA5NTI0IDYwMCBMMzU2My4wIDEyNzAgTDMzMjMuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02MzguNDI4NTcxNDI4NTcxNCA2MDAgTDY0MC40Mjg1NzE0Mjg1NzE0IDYwMCBMNDk0Ny4wIDEyNzAgTDQ2NTkuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02NDMuNzYxOTA0NzYxOTA0OCA2MDAgTDY0NS43NjE5MDQ3NjE5MDQ4IDYwMCBMNjcyMy4wIDEyNzAgTDY0NjcuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02NDkuMjg1NzE0Mjg1NzE0MyA2MDAgTDY1MS4yODU3MTQyODU3MTQzIDYwMCBMODgwMy4wIDEyNzAgTDgwOTkuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik0tMjAgNjA0IFE2MjcgNTkwIDEyNzQgNjA0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmN2I3MzEiIHN0cm9rZS13aWR0aD0iNSIgb3BhY2l0eT0iLjkiLz48cGF0aCBkPSJNNDAyIDc5MCBMODUyIDc5MCBMODUyIDkwMiBMODkwIDEyNzAgTDM2NCAxMjcwIEw0MDIgOTAyWiIgZmlsbD0iIzBhMWQzYSIvPjxnIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSIyMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InNxdWFyZSIgZmlsbD0iIzBiMjA0MiI+PHBhdGggZD0iTTQ4MiA3MTIgTDc3MiA3MTIgTDg1MiA3OTAgTDQwMiA3OTAgWiIvPjxyZWN0IHg9IjQwMiIgeT0iNzkwIiB3aWR0aD0iNDUwIiBoZWlnaHQ9IjIwIi8+PGxpbmUgeDE9IjQzMCIgeTE9IjgxMCIgeDI9IjQzMCIgeTI9Ijg4MCIvPjxsaW5lIHgxPSI4MjQiIHkxPSI4MTAiIHgyPSI4MjQiIHkyPSI4ODAiLz48bGluZSB4MT0iNDcwIiB5MT0iODEwIiB4Mj0iNDcwIiB5Mj0iODgwIiBzdHJva2Utd2lkdGg9IjE0Ii8+PGxpbmUgeDE9Ijc4NCIgeTE9IjgxMCIgeDI9Ijc4NCIgeTI9Ijg4MCIgc3Ryb2tlLXdpZHRoPSIxNCIvPjxsaW5lIHgxPSI0MzAiIHkxPSI4NDAiIHgyPSI4MjQiIHkyPSI4NDAiIHN0cm9rZS13aWR0aD0iMTQiLz48cmVjdCB4PSI0MDIiIHk9Ijg4MCIgd2lkdGg9IjQ1MCIgaGVpZ2h0PSIyMiIvPjwvZz48ZyBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMTMiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48bGluZSB4MT0iNDUyIiB5MT0iOTA2IiB4Mj0iODQwIiB5Mj0iMTE4NiIvPjxsaW5lIHgxPSI4MDIiIHkxPSI5MDYiIHgyPSI0MTQiIHkyPSIxMTg2Ii8+PC9nPjxnIGZpbGw9IiNmZmZmZmYiPjxwYXRoIGQ9Ik00MjAgOTAyIEw0NjIgOTAyIEw0MTAgMTI3MCBMMzY0IDEyNzBaIi8+PHBhdGggZD0iTTc5MiA5MDIgTDgzNCA5MDIgTDg5MCAxMjcwIEw4NDQgMTI3MFoiLz48L2c+PC9nPjwvc3ZnPg=="><b id="spName">Field Commander</b><small id="spSub">Helps you conduct rehearsals</small></div><div class="ld"><span>LOADING</span><div><i></i></div></div><div class="pw"><small>POWERED BY</small><img id="spFc" alt=""><b>Field Commander</b></div></div>
 <script>
@@ -2190,9 +2197,11 @@ function buildTestShow(s){
   return {title:`Test: ${s}`,credit:'Test show built from shorthand',sets,sync,steady:sync,tmap,perf,beats,mm,mv:[{score:'Test chart',reh:[]}],test:s};
 }
 let TEST_SRC=null; try{ TEST_SRC=localStorage.getItem('rm_testshow'); }catch(e){}
-// the Sandbox's new band has no drill or music yet: the test show's plain 4/4 counts, with nobody on the field
+// A director starts at zero: with no show built from files yet the field is empty. Everybody else (not signed in and nothing set up on this device, or the student view) still gets the show that came with the app, until the director's own can be published to them
+const ZERO=SBX.on||!SBX.demo&&!STU&&(()=>{ const j=k=>{ try{ return JSON.parse(SBX.std(k)||'null')||{}; }catch(e){ return {}; } }; return !!(j('fc_acct').uid||j('rm_gdrive').id||j('fcSetupTest').folder); })();
+// a band with no show yet has no drill or music: the test show's plain 4/4 counts, with nobody on the field
 function blankShow(){ const D=buildTestShow('120b:4@4/4'); D.title='No drill yet'; D.credit=''; D.perf=[]; D.mv=[{score:'',reh:[]}]; D.sets.forEach(s=>{ s.p='No drill'; s.m=s.i=s.n=''; }); return D; }
-// the show the analysis built from the band's own files (fc-show.js). Only the Sandbox plays it; Standard plays the show below
+// the show the analysis built from the band's own files (fc-show.js)
 function builtShow(){ try{ const D=JSON.parse(localStorage.getItem('fc_show')||'null'); if(!D||!D.sets||D.sets.length<2||!D.steady) return null; evenKeep(D); D.perf.forEach(p=>p.t=p.t.map(i=>D.tt[i]||'')); D.fromFiles=true; return D; }catch(e){ return null; } }
 /* THE MET STAYS EVEN: a show read from the files gets its beats evened out once, the first time it is opened (also one that was already on the device), and is kept that way (D.ev).
    6/8 bars next to 3/4 bars of the same length are counted in 3 like them: the quarter note goes on, where the Met would click eighths (twice as fast).
@@ -2226,7 +2235,7 @@ function showCarry(N){ const L=localStorage, raw=L.getItem('fc_showprev'); if(!r
     const r=J('rm_rits'); if(r){ const x={}; for(const k in r){ const q=at(+k); x[q]=r[k]; } W('rm_rits',x); } }
   const pr=J('rm_prefs'); if(pr&&pr.run&&!eq){ pr.run=id(pr.run); W('rm_prefs',pr); } const run=L.getItem('rm_run'); if(run&&!eq) L.setItem('rm_run',id(run)); const h=J('fc_reh'); if(h&&h.shows&&!eq){ h.shows.forEach(x=>x.s=id(x.s)); W('fc_reh',h); }
   const pl=J('fc_plan'); if(Array.isArray(pl)){ pl.forEach(x=>{ if(x.tie&&x.tie.s===(O.title||'')){ x.tie.s=N.title||''; if(typeof x.tie.k==='number') x.tie.k=beat(x.tie.k); } }); W('fc_plan',pl); } }
-const D=(()=>{ try{ if(TEST_SRC) return buildTestShow(TEST_SRC); const b=builtShow(); try{ showCarry(b||(typeof EMBED==='string'?null:EMBED)); }catch(e){ console.warn(e); } if(b) return applyAdds(b); if(SBX.on) return blankShow(); if(typeof EMBED==='string') return buildTestShow(EMBED); }catch(e){ try{localStorage.removeItem('rm_testshow');}catch(_){} }
+const D=(()=>{ try{ if(TEST_SRC) return buildTestShow(TEST_SRC); const b=builtShow(); try{ showCarry(b||(typeof EMBED==='string'?null:EMBED)); }catch(e){ console.warn(e); } if(b) return applyAdds(b); if(ZERO) return blankShow(); if(typeof EMBED==='string') return buildTestShow(EMBED); }catch(e){ try{localStorage.removeItem('rm_testshow');}catch(_){} }
   return typeof EMBED==='string'?buildTestShow('120b:4@4/4'):applyAdds(EMBED); })();
 /* ADD MEASURES (Show Setup): extra measures the director adds, kept on the device as a list and applied to the show before anything else is built.
    Each is a set of its own where everyone holds the spot they are in. The show's own measure numbers never change: added ones are +1, +2 ...
@@ -2697,7 +2706,7 @@ const prefs={pats:{},tsD:4,grp:'',pulse:'note',pat:{acc:[1,0,0,0,0,0,0,0,0,0,0,0
   mix:{acc:100,q:85,e:65,s:55,t:65,f:50}, testBpm:120, mute:{acc:0,q:0,e:0,s:0,t:0,f:0}, snd:'pip',ci:1,ciMode:'std',ciStd:4,ciCustom:6,bpm:0,run:'show',loop:false,unit:'counts',show:'both',tsrc:'steady'};
 function save(){ try{ localStorage.setItem('rm_prefs',JSON.stringify({view,pats:prefs.pats,tsD:prefs.tsD,grp:prefs.grp,pulse:prefs.pulse,testBpm:prefs.own||prefs.testBpm,mix:prefs.mix,mute:prefs.mute,met:metMode,flip:flipped,spd:$('speed').value,ci:prefs.ci,fdb:prefs.fdb,loopCi:prefs.loopCi,cheat:prefs.cheat,mloop:prefs.mloop,green:prefs.green,ciMode:prefs.ciMode,snd:prefs.snd,ciStd:prefs.ciStd,ciCustom:prefs.ciCustom,bpm:prefs.bpm,run:prefs.run,loop:prefs.loop,freeTs:prefs.freeTs,unit:prefs.unit,show:prefs.show,tsrc:prefs.tsrc,down:$('cDown').checked,
   click:$('cClick').checked,accent:$('cAccent').checked,labels:$('cLabels').checked,paths:$('cPaths').checked,grid:$('cGrid').checked,props:$('cProps').checked}));
-  localStorage.setItem('rm_sections',JSON.stringify(sections)); }catch(e){} }
+  if(!ZERO||D.fromFiles||TEST_SRC) localStorage.setItem('rm_sections',JSON.stringify(sections)); }catch(e){} }   // with no show yet the sets these go by aren't here: what was saved stays
 
 /* ---------- meter (counts per measure) from the drill's measure numbers ---------- */
 const MPB=SETS.map(s=>{ if(/subset/i.test(s.m)) return 0; const x=s.m.match(/\d+/g); if(!x) return 0;
@@ -3128,7 +3137,7 @@ const scoreSrc=()=>mus.sc==='rec'&&recEl?'rec':'synth', audWord=()=>!mus.on?'OFF
 $('bMusic').onclick=()=>{ if(!mus.on) setMusic(scoreSrc()); else if(!mus.part&&window.fcPart&&fcPart.can()) setMusic('part'); else setMusic('off'); };
 $('mVol').oninput=()=>{ mus.vol=+$('mVol').value; $('mVolV').textContent=mus.vol; if(MOUT) MOUT.gain.value=Math.pow(mus.vol/100,1.6)*1.4; if(recEl) recEl.volume=mus.vol/100; musSave(); };
 // the recording is kept on this device (IndexedDB), never uploaded
-function idb(){ return new Promise((res,rej)=>{ try{ const r=indexedDB.open(SBX.on?'sb_rm_audio':'rm_audio',1); r.onupgradeneeded=()=>r.result.createObjectStore('f'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); }
+function idb(){ return new Promise((res,rej)=>{ try{ const r=indexedDB.open(SBX.demo?'demo_rm_audio':SBX.on?'sb_rm_audio':'rm_audio',1); r.onupgradeneeded=()=>r.result.createObjectStore('f'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); }
 async function recPut(blob,name){ try{ const db=await idb(); const tx=db.transaction('f','readwrite'); tx.objectStore('f').put({blob,name},'rec'); }catch(e){} }
 async function recGet(){ try{ const db=await idb(); return await new Promise(res=>{ const q=db.transaction('f').objectStore('f').get('rec'); q.onsuccess=()=>res(q.result); q.onerror=()=>res(null); }); }catch(e){ return null; } }
 async function recDel(){ try{ const db=await idb(); db.transaction('f','readwrite').objectStore('f').delete('rec'); }catch(e){} }
@@ -3653,7 +3662,7 @@ function apUI(){ const now=AP.edit?SETS.find(s=>s.key===AP.edit):null, dup=!AP.e
   { const e=b.querySelector('.sel'); if(e) b.scrollLeft=e.offsetLeft-b.offsetLeft-(b.clientWidth-e.offsetWidth)/2; }
   const k=+AP.ts.split('/')[0]*AP.meas, stay=s.foll?` · m. ${s.foll.m} stays m. ${s.foll.m}`:'';
   $('apNote').innerHTML=dup?'There is already a set 0. Tap it in the list to make it longer.':`<b>${k} counts</b> ${s.at===0&&(apFirst()||now&&now.nm)?'at the start of the show':s.prev?`after m. ${c2Esc(s.prev.m)}`:''}${s.foll?stay:' · at the end of the show'}`; }
-function openAdd(o){ o=o||{}; if(rehRemote()){ FCLook.tell("Can't edit on remote"); return; } if(TEST_SRC||(SBX.on&&!D.fromFiles)||!D.fromFiles&&typeof EMBED==='string'){ FCLook.tell('Adding measures works on the real show, not a test show.'); return; }
+function openAdd(o){ o=o||{}; if(rehRemote()){ FCLook.tell("Can't edit on remote"); return; } if(TEST_SRC||(ZERO&&!D.fromFiles)||!D.fromFiles&&typeof EMBED==='string'){ FCLook.tell('Adding measures works on the real show, not a test show.'); return; }
   Object.assign(AP,{back:o.back||'',edit:null,where:'after',i:Math.max(apMin(),o.i??cur),meas:2,own:{}}); $('apText').value='';
   const ad=o.edit&&apAdd(o.edit); if(ad){ Object.assign(AP,{edit:ad.l,meas:ad.meas,ts:ad.ts}); AP.bpm=Math.round(ad.bpm/apDot()); $('apText').value=ad.lab||''; } else apMusic();
   $('addScrim').hidden=false; $('addPop').hidden=false; apUI();
@@ -3845,7 +3854,7 @@ function fileRows(){ const box=$('fileRows'); box.innerHTML='';
     if(onch) s.onchange=()=>onch(s.value,s);
     const st=document.createElement('span'); st.className='fs'+(status==='MISSING'?' miss':status==='NEW'?' new':''); st.textContent=status;
     r.append(l,s,st); if(sub){ const d=document.createElement('span'); d.className='fsub'; d.textContent=sub; r.appendChild(d); } box.appendChild(r); };
-  if(SBX.on&&!TEST_SRC&&!D.fromFiles){ box.textContent='No drill or music yet.'; return; }
+  if(ZERO&&!TEST_SRC&&!D.fromFiles){ box.textContent='No drill or music yet.'; return; }
   const later=['x','— newer files on Drive will show up here —',true];
   row('Drill',[['a',`${D.title||'Show'} · Pyware drill`],later],'ACTIVE',`${P.length} performers · ${SETS.filter(s=>!s.added).length} sets`+(SETS.some(s=>s.added)?` + ${SETS.filter(s=>s.added).length} added by you`:''));
   const names=D.fromFiles?MV.filter(m=>m.score&&!/^Added by director/.test(m.score)).map(m=>m.score):['Parts 1 & 2','Part 3.1','Part 4','Part 5'];
@@ -5797,7 +5806,7 @@ try{ const pr=JSON.parse(localStorage.getItem('rm_prefs')||'{}'); if(pr.green!==
 const SETPROG=new Set(['ssOpen','ssuOpen','tsrcSeg','secList','admin']);
 function setTab(t){ if(STU) t='field'; SETT=t; try{ localStorage.setItem('rm_settab',t); }catch(e){} const d=$('settings'); if(!d) return;
   d.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('sel',b.dataset.t===t));
-  let adm=false; [...d.children].forEach(el=>{ if(el.id==='setTabs'||el.id==='verRow'||el.id==='tstRow'||el.classList.contains('dhead')||el.classList.contains('sfoot')){ el.hidden=false; return; }
+  let adm=false; [...d.children].forEach(el=>{ if(el.id==='setTabs'||el.id==='verRow'||el.id==='showRow'||el.id==='tstRow'||el.classList.contains('dhead')||el.classList.contains('sfoot')){ el.hidden=false; return; }
     if(el.classList.contains('admhead')) adm=true;
     const prog=adm||SETPROG.has(el.id)||(el.querySelector&&[...SETPROG].some(id=>el.querySelector('#'+id)));
     el.dataset.tab=prog?'prog':'field'; el.hidden=el.dataset.tab!==t; });
@@ -6145,7 +6154,7 @@ async function chkNew(only){ if(CHK_BUSY) return; CHK_BUSY=true; CHK_MSG=''; aps
   CHK_BUSY=false; if(!only){ if(any>bad){ GD.scanned=Date.now(); gdSave(); }
     const l=[g&&g+' new in Google Drive',y&&y+' new on YouTube'].filter(Boolean).join(' · '); CHK_MSG=!any?'Add a link below first':l||(bad?'':'Nothing new')||''; if(bad) CHK_MSG+=(CHK_MSG?' · ':'')+(any===bad?'Could not check, see below':'Some could not be checked, see below'); }
   apsRender();
-  if(SBX.on&&!D.fromFiles&&APS&&!GD.asked&&GD.id&&!GD_MSG&&((GD.files.Drill||[]).length||(GD.files['Show Music']||[]).length)){ GD.asked=true; gdSave(); anaOpen(); } }
+  if(ZERO&&!D.fromFiles&&APS&&!GD.asked&&GD.id&&!GD_MSG&&((GD.files.Drill||[]).length||(GD.files['Show Music']||[]).length)){ GD.asked=true; gdSave(); anaOpen(); } }
 // the show analysis (fc-show.js): loaded the first time it is needed. A new band's first files open it by themselves
 let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=133'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
 async function anaOpen(){ try{ await anaLib(); }catch(e){ FCLook.tell('The show analysis needs the internet. Check the connection and try again.'); return; } if(playing) stop(); const use=k=>(GD.files[k]||[]).filter(f=>GD.sel[f.id]);
@@ -6157,10 +6166,6 @@ addEventListener('load',()=>setTimeout(async()=>{ const L=localStorage; try{ if(
 // the first time a show is opened after the analysis: Drill, first set, with names, paths, props and grid showing. A phone held upright has no Drill, so it gets it when it is turned
 addEventListener('load',()=>setTimeout(()=>{ if(!D.fromFiles||!localStorage.getItem('fc_showopen')) return; localStorage.removeItem('fc_showopen'); try{ ['cLabels','cPaths','cProps','cGrid'].forEach(k=>{ if($(k)) $(k).checked=true; }); applyGrid(); fcMode('field'); const up=innerWidth<=innerHeight; if(!up) fcGo('drill'); metLoadRun('show',true); goSet(0); save();
   if(up){ const turn=()=>setTimeout(()=>{ if(innerWidth<=innerHeight) return; removeEventListener('resize',turn); if(!playing&&!testing&&FC.mode==='field'&&RUN.id==='show'){ fcGo('drill'); goSet(0); } },250); addEventListener('resize',turn); } }catch(e){ console.warn(e); } },0));
-// back to the show that came with the app: the director's work goes along
-async function anaBack(){ if(!await FCLook.yes('Put back the show that came with the app? Your chains, plans and recordings stay. To get the new show again, run ANALYZE.','Put it back')) return; if(playing) stop();
-  localStorage.setItem('fc_showprev',liteShow()); ['fc_show','fc_showsrc','fc_showopen'].forEach(k=>localStorage.removeItem(k)); location.reload(); }
-const liteShow=()=>{ const D=builtShow(); return JSON.stringify({title:D.title,files:1,sets:D.sets.map(s=>({l:s.l,s:s.s,c:s.c,...(s.mus?{mus:1}:{})})),beats:D.beats.map(b=>b.slice(0,4)),rits:D.rits.map(r=>r.a)}); };
 async function gdLink(){ const v=await FCLook.ask('Paste the link to your Google Drive folder',GD.url||''); if(v==null||!v.trim()) return; const id=gdLinkId(v);
   if(!id){ await FCLook.tell('That isn’t a Google Drive folder link. In Drive, open the folder’s menu, tap Share, then Copy link.'); return; }
   if(id!==GD.id) GD={sel:{},files:{},seen:{}}; GD.id=id; GD.url=v.trim(); BR.drive=GD.url; try{ brSave(); }catch(e){} gdSave(); GD_MSG=''; await chkNew('gd'); }
@@ -6188,9 +6193,9 @@ function apsRender(){ const c=$('chkCard'), w=$('gdCard'), y=$('ytCard'); if(!c|
     h+=fh('Audio','Audio',F('Audio'),0)+(GD_SUBOPEN.Audio?fi(F('Audio'),0,'Audio'):'')+'</div>';
     if((GD.miss||[]).length) h+=`<small class="gdnote">No ${GD.miss.join(' or ')} folder in it yet. Make one in Google Drive with that name.</small>`;
     if(F('Drill').length||F('Show Music').length) h+=lkRow('Show analysis',D.fromFiles?'The app plays the show built from these files':'Reads the drill and scores and sets up the show','ANALYZE','ana','',CHK_BUSY);
-    if(!SBX.on&&D.fromFiles) h+=lkRow('Show before this one','The one that came with the app','PUT IT BACK','anab','',CHK_BUSY); else if(!SBX.on) h+='<small class="gdnote">The app plays the show built into this version, not these files.</small>'; }
+  }
   else if(!GD.id) h+='<small class="gdnote">Share the folder as “Anyone with the link” in Google Drive, then paste its link here.</small>';
-  w.innerHTML=h; w.querySelector('[data-a=gdl]').onclick=gdLink; const an=w.querySelector('[data-a=ana]'); if(an) an.onclick=()=>anaOpen(); const ab=w.querySelector('[data-a=anab]'); if(ab) ab.onclick=anaBack;
+  w.innerHTML=h; w.querySelector('[data-a=gdl]').onclick=gdLink; const an=w.querySelector('[data-a=ana]'); if(an) an.onclick=()=>anaOpen();
   w.querySelectorAll('.gdfh').forEach(b=>b.onclick=()=>{ const s=b.dataset.s; GD_SUBOPEN[s]=!GD_SUBOPEN[s]; apsRender(); });
   w.querySelectorAll('input[data-f]').forEach(i=>i.onchange=()=>{ GD.sel[i.dataset.f]=i.checked; gdSave(); apsRender(); });
   y.innerHTML='<div class="sl">YouTube Playlists</div>'+YTP.map(([k,nm])=>{ const p=YT[k]; return lkRow(nm,!p?'No playlist yet':p.vids?nOf(p.vids.length,'video')+(p.nw?` · <b class="ynw">${p.nw} NEW</b>`:'')+(p.hid?` · ${p.hid} private, can’t be shown`:''):'youtube.com/playlist?list='+gdEsc(p.id.slice(0,4))+'…',p?'CHANGE':'ADD LINK',k,YT_MSG[k],CHK_BUSY); }).join('');
@@ -6625,7 +6630,7 @@ setTimeout(()=>fcCheck(false),2500);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') fcCheck(false); });
 
 /* ================= TEST SETTINGS: a closed menu, the last thing in Settings (free and paid) =================
-   TESTING: which version this phone shows, Free or Paid. SETUP: Standard (the app as it is) or the Sandbox (a blank band to set up). SANDBOX: start over.
+   TESTING: which version this phone shows, Free or Paid. Which show (My band, Demo, Sandbox) is at the top of the paid Settings; the free version has it here.
    The picks are remembered on the phone; the Sandbox keeps its own. For testing only: it does not lock anything.
    BEFORE OPENING THE APP TO THE PUBLIC: take out this block, the SBX block and everything that asks it, the fc_testver line by the loading screen, and #msTst in the free Settings. */
 function fcHalt(){ try{ if(testing){ if(C2.on) c2Stop(); else testStop(); } if(playing) stop(); }catch(e){} }
@@ -6634,8 +6639,16 @@ function fcTestView(v){ if(v===(STU?'student':'director')) return; fcHalt(); try
 function fcTestVer(v){ if(v===(METONLY?'free':'paid')) return; fcHalt();
   try{ localStorage.setItem('fc_testver',v); if(v==='free') localStorage.removeItem('fc_testview'); if(v==='free') sessionStorage.setItem('fc_metonly','1'); else sessionStorage.removeItem('fc_metonly'); }catch(e){}
   location.replace(v==='free'?location.pathname+'?metonly=1':SBX.on&&!localStorage.getItem('fc_sbdone')?'/admin/':location.pathname); }
-function fcSetupPick(sand){ if(sand===SBX.on) return; fcHalt(); SBX.pick(sand);
-  location.replace(sand&&!SBX.box('fc_sbdone')&&SBX.box('fc_testver')!=='free'?'/admin/':location.pathname); }
+const fcShowNow=()=>SBX.demo?'demo':SBX.on?'box':'std', FCSHOWS=[['std','My band'],['demo','Demo'],['box','Sandbox']];
+async function fcSetupPick(v){ if(v===fcShowNow()) return;
+  if(v==='demo'){ try{ const r=await fetch('/demo.js'); if(!r.ok) throw 0; }catch(e){ FCLook.tell('The Demo needs the internet the first time you open it on this device.'); return; } }   // the service worker keeps it from then on
+  fcHalt(); if(v==='demo'||SBX.demo) await fcDemoClean(); SBX.pick(v==='demo'?'demo':v==='box');   // the Demo starts fresh every time it is opened
+  location.replace(v==='box'&&!SBX.box('fc_sbdone')&&SBX.box('fc_testver')!=='free'?'/admin/':location.pathname); }
+// START FRESH: what was changed in the Demo goes, and nothing else
+async function fcDemoClean(){ try{ await new Promise(ok=>{ const r=indexedDB.deleteDatabase('demo_rm_audio'); r.onsuccess=r.onerror=r.onblocked=ok; }); }catch(e){} SBX.fresh(); }
+async function fcFresh(){ fcHalt(); await fcDemoClean(); location.replace(location.pathname); }
+const fcAskFresh=async()=>{ if(await FCLook.yes('Put the Demo back to the way it started? Your own band isn’t touched.','Yes, start fresh')) fcFresh(); };
+const fcAskOver=()=>fcRemote.ask('SANDBOX',window.FCSave&&FCSave.ready?'Yes, on all devices':'Yes, start over',fcStartOver);
 // Start over: the Sandbox's own saved data and recording go; Standard and everything in Google Drive stay
 async function fcStartOver(){ fcHalt(); if(window.FCSave) try{ await FCSave.over(); }catch(e){} try{ const db=await idb(); await new Promise(ok=>{ const x=db.transaction('f','readwrite'); x.objectStore('f').clear(); x.oncomplete=x.onerror=x.onabort=ok; }); }catch(e){} SBX.wipe(); location.replace('/admin/'); }
 let TSET_OPEN=false;
@@ -6650,15 +6663,22 @@ function fcTestHTML(free){ const pk=free?'pk':'sel', seg=(k,o,c)=>`<div class="$
   return `<div class="tsh" role="button" tabindex="0" aria-expanded="${TSET_OPEN}"><div class="${free?'lb':'sl'}">${free?'TEST SETTINGS':'Test settings'}</div><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="${TSET_OPEN?'M4 8l7 7 7-7':'M8 4l7 7-7 7'}"/></svg></div>`+(TSET_OPEN?
     row('Testing','Which version this phone shows',seg('ver',[['free','Free'],['paid','Paid']],METONLY?'free':'paid'))+
     row('View',free?'Pick Paid first':'What a student or a director sees',seg('view',[['student','Student',free?'disabled':''],['director','Director',free?'disabled':'']],free?'':STU?'student':'director'),free)+
-    row('Setup',SBX.on?'Your test band':'Your real show',seg('set',[['std','Standard'],['box','Sandbox']],SBX.on?'box':'std'))+
-    row('Sandbox',SBX.on?'Saves as you go':'Pick Sandbox first',seg('over',[['','Start over',SBX.on?'':'disabled']]),!SBX.on):''); }
+    (free?row('Show','My band, or the Sandbox',seg('set',[['std','My band'],['box','Sandbox']],fcShowNow()))+row('Sandbox',SBX.on?'Saves as you go':'Pick Sandbox first',seg('over',[['','Start over',SBX.on?'':'disabled']]),!SBX.on):''):''); }
 function fcTestWire(e,free){ e.innerHTML=fcTestHTML(free);
   const h=e.querySelector('.tsh'); h.onclick=()=>{ TSET_OPEN=!TSET_OPEN; fcTestWire(e,free); if(TSET_OPEN) (e.closest('dialog')||e.parentElement).scrollTop=1e6; }; h.onkeydown=k=>{ if(k.key==='Enter'||k.key===' '){ k.preventDefault(); h.onclick(); e.querySelector('.tsh').focus(); } };
-  e.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ const k=b.dataset.k, v=b.dataset.v; if(k==='ver') fcTestVer(v); else if(k==='view') fcTestView(v); else if(k==='set') fcSetupPick(v==='box');
-    else fcRemote.ask('SANDBOX',window.FCSave&&FCSave.ready?'Yes, on all devices':'Yes, start over',fcStartOver); }); }
+  e.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ const k=b.dataset.k, v=b.dataset.v; if(k==='ver') fcTestVer(v); else if(k==='view') fcTestView(v); else if(k==='set') fcSetupPick(v); else fcAskOver(); }); }
 function fcTestRow(){ const d=$('settings'); if(!d||$('tstRow')) return; const r=document.createElement('div'); r.className='srow tset'; r.id='tstRow'; fcTestWire(r,false);
   const f=d.querySelector('.sfoot'); if(f) f.before(r); else d.append(r);
-  d.addEventListener('close',()=>{ TSET_OPEN=false; fcTestWire(r,false); }); }
+  d.addEventListener('close',()=>{ TSET_OPEN=false; fcTestWire(r,false); });
+  // WHICH SHOW: the first card in Settings, and a strip on the screen in the Demo and the Sandbox (the same look as the Remote strip)
+  const vr=$('verRow'); if(vr&&!STU){ const c=document.createElement('div'), n=fcShowNow(); c.className='srow'; c.id='showRow';
+    c.innerHTML=`<div class="sl">Show<br><small>My band is your own. Demo is a finished show. Sandbox starts empty.</small></div><div class="seg" role="group" aria-label="Show">${FCSHOWS.map(([v,l])=>`<button data-v="${v}" class="${v===n?'sel':''}" aria-pressed="${v===n}">${l}</button>`).join('')}</div>${SBX.demo||SBX.on?`<div class="seg shg"><button data-v="x">${SBX.demo?'Start fresh':'Start over'}</button></div>`:''}`;
+    c.querySelectorAll('button').forEach(b=>b.onclick=()=>b.dataset.v==='x'?(SBX.demo?fcAskFresh:fcAskOver)():fcSetupPick(b.dataset.v)); vr.after(c); }
+  if(!SBX.demo&&!SBX.on) return; const st=document.createElement('style'), tb=$('topBar'), s=document.createElement('div'), up=Array.from({length:32},(_,i)=>'#s'+i).join('');
+  st.textContent=`#showRow .shg{margin-top:8px}html body.pc.fc-field #shStrip:not(${up}){position:fixed;right:14px;top:calc(14px + var(--pcT,0px));width:330px;z-index:60;visibility:visible!important}html body.lay-phoneL #shStrip:not(${up}),html body.pc:not(.fc-field) #shStrip:not(${up}){display:none}`; document.head.appendChild(st);
+  s.id='shStrip'; s.className='fcstrip'; s.innerHTML=`<span>${SBX.demo?'DEMO':'SANDBOX'}</span><button>${SBX.demo?'Start fresh':'Start over'}</button><button>Switch</button>`; tb.parentNode.insertBefore(s,tb.nextSibling);
+  const [a,b]=s.querySelectorAll('button'); a.onclick=SBX.demo?fcAskFresh:fcAskOver;
+  b.onclick=()=>{ const o=FCLook.popup(`<div class="ls">${FCSHOWS.map(([v,l])=>`<button data-v="${v}" class="${v===fcShowNow()?'on':''}">${v===fcShowNow()?FCLook.icon('✓')+' ':''}${l}</button>`).join('')}</div>`,()=>{}); o.querySelectorAll('button').forEach(x=>x.onclick=()=>{ o.fcEnd(null); fcSetupPick(x.dataset.v); }); }; }
 
 /* ================= Met Only (free, no account) =================
    Same screen and same engine as the main app. Opened from the test site's Metronome Only tile as Rehearsal.html?metonly=1.
@@ -7081,7 +7101,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
 <script src="/fc-music.js?v=133"></script>
 <script>
 // a director signed in on this device: keep the setup and the show the same as on their other devices (fc-save.js). Everyone else never loads it
-if(!METONLY&&!STU&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=133'; document.head.appendChild(s); }
+if(!METONLY&&!STU&&!SBX.demo&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=133'; document.head.appendChild(s); }
 </script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================
@@ -7114,9 +7134,9 @@ const css=document.createElement('style'); css.textContent=`
  #rmPop .wt i{width:8px;height:8px;border-radius:50%;background:#cfdcec;border:1px solid #5d6773}
  #rmPop .er{font:600 13px system-ui;color:#b3261e;margin-top:8px;min-height:16px}
  #rmPop .big{font:700 20px system-ui;color:#1c2733;padding:10px 0}
- #rmStrip{display:flex;align-items:center;gap:8px;height:32px;box-sizing:border-box;flex:none;padding:0 4px 0 10px;background:#e8eef5;border:1px solid var(--mo-main,#253d56);border-radius:8px;color:var(--mo-main,#253d56);font:700 12px/1 system-ui;letter-spacing:.06em}
- #rmStrip span{flex:1}#rmStrip i{width:8px;height:8px;border-radius:50%;background:#2e8b57}#rmStrip i.off{background:#cfdcec;border:1px solid #5d6773}
- html body #rmStrip button:not(#a#b#c){height:24px;padding:0 10px;border:1px solid var(--mo-main,#253d56)!important;box-shadow:none!important;border-radius:6px!important;background:#fff!important;color:var(--mo-main,#253d56)!important;font:700 12px system-ui}
+ .fcstrip{display:flex;align-items:center;gap:8px;height:32px;box-sizing:border-box;flex:none;padding:0 4px 0 10px;background:#e8eef5;border:1px solid var(--mo-main,#253d56);border-radius:8px;color:var(--mo-main,#253d56);font:700 12px/1 system-ui;letter-spacing:.06em}
+ .fcstrip span{flex:1}#rmStrip i{width:8px;height:8px;border-radius:50%;background:#2e8b57}#rmStrip i.off{background:#cfdcec;border:1px solid #5d6773}
+ html body .fcstrip button:not(#a#b#c){height:24px;padding:0 10px;border:1px solid var(--mo-main,#253d56)!important;box-shadow:none!important;border-radius:6px!important;background:#fff!important;color:var(--mo-main,#253d56)!important;font:700 12px system-ui}
  html body .c2sq.rmcur:not(#a#b#c){box-shadow:inset 0 0 0 3px #2e8b57!important}`;
 document.head.appendChild(css);
 // ---------- popups (the standard choice popup: dimmed screen, white card, tap outside closes) ----------
@@ -7185,7 +7205,7 @@ function stopES(){ if(RM.es){ RM.es.close(); RM.es=null; } }
 // ---------- the strip on both phones ----------
 function strip(){ let s=document.getElementById('rmStrip');
   if(!RM.code){ if(s) s.remove(); document.body.classList.remove('rmOn'); return; }
-  if(!s){ s=document.createElement('div'); s.id='rmStrip'; const tb=document.getElementById('topBar'); tb.parentNode.insertBefore(s,tb.nextSibling); }
+  if(!s){ s=document.createElement('div'); s.id='rmStrip'; s.className='fcstrip'; const tb=document.getElementById('topBar'); tb.parentNode.insertBefore(s,tb.nextSibling); }
   document.body.classList.add('rmOn');
   s.innerHTML=`${ICO}<span>${RM.role==='remote'?'REMOTE':'MAIN'}</span><i class="${RM.linked&&RM.es&&RM.es.readyState!==2?'':'off'}"></i><button>End</button>`;
   s.querySelector('button').onclick=()=>end(true); }
@@ -7234,7 +7254,7 @@ function paint(){ const st=RM.st; if(!st||RM.role!=='remote') return;
 function send(k,v){ if(!RM.code) return; api(RM.code,'/cmd','POST',{k,v:v===undefined?null:v,t:{'.sv':'timestamp'}}).catch(()=>{ strip(); }); }
 const isRemote=()=>RM.role==='remote'&&!!RM.code;
 // presses on the remote phone go to the main phone (capture: before the button's own action runs)
-document.addEventListener('click',e=>{ if(!isRemote()) return; const t=e.target.closest('button'); if(!t||t.closest('#rmPop,#rmStrip,#moSet,#fcPop')) return;
+document.addEventListener('click',e=>{ if(!isRemote()) return; const t=e.target.closest('button'); if(!t||t.closest('#rmPop,#rmStrip,#shStrip,#moSet,#fcPop')) return;
   let k=null,v,local=false;
   if(t.id==='fGo2') k='go';
   else if(t.closest('#nudgeBar')){ if(fPage!=='chain') return;   // on the dial these press the dial's own buttons, which send themselves
