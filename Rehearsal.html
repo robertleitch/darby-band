@@ -2464,10 +2464,10 @@ function ciPopup(){ const pop=$('ciPop'), on=view==='drill'&&playing&&preroll>0;
    Names the app can't place ("A Brass", "Back Tubas") still get a bar, marked "who?".
    Anyone not mentioned is split by the coordinates into "Others moving" / "Others holding". */
 const KEYS=[[/wood\s*winds?/i,p=>SEC[p.n]==='ww'],[/\bwinds?\b/i,p=>SEC[p.n]==='ww'||SEC[p.n]==='brass'],[/\bbrass\b/i,p=>SEC[p.n]==='brass'],
-  [/\bperc(ussion)?\b|\bbattery\b|\bdrums?\b/i,p=>SEC[p.n]==='perc'],[/\bguards?\b|\bcolor ?guard\b/i,p=>SEC[p.n]==='guard'],[/\btubas?\b|\bsousa/i,p=>p.n==='Tuba'],
-  [/\btrumpets?\b/i,p=>p.n==='Trumpet'],[/\btrombones?\b/i,p=>p.n==='Trombone'],[/\bmellos?(phones?)?\b/i,p=>p.n==='Mello'],[/\bbaritones?\b|\beuphs?/i,p=>p.n==='Baritone'],
-  [/\bflutes?\b|\bpiccs?/i,p=>p.n==='Flute'],[/\bclarinets?\b/i,p=>p.n==='Clarinet'],[/\bsax(es|ophones?)?\b/i,p=>/Sax/.test(p.n)],[/\bsnares?\b/i,p=>p.n==='Snare'],
-  [/\bbass ?drums?\b/i,p=>p.n==='Bass Drum'],[/\btenors?\b/i,p=>p.n==='Tenor']];
+  [/\bperc(ussion)?\b|\bbattery\b|\bdrums?\b/i,p=>SEC[p.n]==='perc'],[/\bguards?\b|\bcolor ?guard\b/i,p=>SEC[p.n]==='guard'],[/\btubas?\b|\bsousa/i,p=>/tuba|sousa|contra/i.test(p.n)],
+  [/\btrumpets?\b/i,p=>/trumpet|cornet/i.test(p.n)],[/\btrombones?\b/i,p=>/trombone/i.test(p.n)],[/\bmellos?(phones?)?\b/i,p=>/mello/i.test(p.n)],[/\bbaritones?\b|\beuphs?/i,p=>/bariton|euph/i.test(p.n)&&!/sax/i.test(p.n)],
+  [/\bflutes?\b|\bpiccs?/i,p=>/flute|picc/i.test(p.n)],[/\bclarinets?\b/i,p=>/clarinet/i.test(p.n)],[/\bsax(es|ophones?)?\b/i,p=>/sax/i.test(p.n)],[/\bsnares?\b/i,p=>/snare/i.test(p.n)],
+  [/\bbass ?drums?\b/i,p=>/^bass(es| ?drums?)?$/i.test(p.n)],[/\btenors?\b/i,p=>/^tenors?( drums?)?$|^quads?$|^quints?$/i.test(p.n)]];
 const QUAL=/\b(a|b|c|d|back|front|new|desk|table|art|left|right|side|center|inner|outer|lead|feature|other than)\b/i;
 const LABEL=new Map(P.map((p,k)=>[p.l.toUpperCase(),k]));
 const PREFIX=(()=>{ const m={}; P.forEach(p=>{ const x=p.l.match(/^[A-Z]+/); if(x){ (m[p.n]=m[p.n]||{}); m[p.n][x[0]]=(m[p.n][x[0]]||0)+1; } }); const out={}; for(const n in m) out[n]=Object.entries(m[n]).sort((a,b)=>b[1]-a[1])[0][0]; return out; })();

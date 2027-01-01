@@ -104,7 +104,7 @@ async function check(S,tell,on=()=>true){ const bad=[]; if(S.first===null) retur
 // a page: {g: the shapes it uses, s: its lines of music}. From this device, else from the publisher (a student's phone), else drawn now
 async function fetchOne(k){ if(await raw(k)) return true; const b=api.source&&await api.source(k); if(b) await keep(k,b); return !!b; }
 async function get(S,kind,w){ if(typeof S==='string') return fetchOne(S); const k=pid(S,kind,w); let b=await raw(k); if(!b&&api.source){ b=await api.source(k); if(b) await keep(k,b); } if(!b){ await make(S,kind,[w]); b=await raw(k); } if(!b) throw new Error('gone'); return JSON.parse(await unzip(b)); }
-async function notes(S,i){ const k=`${S.h}|n${i}`; let b=await raw(k); if(!b&&api.source){ b=await api.source(k); if(b) await keep(k,b); } if(!b){ const x=await source(S.h); if(!x) throw new Error('gone'); await add(await unzip(x),{M:S0(S)}); b=await raw(k); } return JSON.parse(await unzip(b)); }
+const redo={}; async function notes(S,i){ const k=`${S.h}|n${i}`; let b=await raw(k); if(!b&&api.source){ b=await api.source(k); if(b) await keep(k,b); } if(!b){ const x=await source(S.h); if(!x) throw new Error('gone'); await (redo[S.h]=redo[S.h]||(async()=>add(await unzip(x),{M:S0(S)}))()); b=await raw(k); } return JSON.parse(await unzip(b)); }
 const S0=S=>Array.from({length:S.n},(_,i)=>({lab:String(S.first+i),ts:'4/4',q:4,reh:S.marks.includes(S.first+i)?'1':''}));   // only the notes are wanted again
 const plan=(mus,o={})=>mus.mv.flatMap(S=>S&&S.first!==null?[...S.P.map((p,i)=>[S,'p'+i,PW]),...(o.scores===false?[]:[[S,'full',FW],...FAM.filter(f=>S.P.some(p=>p.f===f)).map(f=>[S,f,SW])])]:[]);
 // everything not drawn yet, the instrument in use first. Runs by itself after a show opens
