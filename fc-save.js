@@ -82,9 +82,14 @@ async function sync(m){ m=m||MODE; if(!A||!A.ready) return; if(busy){ again=true
       if(!clash) break; }
     err=''; }
   catch(e){ err=e.net?'':e.out?e.message:'Couldn’t save to your account. '+e.message; if(!e.net) console.error(e); off=!!e.net; busy=false; tell(); return; }
-  busy=false; off=false; if(reload){ location.reload(); return; } tell(); if(again){ again=false; sync(m); } else drvGo();
+  busy=false; off=false; if(reload){ location.reload(); return; } tell(); if(again){ again=false; sync(m); } else drvGo(); scoreUp().catch(e=>{ if(!e.net) console.error(e); });
   if(ask){ asked=ask.u; if(await FCLook.yes(`There’s a newer save from your ${ask.by}. Open it here?`,'Open it')){ for(const p of PNAMES){ const r=headOf((await read([at(m,p)],HEAD))[at(m,p)]), x=(meta()[m]||{})[p]||{}; if(r&&r.u!==x.u) take(m,p,await pull(m,p)); } location.reload(); } } }
 let off=false;
+/* THE SCORE FILES the sheet music is drawn from (fc-pages.js): kept once, by their own number (made from the file, so it never changes), at directors/<account>/scores/<number>. Another device gets them from here and draws its own pages */
+const scAt=h=>`${DOCS}/directors/${A.uid}/scores/${h}`, scIn=m=>{ const D=rj(PRE[m]+'fc_show'); return D&&D.mus?D.mus.mv.filter(Boolean).map(s=>s.h):[]; };
+async function scoreUp(){ if(!window.FCPages||!A) return; const up=new Set(rj('fc_scup_'+A.uid)||[]); for(const h of scIn(MODE)){ if(up.has(h)||playingNow()) continue; const b=await FCPages.xml(h); if(!b||b.length>1e6) continue; try{ await write(scAt(h),{z:{bytesValue:b64(b)}},{exists:false}); }catch(e){ if(![409,412,400].includes(e.code)) throw e; } up.add(h); wj('fc_scup_'+A.uid,[...up]); } }
+async function score(h){ if(!A||!A.ready) return null; const n=scAt(h), d=(await read([n]))[n], z=d&&fv(d,'z'); return z?un64(z):null; }
+async function scoreGone(l){ const std=new Set(scIn('std')), g=l.filter(h=>!std.has(h)); for(const h of g) await call(FS+DOCS+':commit',await auth(J({writes:[{delete:scAt(h)}]}))); if(g.length) wj('fc_scup_'+A.uid,(rj('fc_scup_'+A.uid)||[]).filter(h=>!g.includes(h))); }
 
 /* ---------------- the first time on a device ---------------- */
 // what the account has: the newest of Standard and the Sandbox, or null if nothing is saved yet
@@ -100,7 +105,7 @@ async function first(){ ready(); for(const m in PRE) if(has(m)) await sync(m); i
 async function open(f){ if(A.ready){ for(const m in PRE) await sync(m); } else { const got=[]; for(const m in PRE) for(const p of PNAMES){ const x=await pull(m,p); if(x) got.push([m,p,x]); } got.forEach(([m,p,x])=>take(m,p,x)); ready(); }
   R.set(PRE[f.mode]+'fc_testver','paid'); if(f.mode==='sb') R.set('sb:fc_sbdone','1'); SBX.pick(f.mode==='sb'); sessionStorage.removeItem('fc_metonly'); location.replace('/Rehearsal.html'); }
 // the Sandbox's START OVER: its shelf on the server is emptied too, or the next look would bring the old band back
-async function over(){ if(!A||!A.ready) return; const c=Date.now(); PNAMES.forEach(p=>putMeta('sb',p,{...(meta().sb||{})[p],c})); for(const p of PNAMES){ const n=at('sb',p), r=headOf((await read([n],HEAD))[n]); if(r) await push('sb',p,'','0',r,c); } }
+async function over(){ if(!A||!A.ready) return; await scoreGone(scIn('sb')).catch(e=>console.error(e)); const c=Date.now(); PNAMES.forEach(p=>putMeta('sb',p,{...(meta().sb||{})[p],c})); for(const p of PNAMES){ const n=at('sb',p), r=headOf((await read([n],HEAD))[n]); if(r) await push('sb',p,'','0',r,c); } }
 
 /* ---------------- the copy in Google Drive: SETUP > AppData, scrambled with a key only the account can open ---------------- */
 let D=null, dt=0, drvErr=''; const DN=()=>`${DOCS}/directors/${A.uid}/private/drive`;
@@ -135,7 +140,7 @@ async function drvRead(m){ if(!D) await drvLoad(); const t=drvPass()||(await drv
 
 const begin=()=>setTimeout(()=>{ sync(); if(A&&A.drv&&!D) drvLoad().then(tell,()=>{}); },600);
 if(A&&A.ready){ document.readyState==='complete'?begin():addEventListener('load',begin); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) sync(); }); addEventListener('online',()=>sync()); }
-return {signIn,finish,find,first,open,signOut,sync,over,drvOn,drvRead,drvUpdate:()=>drvGo(true), drvLib,
+return {signIn,finish,find,first,open,signOut,sync,over,score,drvOn,drvRead,drvUpdate:()=>drvGo(true), drvLib,
   // before leaving the page with a new show: get Google's pass while there is a tap to ask with
   async drvPrep(){ if(A&&A.ready&&A.drv&&!drvPass()) try{ await drvLib(); await drvAsk(); }catch(e){} }, mine:()=>Object.keys(PRE).some(has), dev:DEV, watch:f=>subs.push(f),get bin(){ return !!bin; },get err(){ return err; },get on(){ return !!A; },get ready(){ return !!(A&&A.ready); },get email(){ return A?A.email:''; },
   // what the status lines say

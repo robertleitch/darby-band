@@ -6637,7 +6637,7 @@ function fcTestVer(v){ if(v===(METONLY?'free':'paid')) return; fcHalt();
 function fcSetupPick(sand){ if(sand===SBX.on) return; fcHalt(); SBX.pick(sand);
   location.replace(sand&&!SBX.box('fc_sbdone')&&SBX.box('fc_testver')!=='free'?'/admin/':location.pathname); }
 // Start over: the Sandbox's own saved data and recording go; Standard and everything in Google Drive stay
-async function fcStartOver(){ fcHalt(); if(window.FCSave) try{ await FCSave.over(); }catch(e){} try{ const db=await idb(); await new Promise(ok=>{ const x=db.transaction('f','readwrite'); x.objectStore('f').clear(); x.oncomplete=x.onerror=x.onabort=ok; }); }catch(e){} SBX.wipe(); location.replace('/admin/'); }
+async function fcStartOver(){ fcHalt(); if(window.FCSave) try{ await FCSave.over(); }catch(e){} try{ const db=await idb(); await new Promise(ok=>{ const x=db.transaction('f','readwrite'); x.objectStore('f').clear(); x.oncomplete=x.onerror=x.onabort=ok; }); }catch(e){} SBX.wipe(); try{ await FCPages.tidyUp(); }catch(e){} location.replace('/admin/'); }
 let TSET_OPEN=false;
 (function(){ const s=document.createElement('style'); s.textContent=`
 html body .tset:not(#a#b#c#d){display:block!important}
@@ -7078,6 +7078,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   const _f=$('dLzo').onclick; $('dLzo').onclick=()=>{ const k=spot(); if(!DL.fol&&dc.k<0&&k>=0&&dlState()==='show') go(k); else _f(); };
   window.fcSpot={at:spot,pick:pickSec,nice,ui}; setTab('field'); })();
 </script>
+<script src="/fc-pages.js?v=133"></script>
 <script src="/fc-music.js?v=133"></script>
 <script>
 // a director signed in on this device: keep the setup and the show the same as on their other devices (fc-save.js). Everyone else never loads it
