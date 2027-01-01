@@ -22,14 +22,14 @@ function posBuild(){ if(POS) return POS; HAS=!SBX.on&&!!MV[3]&&!MV[4]&&(MV[1].re
     if(t.mv===2&&t.ts==='2/4'&&!own){ if(half==null) half=0; n=42+(half>>2); half++; }   // set 49: the app has four 2/4 bars where the music has two of 4/4
     // a measure the director added has no music of its own: the page stays where it is
     const o=addAt(t.p)&&POS[POS.length-1], k=KEY[t.mv]||(o?o.mv:'m12'); if(o) n=o.n; const add=!!addAt(t.p);
-    POS.push({p:t.p,mv:k,n,b:t.b,bar:t.bar,ts:t.ts,j,add}); });
+    const w=t.x&&!o&&POS[POS.length-1]; POS.push({p:t.p,mv:w?w.mv:k,n:w?w.n:n,b:w?w.b:t.b,bar:w?w.bar:t.bar,ts:t.ts,j,add}); });   // t.x: counts with no music, the page waits on the last note
   SETS.forEach((s,i)=>{ const g=!own&&GAP[s.l]; if(!g||!i) return; const A=SETS[i-1].s, tot=g.slice(1).reduce((x,y)=>x+y[1],0), k=(s.s-A)/tot; if(POS.some(q=>q.p>A+1e-6&&q.p<=s.s+1e-6)) return; let c=0;
     g.slice(1).forEach(([n,len])=>{ POS.push({p:A+1+c*k,mv:g[0],n,b:1,bar:len,ts:'',j:null}); c+=len; }); });
   POS.sort((x,y)=>x.p-y.p); let o=null, c=0;   // an added measure after printed bar 40 is 40.01, 40.02 ... (0.01 before the first bar; after bar 26 at the very end)
   POS.forEach((q,i)=>{ if(!q.add){ o=q; c=0; return; } if(q.b===1) c++; const l=o||POS.find(z=>!z.add); q.mv=l.mv; q.n=Math.round(((o?(o.mv==='m5'&&o.n>=21?26:o.n):0)+c/100)*100)/100; }); return POS; }
 // the printed measures between two sets ("m. 1–53"; bare: only the numbers), or of the app's beats j1 to j2. Nothing when this show has no music here
 const spanOf=(l,ends)=>{ const r=[]; l.forEach(q=>{ const x=r[r.length-1]; if(x&&x.mv===q.mv) x.z=q.n; else r.push({mv:q.mv,a:q.n,z:q.n}); }); return r.map(x=>{ const z=ends&&x.mv==='m5'&&x.z>=21?26:x.z; return x.a===z?String(z):x.a+'–'+z; }); };   // the last page goes on to m. 26 after the drill's last beat
-window.fcMuWhere=(a,z,bare)=>{ const l=posBuild(); if(!HAS) return ''; const A=SETS[a].s, B=SETS[z].s, r=spanOf(l.filter(q=>q.p>A+1e-6&&q.p<=B+1e-6),!bare); return bare?r.join(', '):r.map(x=>'m. '+x).join(', then '); };
+window.fcMuWhere=(a,z,bare)=>{ const l=posBuild(); if(!HAS) return ''; const A=SETS[a].s, B=SETS[z].s, r=spanOf(l.filter(btIn(A,B)),!bare); return bare?r.join(', '):r.map(x=>'m. '+x).join(', then '); };
 window.fcMuBars=(j1,j2)=>{ const l=posBuild(); return HAS?spanOf(l.filter(q=>q.j!=null&&q.j>=j1&&q.j<=j2)).join(', '):''; };
 const lastPos=c=>{ const a=posBuild(); let lo=-1, hi=a.length; while(hi-lo>1){ const m=(lo+hi)>>1; if(a[m].p<=c+1e-6) lo=m; else hi=m; } return lo; };
 // where the music is now: the sounding beat while it plays, else the beat PLAY would start on
@@ -41,7 +41,7 @@ function where(){ const a=posBuild(); let live=false, c=count, ci=false, gap=!me
   let i; if(live){ i=Math.max(0,lastPos(c)); if(!gap) while(i>0&&a[i].j==null) i--; } else { i=a.findIndex(q=>q.j!=null&&q.p>c+1e-6); if(i<0) i=a.length-1; }
   return {q:a[i],live,ci}; }
 const runId=()=>FC.metChain&&RUN.id?RUN.id:prefs.run||'show';
-function span(q){ const f=id=>{ const r=rangeOf(id), A=SETS[r[0]].s, B=SETS[r[1]].s; return posBuild().filter(x=>x.p>A+1e-6&&x.p<=B+1e-6); }; let l=[]; try{ l=f(runId()); }catch(e){} if(!l.length||(q&&!l.includes(q))) l=f('show'); return l; }
+function span(q){ const f=id=>{ const r=rangeOf(id), A=SETS[r[0]].s, B=SETS[r[1]].s; return posBuild().filter(btIn(A,B)); }; let l=[]; try{ l=f(runId()); }catch(e){} if(!l.length||(q&&!l.includes(q))) l=f('show'); return l; }
 
 /* ---------- the files ---------- */
 const FILES={}, MUV=120; let INFO=null, busyFiles=0;
