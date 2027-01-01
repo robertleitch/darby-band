@@ -9,7 +9,7 @@ const css=document.createElement('style'); css.textContent=`#ssu .ppn{margin:0 1
 #ssu .ppg span{display:flex;align-items:center;justify-content:center;height:40px;box-sizing:border-box;padding:0 2px 4px;border:1px solid transparent;border-image:var(--k-ch) 14 fill / 14px;font:italic 800 16px/1 "FC Head",system-ui!important;color:var(--k-main);white-space:nowrap}
 #ssu .ppg span.on{border-image-source:var(--k-act);color:#fff}
 #ssu .ppc{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid #cfdcec;font-size:16px!important}#ssu .ppc b{font-weight:600!important}#ssu .ppc span{color:#5d6773}`; document.head.appendChild(css);
-const off=()=>SBX.demo?'In the Demo nobody joins.':SBX.on?'In the Sandbox nobody joins. Nothing leaves this device.':!FCPub.code?'The band joins with a code. You get yours when you press PUBLISH in Show Setup.':'';
+const off=()=>SBX.demo?'In the Demo nobody joins.':!FCPub.code?'The band joins with a code. You get yours when you press PUBLISH in Show Setup.':'';
 const now=()=>off()?null:FCPub.people.last, count=()=>{ const x=now(); if(!x) return null; const on=new Set(x.on); return P.filter(p=>on.has(p.l.slice(0,12))).length; };
 const words=()=>{ const n=count(); return off()?'See who has joined':n===null?'See who has joined':`${n} of ${P.length} spots joined`; };
 const row=()=>off()?'':`<button class="deb" data-a="people"><span><b>People</b><small style="color:var(--muted)">${words()}</small></span><span aria-hidden="true">›</span></button>`;

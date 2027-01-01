@@ -17,7 +17,7 @@ const NOTEI=ic('<path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/
    the sets' counts add up exactly that way. A few sets have no beats in the app: their bars are listed in GAP, [printed bar, counts]. */
 const OWN=!!D.fromFiles, MUS=OWN&&window.FCPages&&D.mus||null, sNo=k=>+k.slice(1), KEY=OWN?(MUS?MUS.mv.map((_,i)=>'s'+i):[]):['m12','m3','m4','m5'], MAIN=OWN?'s0':'m3', GAP={'36':['m4',[1,4],[2,4],[3,4],[4,4]],'40':['m4',[16,3],[17,4]],'42A':['m4',[26,4],[27,4]],'43':['m4',[28,6],[29,6]],'51A':['m4',[49,2],[50,3],[51,2],[52,3],[53,2],[54,3],[55,2],[56,3]],'56A':['m5',[13,2]]};
 let POS=null, HAS=false;
-function posBuild(){ if(POS) return POS; HAS=OWN?!!MUS&&MUS.mv.some(Boolean):!SBX.on&&!!MV[3]&&!MV[4]&&(MV[1].reh||[]).join()==='7,10,14,19,22,26,30,33,36,41,44,48'; POS=[]; let half=null; const own=D.fromFiles;   // own: a show read from the band's files has the printed numbers already
+function posBuild(){ if(POS) return POS; HAS=OWN?!!MUS&&MUS.mv.some(Boolean):!!MV[3]&&!MV[4]&&(MV[1].reh||[]).join()==='7,10,14,19,22,26,30,33,36,41,44,48'; POS=[]; let half=null; const own=D.fromFiles;   // own: a show read from the band's files has the printed numbers already
   BT.forEach((t,j)=>{ let n=parseInt(t.m,10)||1; if(t.mv===2&&!own) n+=4;
     if(t.mv===2&&t.ts==='2/4'&&!own){ if(half==null) half=0; n=42+(half>>2); half++; }   // set 49: the app has four 2/4 bars where the music has two of 4/4
     // a measure the director added has no music of its own: the page stays where it is
@@ -480,7 +480,7 @@ window.fcPart={can:canPart,
   notes(now){ if(mus.on) nbLoad(); const k=[!!NB,mus.on&&mus.part&&!pv.on?'p:'+partNow():'s'].join(); if(k===nKey&&!now) return; const ch=k!==nKey; nKey=k; if(!ch) return; NOTES=buildNotes(); nNote=firstNoteFrom(count+.05); if(!now){ try{ mzStop(); }catch(e){} } },
   ui(){ const w=audWord(); [$id('dLmu'),$id('bMusic'),AU].forEach(e=>{ if(!e) return; let t=e.querySelector('span:not(.nt)')||[...e.childNodes].reverse().find(x=>x.nodeType===3); if(t&&t.textContent!==w){ t.textContent=w; } const l='Audio: '+w.toLowerCase(); if(e.getAttribute('aria-label')!==l) e.setAttribute('aria-label',l); });
     const c=canPart(); if(c!==couldPart){ couldPart=c; setMusicUI(); return; }
-    cls(AU,'on',mus.on); const h=!(!$id('dLmu').getClientRects().length&&FC.metChain&&RUN.id&&(OWN||!SBX.on)&&(D.notes||[]).length); if(AU.hidden!==h) AU.hidden=h;
+    cls(AU,'on',mus.on); const h=!(!$id('dLmu').getClientRects().length&&FC.metChain&&RUN.id&&(OWN||!SBX.zero)&&(D.notes||[]).length); if(AU.hidden!==h) AU.hidden=h;
     // beside the loop button; on a phone with no room there, right above it
     if(!h){ const B=$id('mcBar'), l=$id('lpB'), m=$id('mcSw'), tf=getComputedStyle(m).transform, w=l.offsetLeft-m.offsetLeft-(tf==='none'?0:new DOMMatrix(tf).e)-m.offsetWidth-8; if(l.offsetWidth){ const up=b.classList.contains('lay-phoneP')&&w<60; cls(B,'auUp',up); const v=Math.min(80,Math.max(60,w))+'px'; if(!up&&AU.style.getPropertyValue('--auw')!==v) AU.style.setProperty('--auw',v); } } else cls($id('mcBar'),'auUp',false); } };
 // PART with no instrument yet: ask for the drill spot or the part. Closed without an answer: back to OFF

@@ -1,7 +1,7 @@
 /* SHEET MUSIC FROM THE BAND'S OWN SCORE FILES. RUN hands each score (MusicXML) to add(); from then on every page Music shows is drawn from that file, on this device. No AI, nothing is sent anywhere, and nothing here knows any band.
    Used by the analysis (fc-show.js), by Music mode (fc-music.js) and by PUBLISH.
    A piece = one page width of one instrument in one score (or of the full score, or of a family), or one instrument's notes for PART playback, or the score file itself. Its name starts with the score's own number (h, made from
-   the file's content), so a page is always the right one: another version of the score is another number. Pieces are kept zipped in IndexedDB "fc_pages", shared by Standard and the Sandbox, and the ones no show uses any more are cleared.
+   the file's content), so a page is always the right one: another version of the score is another number. Pieces are kept zipped in IndexedDB "fc_pages", shared by all shows on this device, and the ones no show uses any more are cleared.
    A page that isn't there yet is drawn when it is asked for. Drawing waits while the metronome plays. */
 window.FCPages=(()=>{
 const DB='fc_pages', PW=[950,1700,2150,2550], FW=[5000,6700,8000], SW=[3000,4200], FAM=['w','b','d','f'], CHECK=1700;
@@ -58,7 +58,7 @@ async function addPdf(b,name,lib){ const h=[...new Uint8Array(await crypto.subtl
 
 /* ---------------- drawing ---------------- */
 let W=null, wid=0, wait={}, sent=new Set(), quiet=0; const hold={f:()=>false};
-function work(q){ clearTimeout(quiet); if(!W){ W=new Worker('/fc-pages-work.js?v=141'); sent=new Set(); W.onmessage=e=>{ const f=wait[e.data.id]; delete wait[e.data.id]; f&&f(e.data); }; W.onerror=e=>{ const l=wait; wait={}; W=null; for(const k in l) l[k]({err:'The drawing engine didn’t start. It needs a signal the first time.'}); }; }
+function work(q){ clearTimeout(quiet); if(!W){ W=new Worker('/fc-pages-work.js?v=142'); sent=new Set(); W.onmessage=e=>{ const f=wait[e.data.id]; delete wait[e.data.id]; f&&f(e.data); }; W.onerror=e=>{ const l=wait; wait={}; W=null; for(const k in l) l[k]({err:'The drawing engine didn’t start. It needs a signal the first time.'}); }; }
   return new Promise((ok,no)=>{ q.id=++wid; wait[q.id]=r=>{ quiet=setTimeout(()=>{ if(W&&!Object.keys(wait).length){ W.terminate(); W=null; } },20000); r.err?no(new Error(r.err)):ok(r); }; W.postMessage(q); }); }   // the engine leaves when there is nothing to draw: it takes a lot of memory
 let host=null; async function paper(){ if(host) return host; await Promise.all([400,500,600].map(w=>document.fonts.load(w+' 20px "FC Text"').catch(()=>{}))); const s=document.createElement('style'); s.textContent='@font-face{font-family:Leipzig;src:url(/leipzig.woff2) format("woff2")}#fcpH{position:fixed;left:-3000px;top:0;width:1000px;height:10px;overflow:hidden;visibility:hidden;pointer-events:none;contain:strict}#fcpH text,#fcpH tspan{font-family:"FC Text",Inter,sans-serif!important}#fcpH tspan[font-family="Leipzig"],#fcpH tspan[font-family="Leipzig"] *{font-family:Leipzig!important}'; document.head.appendChild(s);
   host=document.createElement('div'); host.id='fcpH'; host.setAttribute('aria-hidden','true'); document.body.appendChild(host); await document.fonts.load('20px Leipzig').catch(()=>{}); return host; }

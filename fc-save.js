@@ -1,12 +1,12 @@
 /* ONE COMMON PLACE: a director's setup and show are saved to the server, so every device they sign in on has the same ones. A scrambled copy goes to SETUP > AppData in their Google Drive.
    Only for directors. Students never sign in, and the app doesn't even load this file unless someone has signed in on the device.
-   Server: directors/<account>/std|sb/setup, show and work (Standard and the Sandbox are two separate shelves). The database rules let an account open only its own.
+   Server: directors/<account>/std/setup, show and work. (directors/<account>/sb holds what was made in the Sandbox, which went away in v142. It is left as it is.) The database rules let an account open only its own.
    The device always saves first. With no signal it keeps its own copy and sends it later. Changed on two devices: the two are put together piece by piece. */
 window.FCSave=(()=>{
 const KEY=FCK, CID='415613880947-j5kevutqhu88ujobbrfn6fhc1lsactka.apps.googleusercontent.com', APPID='415613880947';
 const DOCS='projects/field-commander-caddf/databases/(default)/documents', FS='https://firestore.googleapis.com/v1/';
-const PARTS={setup:['fcSetupTest','rm_brand','rm_gdrive','rm_yt','fc_sbdone'], show:['fc_show','fc_showans','fc_showsrc','rm_showed','rm_score','rm_rits','rm_added','rm_sections']};
-const PNAMES=Object.keys(PARTS), PRE={std:'',sb:'sb:'}, MODE=SBX.on?'sb':'std', OF={};
+const PARTS={setup:['fcSetupTest','rm_brand','rm_gdrive','rm_yt'], show:['fc_show','fc_showans','fc_showsrc','rm_showed','rm_score','rm_rits','rm_added','rm_sections']};
+const PNAMES=Object.keys(PARTS), PRE={std:''}, MODE='std', OF={};
 for(const m in PRE) for(const p of PNAMES) PARTS[p].forEach(k=>OF[PRE[m]+k]=[m,p]);
 const R=SBX.raw, rj=k=>{ try{ return JSON.parse(R.get(k)||'null'); }catch(e){ return null; } }, wj=(k,v)=>v?R.set(k,JSON.stringify(v)):R.del(k);
 const DEV=matchMedia('(pointer:coarse)').matches?(Math.min(screen.width,screen.height)>=700?'tablet':'phone'):'computer';
@@ -26,7 +26,7 @@ function put(m,p,s){ const o=s?JSON.parse(s):{}; PARTS[p].forEach(k=>{ const n=P
 // another show is about to take this one's place: what stays on this device (the rehearsal's list, the to-dos) moves over at the next open (showCarry in Rehearsal.html). A show the device never had opens the first-time way
 function moved(m,n,v){ const D=rj(n); R.set(PRE[m]+'fc_showprev','!'+(D&&D.beats?JSON.stringify({title:D.title,files:1,sets:D.sets.map(s=>({l:s.l,s:s.s,c:s.c,...(s.mus?{mus:1}:{})})),beats:D.beats.map(b=>b.slice(0,4)),rits:D.rits.map(r=>r.a)}):'app')); if(v&&!D) R.set(PRE[m]+'fc_showopen','1'); }
 // every save the app makes goes through here, so a change is noticed when it happens
-{ const P=Storage.prototype, s=P.setItem, d=P.removeItem, pre=SBX.on?'sb:':''; const note=(st,k)=>{ const w=!quiet&&st===localStorage&&OF[pre+k]; if(w&&A&&A.ready) changed(w[0],w[1]); };
+{ const P=Storage.prototype, s=P.setItem, d=P.removeItem, note=(st,k)=>{ const w=!quiet&&st===localStorage&&OF[k]; if(w&&A&&A.ready) changed(w[0],w[1]); };
   P.setItem=function(k,v){ s.call(this,k,v); note(this,k); }; P.removeItem=function(k){ d.call(this,k); note(this,k); }; }
 function changed(m,p){ const x=(meta()[m]||{})[p]||{}; putMeta(m,p,{...x,c:Date.now()}); clearTimeout(timer); timer=setTimeout(()=>{ if(playingNow()) return later(m,4000); try{ if(!busy&&nothing(m)) return tell(); }catch(e){ console.warn(e); } sync(m); },2500); }
 
@@ -72,8 +72,9 @@ function about(m,p){ const g=k=>rj(PRE[m]+k)||{}; if(p==='show'){ const D=rj(PRE
 async function sync(m){ m=m||MODE; if(!A||!A.ready) return; if(busy){ again=true; return; } if(playingNow()){ later(m,4000); return; }
   busy=true; let reload=false, ask=null, wait=false, behind=false; tell();
   try{ for(let go=0;go<3;go++){ let clash=false; const got=await read([...PNAMES,'work'].map(p=>at(m,p)),HEAD), wr=headOf(got[at(m,'work')]), w=(meta()[m]||{}).work||{}, lost=e=>[400,404,409,412].includes(e.code)&&!/API key/i.test(e.why);
-      if(w.clr){ try{ const o=await workWrite(m,{},{},w.e,wr), y=(meta()[m]||{}).work; baseSet(m,{i:{},t:{},g:{}}); delete y.clr; putMeta(m,'work',{...y,...o}); }catch(e){ if(!lost(e)) throw e; } continue; }
-      if(m==='sb'&&wr&&wr.e&&wr.e!==(w.e||0)&&(w.e!==undefined||w.u||(meta().sb||{}).setup)){ if(playingNow()){ wait=true; break; } await wiped(wr.e); busy=false; return MODE==='sb'?undefined:sync(m); }
+      if(w.clr){ try{ const I=setsNow(), o=await workWrite(m,I,{},w.e,wr), y=(meta()[m]||{}).work; baseSet(m,{i:I,t:{},g:{}}); delete y.clr; putMeta(m,'work',{...y,...o}); }catch(e){ if(!lost(e)) throw e; } continue; }
+      // START OVER was pressed on another device since this one last looked. A device that only joins now just notes when that was
+      if(wr&&wr.e&&wr.e!==(w.e||0)){ const y=meta()[m]||{}; if(w.e!==undefined||w.u||y.setup||y.show){ if(playingNow()||isRemote()){ wait=true; break; } await wiped(wr.e); return; } putMeta(m,'work',{...w,e:wr.e}); }
       for(const p of PNAMES){ const r=headOf(got[at(m,p)]), x=(meta()[m]||{})[p]||{}, s=txt(snap(m,p)), h=hash(s), mine=x.h===undefined?!!s:h!==x.h, theirs=!!r&&r.u!==x.u;
         if(r&&r.h===h){ if(theirs||x.c) putMeta(m,p,{h,u:r.u,t:r.t,by:r.by}); if(!baseOf(m)['_'+p]||theirs) baseNote(m,p); continue; }
         if(!mine&&!theirs){ if(x.c){ const {c,...y}=x; putMeta(m,p,y); } if(!baseOf(m)['_'+p]) baseNote(m,p); continue; }
@@ -98,10 +99,11 @@ let off=false;
 const scAt=h=>`${DOCS}/directors/${A.uid}/scores/${h}`, scIn=m=>{ const D=rj(PRE[m]+'fc_show'); return D&&D.mus?D.mus.mv.filter(Boolean).map(s=>s.h):[]; };
 async function scoreUp(){ if(!window.FCPages||!A) return; const up=new Set(rj('fc_scup_'+A.uid)||[]); for(const h of scIn(MODE)){ if(up.has(h)||playingNow()) continue; const b=await FCPages.xml(h); if(!b||b.length>1e6) continue; try{ await write(scAt(h),{z:{bytesValue:b64(b)}},{exists:false}); }catch(e){ if(![409,412,400].includes(e.code)) throw e; } up.add(h); wj('fc_scup_'+A.uid,[...up]); } }
 async function score(h){ if(!A||!A.ready) return null; const n=scAt(h), d=(await read([n]))[n], z=d&&fv(d,'z'); return z?un64(z):null; }
-async function scoreGone(l){ const std=new Set(scIn('std')), g=l.filter(h=>!std.has(h)); for(const h of g) await call(FS+DOCS+':commit',await auth(J({writes:[{delete:scAt(h)}]}))); if(g.length) wj('fc_scup_'+A.uid,(rj('fc_scup_'+A.uid)||[]).filter(h=>!g.includes(h))); }
+// the scores of the show that was started over. What the old Sandbox still uses stays
+async function scoreGone(l){ const x=await pull('sb','show'), D=JSON.parse(x&&x.s&&JSON.parse(x.s).fc_show||'null'), keep=JSON.stringify(D&&D.mus||'')+(R.get('sb:fc_show')||''), g=l.filter(h=>!keep.includes(h)); for(const h of g) await call(FS+DOCS+':commit',await auth(J({writes:[{delete:scAt(h)}]}))); if(g.length) wj('fc_scup_'+A.uid,(rj('fc_scup_'+A.uid)||[]).filter(h=>!g.includes(h))); }
 
 /* ---------------- everything else a director makes: to-dos, chains, blocks, the day's list, settings, the recording's sync spots ----------------
-   One list of small items per mode (directors/<account>/std|sb/work), each put together by itself. What both devices last had in common (fc_base:std / fc_base:sb) tells which side changed it:
+   One list of small items (directors/<account>/std/work), each put together by itself. What both devices last had in common (fc_base:std) tells which side changed it:
    one side changed it: that one. Both: a to-do goes field by field, a chain or a block is kept twice, anything else is the newest. Deleted here but changed there: it stays.
    Only Rehearsal.html reads and writes them (they live in its memory), and never while anything plays, while this phone is a remote, or under an open editor. */
 const KEYS=['fc_cheat16','rm_voice','rm_hap','fc_mo_theme','fc_tapblk','rm_tapset'];   // settings with a name of their own
@@ -119,6 +121,8 @@ function items(){ const o={}, J=k=>rj(mk(k)), list=(a,p)=>{ a.forEach(x=>o[p+':'
   const a=J('rm_anchors')||{}; for(const n in a) a[n].forEach(x=>o['a:'+JSON.stringify([n,x.l])]=x.r);
   KEYS.forEach(k=>{ const v=R.get(mk(k)); if(v!==null) o['s:'+k]=v; }); const p=J('rm_prefs')||{}; PREFS.forEach(k=>{ if(p[k]!==undefined) o['p:'+k]=p[k]; });
   const r=J('fc_rec'); if(r) o.rec=r; return o; }
+// only the settings: they stay when a band is started over
+const setsNow=()=>{ const o=items(); return Object.fromEntries(Object.keys(o).filter(isSet).map(k=>[k,o[k]])); };
 // when each item last changed on this device
 function stamp(L){ const B=baseOf(MODE), g=B.g||{}, t=B.t||{}, now=Date.now(); let n=0; new Set([...Object.keys(L),...Object.keys(g)]).forEach(k=>{ const h=hash(cs(L[k])); if(h!==(g[k]||'0')){ if(h==='0') delete g[k]; else g[k]=h; t[k]=now; n++; } }); if(n) baseSet(MODE,{...B,g,t}); return t; }
 const diff=(a,b)=>[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>!same(a[k],b[k]));
@@ -175,9 +179,9 @@ async function workSync(r){ const m=MODE, x=()=>(meta()[m]||{}).work||{}, c0=x()
   if(r){ keep(S.i,S.t); clear({u:r.u,t:r.t,by:r.by,e:r.e||x().e||0}); }
   if(!r||x().clr||diff(M,S.i).length){ if(!r&&!Object.keys(M).length) return; const e=x().e||0, w=await workWrite(m,M,T,e,r); keep(M,T); clear({u:w.u,t:w.t,by:DEV,e}); drvDue(m,1); }
   if(M.rec||R.get(mk('fc_rec_have'))) setTimeout(recCheck,50); }
-// START OVER was pressed on another device: this one's Sandbox goes too
-async function wiped(e){ await new Promise(ok=>{ try{ const q=indexedDB.open('sb_rm_audio',1); q.onupgradeneeded=()=>q.result.createObjectStore('f'); q.onerror=ok; q.onsuccess=()=>{ const t=q.result.transaction('f','readwrite'); t.objectStore('f').clear(); t.oncomplete=t.onerror=t.onabort=ok; }; }catch(x){ ok(); } });
-  const y=meta(); y.sb={work:{e}}; if(y.drv) delete y.drv.sb; if(MODE==='sb') SBX.wipe(); else [localStorage,sessionStorage].forEach(s=>Object.keys(s).filter(k=>k.startsWith('sb:')).forEach(k=>R.del(k,s))); R.del('fc_base:sb'); R.del('fc_pend:sb'); wj('fc_sync',y); if(MODE==='sb') location.replace('/admin/'); }
+// START OVER was pressed on another device: My band goes here too
+async function wiped(e){ await new Promise(ok=>{ try{ const q=indexedDB.open('rm_audio',1); q.onupgradeneeded=()=>q.result.createObjectStore('f'); q.onerror=ok; q.onsuccess=()=>{ const t=q.result.transaction('f','readwrite'); t.objectStore('f').clear(); t.oncomplete=t.onerror=t.onabort=ok; }; }catch(x){ ok(); } });
+  const y=meta(); y.std={work:{e}}; if(y.drv) delete y.drv.std; SBX.wipe(); wj('fc_sync',y); location.replace('/admin/'); }
 
 /* ---------------- the setup and the show, changed on both sides ---------------- */
 const partBase=(m,p)=>{ const s=snap(m,p); if(p==='setup') return s; const D=JSON.parse(s.fc_show||'null'), o={...s}; delete o.fc_show; delete o.fc_showsrc; delete o.fc_showans; o.ans=D&&D.ans||null; return o; };
@@ -203,7 +207,7 @@ async function both(m,p,y,c){ const L=snap(m,p), S=JSON.parse(y.s||'{}'), B=base
   if(!free()) return 'wait'; quiet=true; try{ if(N){ await anaLib(); FCShow.save(N,''); set('fc_showans',{...P(L,'fc_showans',{}),a:ans}); } set('rm_showed',out); for(const k of ['rm_score','rm_sections']) set(k,rest[k]); set('rm_rits',rits,!Object.keys(rits).length); set('rm_added',adds,!adds.length&&!L.rm_added); }finally{ quiet=false; } return true; }
 
 /* ---------------- the first time on a device ---------------- */
-// what the account has: the newest of Standard and the Sandbox, or null if nothing is saved yet
+// what the account has, or null if nothing is saved yet
 async function find(){ const all=[]; for(const m in PRE) PNAMES.forEach(p=>all.push([m,p,at(m,p)])); const got=await read(all.map(a=>a[2]),HEAD), o={};
   all.forEach(([m,p,n])=>{ const r=headOf(got[n]); if(r&&r.h!=='0') (o[m]=o[m]||{})[p]=r; });
   const j=x=>{ try{ return JSON.parse(x&&x.n||'{}'); }catch(e){ return {}; } }, ms=Object.keys(o).filter(m=>o[m].show&&j(o[m].show).sets||j(o[m].setup).drive); if(!ms.length) return null; const last=m=>Math.max(...Object.values(o[m]).map(r=>r.t)), m=ms.sort((a,b)=>last(b)-last(a))[0];
@@ -214,11 +218,14 @@ const has=m=>PNAMES.some(p=>p==='show'?R.get(PRE[m]+'fc_show'):rj(PRE[m]+'rm_gdr
 async function first(){ ready(); for(const m in PRE) if(has(m)) await sync(m); if(err) throw new Error(err); }
 // take everything the account has; what this device had before is replaced
 async function open(f){ if(A.ready){ for(const m in PRE) await sync(m); } else { const got=[]; for(const m in PRE) for(const p of PNAMES){ const x=await pull(m,p); if(x) got.push([m,p,x]); } got.forEach(([m,p,x])=>take(m,p,x)); const w=await read(Object.keys(PRE).map(m=>at(m,'work')),HEAD); for(const m in PRE){ const r=headOf(w[at(m,'work')]); if(r) putMeta(m,'work',{e:r.e}); } ready(); }
-  R.set(PRE[f.mode]+'fc_testver','paid'); if(f.mode==='sb') R.set('sb:fc_sbdone','1'); SBX.pick(f.mode==='sb'); sessionStorage.removeItem('fc_metonly'); location.replace('/Rehearsal.html'); }
-// the Sandbox's START OVER: its shelf on the server is emptied too, or the next look would bring the old band back
-async function over(){ if(!A||!A.ready) return; await scoreGone(scIn('sb')).catch(e=>console.error(e)); const c=Date.now(); PNAMES.forEach(p=>putMeta('sb',p,{...(meta().sb||{})[p],c})); putMeta('sb','work',{e:c,clr:1}); R.del('fc_base:sb'); R.del('fc_pend:sb');
-  const n=at('sb','work'), w=await workWrite('sb',{},{},c,headOf((await read([n],HEAD))[n])); putMeta('sb','work',{...w,e:c}); baseSet('sb',{i:{},t:{},g:{}});
-  for(const p of PNAMES){ const n=at('sb',p), r=headOf((await read([n],HEAD))[n]); if(r) await push('sb',p,'','0',r,c); } }
+  R.set('fc_testver','paid'); SBX.pick(false); sessionStorage.removeItem('fc_metonly'); location.replace('/Rehearsal.html'); }
+// START OVER: the account's setup, show, chains and to-dos are emptied too, or the next look would bring the old show back. The settings stay. What was published is kept somewhere else (pub/<code>) and stays
+async function over(){ if(!A||!A.ready) return; for(let n=0;busy&&n<50;n++) await new Promise(k=>setTimeout(k,200)); busy=true; const m=MODE, c=Date.now(), I=setsNow(), sc=scIn(m);
+  try{ PNAMES.forEach(p=>putMeta(m,p,{...(meta()[m]||{})[p],c})); putMeta(m,'work',{e:c,clr:1});   // with no signal the rest waits for the next time there is one
+    const n=at(m,'work'), w=await workWrite(m,I,{},c,headOf((await read([n],HEAD))[n])); putMeta(m,'work',{...w,e:c});
+    for(const p of PNAMES){ const n=at(m,p), r=headOf((await read([n],HEAD))[n]); if(r) await push(m,p,'','0',r,c); }
+    await scoreGone(sc).catch(e=>console.error(e)); }
+  finally{ busy=false; } }
 
 /* ---------------- the copy in Google Drive: SETUP > AppData, scrambled with a key only the account can open ---------------- */
 let D=null, dt=0, drvErr=''; const DN=()=>`${DOCS}/directors/${A.uid}/private/drive`;
@@ -242,7 +249,7 @@ async function drvOn(folder){ drvErr=''; try{ await drvLib(); const t=drvPass()|
 const aes=()=>crypto.subtle.importKey('raw',un64(D.key),'AES-GCM',false,['encrypt','decrypt']);
 async function drvSave(m,t){ const iv=crypto.getRandomValues(new Uint8Array(12)), body=await zip(JSON.stringify({v:1,m,t:Date.now(),setup:snap(m,'setup'),show:snap(m,'show'),work:Object.fromEntries(WORK.map(k=>[k,R.get(PRE[m]+k)]).filter(x=>x[1]!==null))})), c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(),body)), blob=new Blob([iv,c],{type:'application/octet-stream'});
   const id=(D.files||{})[m]; let r=null; if(id) try{ r=await gd(`upload/drive/v3/files/${id}?uploadType=media&supportsAllDrives=true&fields=id`,{method:'PATCH',headers:{'content-type':'application/octet-stream'},body:blob},t); }catch(e){ if(e.code!==404) throw e; }
-  if(!r){ const fd=new FormData(); fd.append('metadata',new Blob([JSON.stringify({name:`Field Commander ${m==='sb'?'Sandbox':'setup and show'}.fcdata`,parents:[D.id]})],{type:'application/json'})); fd.append('file',blob); r=await gd('upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id',{method:'POST',body:fd},t); }
+  if(!r){ const fd=new FormData(); fd.append('metadata',new Blob([JSON.stringify({name:'Field Commander setup and show.fcdata',parents:[D.id]})],{type:'application/json'})); fd.append('file',blob); r=await gd('upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id',{method:'POST',body:fd},t); }
   D.files={...D.files,[m]:r.id}; D.at={...D.at,[m]:Date.now()}; await drvKeep(); const x=meta(); if(x.drv) delete x.drv[m]; wj('fc_sync',x); }
 // a save on the server makes the Drive copy due. It is written by itself while Google's pass lasts (about an hour), and after that at the next tap on UPDATE THE COPY
 // small changes (a to-do checked off) go along at most every two minutes
@@ -262,7 +269,7 @@ async function recSend(ask){ const r=recMeta(); if(!A||!A.ready||recBusy||!r||re
     const f=await recGet(); if(!f||!f.blob) throw new Error('The recording isn’t on this device any more.');
     const iv=crypto.getRandomValues(new Uint8Array(12)), blob=new Blob([iv,await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(),await f.blob.arrayBuffer())],{type:'application/octet-stream'});
     // big files go up in one long send that Google opens a door for first
-    const old=(inDrive()||{}).f, door=async id=>{ const x=await fetch(`https://www.googleapis.com/upload/drive/v3/files${id?'/'+id:''}?uploadType=resumable&supportsAllDrives=true&fields=id`,{method:id?'PATCH':'POST',headers:{authorization:'Bearer '+t,'content-type':'application/json','x-upload-content-type':'application/octet-stream'},body:JSON.stringify(id?{}:{name:`Field Commander ${MODE==='sb'?'Sandbox ':''}recording.fcdata`,parents:[D.id]})}); if(x.status===404&&id) return ''; if(!x.ok) throw Object.assign(new Error('Google Drive said no ('+x.status+').'),{code:x.status}); const u=x.headers.get('location'); if(!u) throw new Error('Google Drive didn’t say where to send it.'); return u; };
+    const old=(inDrive()||{}).f, door=async id=>{ const x=await fetch(`https://www.googleapis.com/upload/drive/v3/files${id?'/'+id:''}?uploadType=resumable&supportsAllDrives=true&fields=id`,{method:id?'PATCH':'POST',headers:{authorization:'Bearer '+t,'content-type':'application/json','x-upload-content-type':'application/octet-stream'},body:JSON.stringify(id?{}:{name:'Field Commander recording.fcdata',parents:[D.id]})}); if(x.status===404&&id) return ''; if(!x.ok) throw Object.assign(new Error('Google Drive said no ('+x.status+').'),{code:x.status}); const u=x.headers.get('location'); if(!u) throw new Error('Google Drive didn’t say where to send it.'); return u; };
     const to=old&&await door(old)||await door(''), x=await fetch(to,{method:'PUT',body:blob}); if(!x.ok) throw Object.assign(new Error('Google Drive said no ('+x.status+').'),{code:x.status}); const j=await x.json();
     await drvLoad(); D.rec={...D.rec,[MODE]:{f:j.id,id:r.id}}; await drvKeep(); R.del(mk('fc_rec_own')); }
   catch(e){ if(e.code===401) R.del('fc_drv',sessionStorage); recErr=e.net||e instanceof TypeError?'It couldn’t be sent. Check the internet connection.':e.message; console.warn(e); } finally{ recBusy=''; tell(); } }

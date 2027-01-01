@@ -4,7 +4,7 @@
    It only turns the page. Nothing plays on a follower, and a phone whose own metronome plays is left alone until it stops.
    THE MET: this file never touches the clock, the clicks or the count. While the metronome plays it only notes that it plays; a block the director taps then is sent once, and the show moving on by itself sends nothing.
    The spot is named by the set ("4A" + how many counts after it), never by its place in the list, so a show with other sets in it can't land somewhere wrong: a set this phone doesn't have = it stays.
-   Runs on a PUBLISHED show only (fc-publish.js: the band's code, who owns it, the version number). Never in the Sandbox or the Demo, the free version or while this phone is a Remote. */
+   Runs on a PUBLISHED show only (fc-publish.js: the band's code, who owns it, the version number). Never in the Demo, the free version or while this phone is a Remote. */
 window.FCReh=(()=>{
 const btn=document.getElementById('rehBtn');
 
@@ -13,7 +13,7 @@ const name=document.getElementById('bhName');
 function fit(){ btn.classList.toggle('wide',name.closest('.bandhead').clientWidth>=480); name.classList.remove('two'); let z=25; name.style.removeProperty('font-size'); const size=()=>name.style.setProperty('font-size',z+'px','important'); while(z>21&&name.scrollWidth>name.clientWidth+1){ z--; size(); } if(name.scrollWidth>name.clientWidth+1){ name.classList.add('two'); z=20; size(); } }
 new MutationObserver(fit).observe(name,{childList:true,characterData:true,subtree:true}); new ResizeObserver(fit).observe(name.parentNode);
 
-if(METONLY||SBX.on||SBX.demo){ btn.hidden=true; return {}; }
+if(METONLY||SBX.demo){ btn.hidden=true; return {}; }
 const raw=SBX.raw, rj=k=>{ try{ return JSON.parse(raw.get(k)||'null'); }catch(e){ return null; } }, wj=(k,v)=>v==null?raw.del(k):raw.set(k,JSON.stringify(v));
 
 /* ---------- THE SERVER: the only part that knows which one it is. To move to another one, write these two again ----------
@@ -41,7 +41,7 @@ const setName=i=>({s:SETS[i].l,...(SETS[i].added?{x:1}:{})});
 function runOf(id){ if(!id||id==='move') return null; if(id==='show'||id.startsWith('p:')) return id; const [a,z]=rangeOf(id); return [setName(a),setName(z)]; }
 const at=p=>{ const i=setIdxAtCount(p+1e-6); return {...setName(i),o:Math.round((p-SETS[i].s)*100)/100}; };
 // where the director is. Nothing loaded, or a practice chain of their own: no spot
-function spot(){ if(!SETS.length||FC.mode!=='field'||(FC.metChain&&!RUN.id)||dlState()==='own') return null; const met=!onDrill(), id=FC.metChain?RUN.id:prefs.run||'show';
+function spot(){ if(!SETS.length||ZERO&&!D.fromFiles||FC.mode!=='field'||(FC.metChain&&!RUN.id)||dlState()==='own') return null; const met=!onDrill(), id=FC.metChain?RUN.id:prefs.run||'show';
   if(!FC.metChain&&(met||(!MU.on&&dlState()==='none'))) return null; const r=runOf(id); if(!r) return null;
   return {r,...at(met&&CUE>0?SETS[CUE-1].s:count),m:MU.on?'music':'drill'}; }
 const want=s=>{ pend=s; due=Date.now()+SETTLE; };
@@ -89,4 +89,4 @@ document.addEventListener('visibilitychange',()=>listen(!document.hidden));
 setInterval(()=>{ if(!on) return; const w=role(); if(!w) return; if(w.lead){ if(!isRemote()) lead(); } else if(todo) follow(); },250);
 ui(); if(on) start();
 
-return {get on(){ return on; },role}; })();
+return {get on(){ return on; },end(){ if(on) btn.click(); },role}; })();
