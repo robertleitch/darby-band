@@ -1824,7 +1824,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=147" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=148" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2162,8 +2162,8 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-drive.js?v=147"></script><script src="/fc-look.js?v=147"></script><script src="/fc-publish.js?v=147"></script><script src="/fc-staff.js?v=147"></script>
-<script>if(!SBX.demo&&!SBX.zero&&!JOINED) try{ const p=localStorage.getItem('fc_showprev'); if(!localStorage.getItem('fc_show')||p==='app'||p==='!app') document.write('<script src="/old-show.js?v=147"><\/script>'); }catch(e){}</script>
+<script src="/fc-drive.js?v=148"></script><script src="/fc-look.js?v=148"></script><script src="/fc-publish.js?v=148"></script><script src="/fc-staff.js?v=148"></script>
+<script>if(!SBX.demo&&!SBX.zero&&!JOINED) try{ const p=localStorage.getItem('fc_showprev'); if(!localStorage.getItem('fc_show')||p==='app'||p==='!app') document.write('<script src="/old-show.js?v=148"><\/script>'); }catch(e){}</script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const SONGI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/></svg>';
@@ -6150,9 +6150,9 @@ const gdEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 const nOf=(n,w)=>n+' '+w+(n===1?'':'s');
 const gdUsable=n=>!/\.(sib|sibz|tmp|ds_store)$/i.test(n)&&!/^\./.test(n);
 // the first look ticks every usable file; after that a file that is new, or was changed in Drive, comes in marked NEW
-async function gdCheck(){ if(!GD.id) return 0; const id=GD.id, r=await gdRead(id); if(GD.id!==id) return 0; const first=GD.first!==false; let nw=0;
+async function gdCheck(){ if(!GD.id) return 0; const id=GD.id, r=await gdRead(id); if(GD.id!==id) return 0; const first=GD.first!==false; let nw=0, off=[]; try{ off=JSON.parse(localStorage.getItem('fcSetupTest')).off||[]; }catch(e){}   // off: the other version of a file, when the director picked one in the setup
   GD.name=r.name; GD.miss=r.miss; GD.subs=r.subs; const seen={};
-  for(const k of GD_KEEP){ GD.files[k]=r.got[k].map(f=>{ const was=GD.seen[f.id], n=!first&&(was===undefined||(was!==''&&was!==f.t)); if(n) nw++; if(!(f.id in GD.sel)) GD.sel[f.id]=first&&gdUsable(f.n); seen[f.id]=f.t; return n?{...f,nw:true,up:was!==undefined}:f; }); }
+  for(const k of GD_KEEP){ GD.files[k]=r.got[k].map(f=>{ const was=GD.seen[f.id], n=!first&&(was===undefined||(was!==''&&was!==f.t)); if(n) nw++; if(!(f.id in GD.sel)) GD.sel[f.id]=first&&gdUsable(f.n)&&!off.includes(f.id); seen[f.id]=f.t; return n?{...f,nw:true,up:was!==undefined}:f; }); }
   GD.seen=seen; GD.first=false; gdSave(); return nw; }
 async function ytCheck(k){ const p=YT[k]; if(!p||!p.id) return 0; const id=p.id;
   const inf=await gGet('youtube/v3/playlists',{part:'snippet',id,fields:'items(snippet(title))'}); if(!(inf.items||[]).length) throw Object.assign(new Error('nope'),{code:404});
@@ -6169,9 +6169,9 @@ async function chkNew(only){ if(CHK_BUSY) return; CHK_BUSY=true; CHK_MSG=''; aps
   apsRender();
   if(ZERO&&!D.fromFiles&&APS&&!GD.asked&&GD.id&&!GD_MSG&&((GD.files.Drill||[]).length||(GD.files['Show Music']||[]).length)){ GD.asked=true; gdSave(); anaOpen(); } }
 // the show analysis (fc-show.js): loaded the first time it is needed. A new band's first files open it by themselves
-let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=147'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
+let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=148'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
 async function anaOpen(){ try{ await anaLib(); }catch(e){ FCLook.tell('The show analysis needs the internet. Check the connection and try again.'); return; } if(playing) stop(); const use=k=>(GD.files[k]||[]).filter(f=>GD.sel[f.id]);
-  FCShow.open({files:{Drill:use('Drill'),'Show Music':use('Show Music')},band:BR.name,logo:BR.logo||SCH_LOGO,end:{say:'This takes the place of the show in the app now. Your chains, plans and recordings stay. The band gets it when you press PUBLISH in Show Setup.',label:'Open the show',go:(D,src)=>{ FCShow.save(D,'',src); FCShow.open1(); location.reload(); }}}); }
+  FCShow.open({files:{Drill:use('Drill'),'Show Music':use('Show Music')},band:BR.name,logo:BR.logo||SCH_LOGO,end:{say:'This takes the place of the show in the app now. Your chains, plans and recordings stay.',label:'Open the show',go:(D,src)=>{ FCShow.save(D,'',src); FCShow.open1(); location.reload(); }}}); }
 /* a show made before the debrief was there: made again on this device from what the analysis kept, so nobody has to press RUN again. Only answers the director really gave go along (FCShow.oldAns). Then the debrief opens by itself, once */
 addEventListener('load',()=>setTimeout(async()=>{ const L=localStorage; try{ if(STU||METONLY||!D.fromFiles||rehRemote()) return; if(D.deb&&(SBX.demo||D.dv===3||!L.getItem('fc_showsrc'))){ const at=L.getItem('rm_debat'); L.removeItem('rm_debat'); const k=at?SETS.findIndex(s=>s.l===at):-1; if(k>=0){ if(FC.mode!=='field') fcMode('field'); if(!(isPhoneDev()&&innerHeight>innerWidth)) fcGo('drill'); goSet(k); } if(L.getItem('rm_debnew')){ L.removeItem('rm_debnew'); if(debOpen().length) debriefOpen('',1); } return; }
   const src=L.getItem('fc_showsrc'); if(!src||playing||testing) return; await anaLib(); const had=!!D.deb, a=had?{ans:{...D.ans},hist:SHOWED.hist}:FCShow.oldAns(SHOWED.hist), R=await FCShow.rebuild(src,JSON.parse(L.getItem('fc_show')),a.ans), bad=FCShow.gate(R.D); if(playing||testing) return; if(bad.length){ console.warn('debrief',bad); return; }
@@ -6632,7 +6632,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=147;
+const APP_V=148;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -7131,14 +7131,14 @@ function spotSecs(){ const ORD=['Flute','Clarinet','Sax','Tenor Sax','Bari Sax',
     const l=localStorage.getItem('fc_spot'); pickSec(l?`${l} isn’t in the new drill.`:''); }; setTimeout(ask,300); });
   window.fcSpot={at:spot,pick:()=>pickSec(),nice,ui}; setTab('field'); })();
 </script>
-<script src="/fc-pages.js?v=147"></script>
-<script src="/fc-people.js?v=147"></script>
+<script src="/fc-pages.js?v=148"></script>
+<script src="/fc-people.js?v=148"></script>
 <script>FCPub.start(); FCStaff.start(); FCPub.onSent(()=>ssuPublish()); FCPub.onChange(()=>{ if(!$('ssu').hidden) ssuRender(); });</script>
-<script src="/fc-music.js?v=147"></script>
-<script src="/fc-rehearse.js?v=147"></script>
+<script src="/fc-music.js?v=148"></script>
+<script src="/fc-rehearse.js?v=148"></script>
 <script>
 // a director signed in on this device: keep the setup and the show the same as on their other devices (fc-save.js). Everyone else never loads it
-if(!METONLY&&!STU&&!SBX.demo&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=147'; s.onload=acWatch; document.head.appendChild(s); }
+if(!METONLY&&!STU&&!SBX.demo&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=148'; s.onload=acWatch; document.head.appendChild(s); }
 </script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================

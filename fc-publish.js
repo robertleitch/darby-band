@@ -77,7 +77,7 @@ async function press(){ if(busy) return; if(SBX.demo) return; const p=payload();
   busy='Sending…'; err=''; tell(); try{ const ids=idsOf(p), files={}; for(const k in p){ files[k]={id:ids[k],z:await SRV.zip(p[k])}; }
     if(files.show.z.length>1380000) throw new Error('This show is too big to send (over 1 MB zipped).');
     const m=await music(t=>{ busy=t; tell(); }); Object.assign(files,m.files); busy='Sending…'; tell();
-    const at=pub(), k=Object.keys(files); if(at&&k.length===Object.keys(at.ids).length&&k.every(x=>at.ids[x]===files[x].id)){ busy=''; tell(); FCLook.tell('The band already has this show. Nothing has changed since you published it.'); return; }
+    const at=pub(), k=Object.keys(files); if(at&&k.length===Object.keys(at.ids).length&&k.every(x=>at.ids[x]===files[x].id)){ busy=''; tell(); FCLook.tell('Nothing has changed since you published this show.'); return; }
     const q={uid:FCSave.auth.uid,files,t:Date.now()}; lost=m.miss; await go(q,true); }
   catch(e){ err=e.message; busy=''; tell(); } }
 async function go(q,mark){ busy='Sending…'; tell(); try{ const first=await send(q.files,q.t); R.del('fc_pubq'); err=''; busy=''; if(mark) markSent(); tell(); const l=lost; lost=[]; if(l.length) await FCLook.tell(`Everything went out except some sheet music that couldn’t be drawn: ${l.join(', ')}.`); if(first) share(); }
@@ -94,8 +94,8 @@ async function look(){ if(!window.FCSave||!FCSave.on||SBX.demo||busy) return; tr
 const clock=t=>{ const d=new Date(t), day=d.toDateString()===new Date().toDateString(); return (day?'':d.toLocaleDateString([],{month:'short',day:'numeric'})+', ')+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}); };
 // Show Setup's status line: [pill, orange?, words, PUBLISH can be pressed]
 function stat(n){ if(SBX.demo) return ['DEMO',1,'Nothing leaves this device',false]; if(busy) return ['SENDING',1,busy,false]; if(queued()) return ['WAITING',1,'No internet. It goes out when you’re back on',true];
-  const p=payload(), at=pub(); if(!p) return ['NO SHOW',1,'Build your show in APP SETUP first',false]; if(err) return ['NOT SENT',1,err,true]; if(!at) return ['NOT SENT',1,'The band doesn’t have this show yet',true];
-  const a=idsOf(p), same=a.show===at.ids.show; return same?['PUBLISHED',0,'The band has it · '+clock(at.t),true]:['DRAFT',1,n>0?`The band doesn’t have ${n} change${n>1?'s':''} yet`:'The band has an older one',true]; }
+  const p=payload(), at=pub(); if(!p) return ['NO SHOW',1,'Build your show in APP SETUP first',false]; if(err) return ['NOT SENT',1,err,true]; if(!at) return ['NOT SENT',1,'Not published yet',true];
+  const a=idsOf(p), same=a.show===at.ids.show; return same?['PUBLISHED',0,clock(at.t),true]:['DRAFT',1,n>0?`${n} change${n>1?'s':''} not published yet`:'Changed since you published it',true]; }
 const link=c=>location.origin+'/join/#'+c;
 let qrL=null; const qrOf=async t=>{ await (qrL=qrL||new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-qr.js'; s.onload=ok; s.onerror=()=>{ qrL=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); })); const q=qrcode(0,'M'); q.addData(t); q.make(); return q; };
 // the QR code as a picture: black on white with its quiet edge, about 2000 dots wide, so it prints sharp on a full page

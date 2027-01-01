@@ -238,19 +238,23 @@ const drvAsk=()=>new Promise((ok,no)=>{ google.accounts.oauth2.initTokenClient({
 async function drvLoad(){ const n=DN(), d=(await read([n]))[n]; D=d?JSON.parse(fv(d,'j')||'{}'):{}; if(D.id){ A.drv=1; wj('fc_acct',A); } return D; }
 const drvKeep=()=>write(DN(),{j:{stringValue:JSON.stringify(D)}});
 const gd=(u,o,t)=>call('https://www.googleapis.com/'+u,{...o,headers:{...(o&&o.headers),authorization:'Bearer '+t}});
-// choose the folder once. If the band folder already has SETUP > AppData that is the one shown; if not, pick the band folder and the app makes it, and the folders for the band's files that aren't there yet
-function choose(t,dir){ return new Promise((ok,no)=>gapi.load('picker',()=>{ const P=google.picker, v=new P.DocsView(P.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes(GD_FOLDER); if(dir) v.setParent(dir);
-    new P.PickerBuilder().setAppId(APPID).setDeveloperKey(KEY).setOAuthToken(t).setOrigin(location.origin).setTitle(dir?'Choose AppData':'Choose your band’s folder').addView(v).setCallback(r=>{ if(r.action===P.Action.PICKED) ok({id:r.docs[0].id,name:r.docs[0].name}); else if(r.action===P.Action.CANCEL) no(new Error('No folder was chosen.')); }).build().setVisible(true); })); }
-async function drvOn(folder){ drvErr=''; const made={}; try{ await drvLib(); const t=drvPass()||await drvAsk(); if(!D) await drvLoad(); const isF=(n,l)=>l.find(f=>f.mimeType===GD_FOLDER&&f.name.trim().toLowerCase()===n);
+// choose the folder once: always the band's own folder, the one that was linked. The app makes the folders that aren't there yet, and SETUP > AppData for the copy
+function choose(t,name){ return new Promise((ok,no)=>gapi.load('picker',()=>{ const P=google.picker, v=new P.DocsView(P.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes(GD_FOLDER);
+    new P.PickerBuilder().setAppId(APPID).setDeveloperKey(KEY).setOAuthToken(t).setOrigin(location.origin).setTitle(`Choose “${name}”`).addView(v).setCallback(r=>{ if(r.action===P.Action.PICKED) ok({id:r.docs[0].id,name:r.docs[0].name}); else if(r.action===P.Action.CANCEL) no(new Error('No folder was chosen.')); }).build().setVisible(true); })); }
+// step(name,'made' or 'there',id): told about each folder once it is really there
+async function drvOn(folder,step=()=>{}){ drvErr=''; try{ await drvLib(); const t=drvPass()||await drvAsk(); if(!D) await drvLoad(); const isF=(n,l)=>l.filter(f=>f.mimeType===GD_FOLDER&&f.name.trim().toLowerCase()===n);
       let was; try{ was=(await gdRead(folder.id)).at; }catch(e){ throw new Error(gdWhy(e).replace('tap CHECK FOR NEW','try again')); }
-      const setup=isF('setup',await gdKids(folder.id)), app=setup&&isF('appdata',await gdKids(setup.id)), no={Drill:!was.Drill,Scores:!was.Scores&&!was['Show Music']&&!was['Other Music'],Audio:!was.Audio}, make=no.Drill||no.Scores||no.Audio;
-      const to=await choose(t,app&&!make?setup.id:''); if(to.id!==folder.id&&(make||![setup,app].some(f=>f&&f.id===to.id))) throw new Error(`You chose “${to.name}”. Choose “${folder.name}”, the folder you linked.`);
-      const mk=(name,up)=>gd('drive/v3/files?fields=id,name&supportsAllDrives=true',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name,mimeType:GD_FOLDER,parents:[up]})},t), mine=async f=>{ if(f) try{ await gd(`drive/v3/files/${f.id}?fields=id&supportsAllDrives=true`,{},t); return f; }catch(e){ if(e.net) throw e; } return null; };
-      if(no.Drill) made.Drill=(await mk('Drill',folder.id)).id; if(no.Scores){ made.Scores=(await mk('Scores',folder.id)).id; made['Show Music']=(await mk('Show Music',made.Scores)).id; made['Other Music']=(await mk('Other Music',made.Scores)).id; } if(no.Audio) made.Audio=(await mk('Audio',folder.id)).id;
-      // what the app made before can be used again. One that somebody else made can't be written to, so the app makes its own
-      const ad=app&&to.id===app.id?app:await mine(app)||await mk('AppData',setup&&to.id===setup.id?setup.id:(await mine(setup)||await mk('SETUP',folder.id)).id);
+      const to=await choose(t,folder.name); if(to.id!==folder.id) throw new Error(`You chose “${to.name}”. Choose “${folder.name}”, the folder you linked.`);
+      const mk=async(name,up)=>{ const f=await gd('drive/v3/files?fields=id,name&supportsAllDrives=true',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name,mimeType:GD_FOLDER,parents:[up]})},t); step(name,'made',f.id); return f; };
+      const mine=async l=>{ for(const f of l) try{ await gd(`drive/v3/files/${f.id}?fields=id&supportsAllDrives=true`,{},t); return f; }catch(e){ if(e.net) throw e; } return null; }, there=(...l)=>l.forEach(k=>was[k]&&step(k,'there',was[k]));
+      if(was.Drill) there('Drill'); else await mk('Drill',folder.id);
+      if(was.Scores||was['Show Music']||was['Other Music']) there('Scores','Show Music','Other Music'); else { const s=await mk('Scores',folder.id); await mk('Show Music',s.id); await mk('Other Music',s.id); }
+      if(was.Audio) there('Audio'); else await mk('Audio',folder.id);
+      // what the app made before is used again, whichever it was. One that somebody else made can't be written to, so then the app makes its own
+      const setups=isF('setup',await gdKids(folder.id)), apps=(await Promise.all(setups.map(f=>gdKids(f.id)))).flatMap(l=>isF('appdata',l)); let ad=await mine(apps.sort((a,b)=>(b.id===D.id)-(a.id===D.id)));
+      if(ad){ step('SETUP','there'); step('AppData','there'); } else { let su=await mine(setups); if(su) step('SETUP','there'); else su=await mk('SETUP',folder.id); ad=await mk('AppData',su.id); }
       D={...D,id:ad.id,band:folder.name,files:D.id===ad.id?D.files||{}:{},key:D.key||b64(crypto.getRandomValues(new Uint8Array(32))),at:D.at||{}}; await drvKeep(); A.drv=1; wj('fc_acct',A); for(const m in PRE) if(has(m)) await drvSave(m,t); }
-  catch(e){ drvErr=e.message; console.error(e); } tell(); return {ok:!drvErr,made}; }
+  catch(e){ drvErr=e.message; console.error(e); } tell(); return {ok:!drvErr}; }
 const aes=()=>crypto.subtle.importKey('raw',un64(D.key),'AES-GCM',false,['encrypt','decrypt']);
 async function drvSave(m,t){ const iv=crypto.getRandomValues(new Uint8Array(12)), body=await zip(JSON.stringify({v:1,m,t:Date.now(),setup:snap(m,'setup'),show:snap(m,'show'),work:Object.fromEntries(WORK.map(k=>[k,R.get(PRE[m]+k)]).filter(x=>x[1]!==null))})), c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(),body)), blob=new Blob([iv,c],{type:'application/octet-stream'});
   const id=(D.files||{})[m]; let r=null; if(id) try{ r=await gd(`upload/drive/v3/files/${id}?uploadType=media&supportsAllDrives=true&fields=id`,{method:'PATCH',headers:{'content-type':'application/octet-stream'},body:blob},t); }catch(e){ if(e.code!==404) throw e; }
