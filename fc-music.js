@@ -277,14 +277,14 @@ const V={view:lsGet('fc_mview')==='part'?'part':'score', fam:'full', back:null};
 
 /* ---------- whose music ---------- */
 const SEC={Flute:'flute',Clarinet:'clarinet',Sax:'alto','Tenor Sax':'tenorsax','Bari Sax':'barisax',Trumpet:'trumpet',Mello:'mello',Trombone:'trombone',Baritone:'baritone',Tuba:'tuba',Snare:'snare',Tenor:'tenors','Bass Drum':'bass'};
-function mySec(){ if(lsGet('fc_front')) return 'front'; const k=window.fcSpot?fcSpot.at():-1; if(OWN) return k<0?null:MUS&&MUS.who[P[k].n]||'none'; return k<0?null:SEC[P[k].n]||'none'; }
+function mySec(){ const ct=lsGet('fc_cat'); if(ct&&ct!=='front') return 'any'; if(lsGet('fc_front')) return 'front'; const k=window.fcSpot?fcSpot.at():-1; if(OWN) return k<0?null:MUS&&MUS.who[P[k].n]||'none'; return k<0?null:SEC[P[k].n]||'none'; }
 // every line there is (for a student: the section's), named as in the part of the show you are in
 function lines(mv,l){ const sec=STU?mySec():null, out=[], order=[mv,...KEY.filter(k=>k!==mv&&(!l||l.some(q=>q.mv===k)))]; if(STU) KEY.forEach(k=>{ if(!order.includes(k)) order.push(k); });
-  order.forEach(k=>INFO[k].parts.forEach(p=>{ if((!STU||p[2]===sec)&&!out.some(o=>o[0]===p[0])) out.push(p); }));
+  order.forEach(k=>INFO[k].parts.forEach(p=>{ if((!STU||sec==='any'||p[2]===sec)&&!out.some(o=>o[0]===p[0])) out.push(p); }));
   const at=p=>{ for(const k of KEY.slice().reverse()){ const i=INFO[k].parts.findIndex(x=>x[0]===p[0]); if(i>=0) return i; } }; return out.sort((x,y)=>at(x)-at(y)); }
 function myPart(mv){ const id=lsGet('fc_mpart'), l=lines(mv); if(l.some(p=>p[0]===id)) return id; return STU?(l.length===1?l[0][0]:null):OWN?l.length?l[0][0]:null:'tp1'; }
 const partName=(mv,id)=>{ const p=partIn(mv,id); if(p) return p[1]; for(const k of KEY){ const q=INFO[k].parts.find(x=>x[0]===id); if(q) return q[1]; } return ''; };
-function pickPart(l,now,done){ if(STU){ const o=FCLook.popup(`<div class="lb big">Which part do you play?</div><p class="sub">You can change it any time from the button on your music.</p><div class="gr" style="--n:2">${l.map((p,i)=>`<button data-i="${i}" class="${p[0]===now?'go':''}">${c2Esc(p[1])}</button>`).join('')}</div>`,()=>{});
+function pickPart(l,now,done){ if(STU){ const o=FCLook.popup(`<div class="lb big">${mySec()==='any'?'Which part do you want to see?':'Which part do you play?'}</div><p class="sub">You can change it any time from the button on your music.</p><div class="gr" style="--n:2">${l.map((p,i)=>`<button data-i="${i}" class="${p[0]===now?'go':''}">${c2Esc(p[1])}</button>`).join('')}</div>`,()=>{});
     o.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{ const p=l[+e.dataset.i]; o.fcEnd(null); lsSet('fc_mpart',p[0]); done&&done(p[0]); }); return; }
   const old=$id('muL'); if(old) old.remove(); const o=mk('div','muL'), g=k=>l.filter(p=>p[3]===k), box=k=>g(k).length?`<div class="bx"><div class="hd">${HEADS.find(h=>h[0]===k)[1]}</div>${g(k).map(p=>`<button data-id="${p[0]}" class="${p[0]===now?'on':''}"><span>${c2Esc(p[1])}</span>${p[0]===now?OKI:''}</button>`).join('')}</div>`:'';
   o.innerHTML=`<div class="cd" role="dialog" aria-label="Instrument"><div class="co">${box('w')}</div><div class="co">${box('b')}</div><div class="co">${box('d')}${box('s')}</div><div class="co">${box('f')}${box('pdf')}</div></div>`; if(l.every(p=>p[3]==='pdf')){ o.firstChild.style.cssText='grid-template-columns:1fr;max-width:340px;gap:0'; o.querySelectorAll('.co').forEach(e=>{ if(!e.children.length) e.remove(); }); } b.appendChild(o);
