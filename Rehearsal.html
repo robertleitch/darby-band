@@ -1824,7 +1824,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=133" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=134" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -1869,6 +1869,10 @@ const SBX=(()=>{ const P=Storage.prototype, get=P.getItem, set=P.setItem, del=P.
     fresh(){ if(demo) off=true; clear(DP); },
     // Start over: only names that start with "sb:" go, and this page saves nothing more after that
     wipe(){ off=true; clear(PRE); }}; })();
+// settings changed on the director's other device (fc-save.js): they go in here, before anything reads them, unless they were changed here since
+if(!SBX.demo) try{ const n='fc_pend:'+(SBX.on?'sb':'std'), W=JSON.parse(SBX.raw.get(n)||'null'); if(W&&SBX.std('fc_acct')){ const P=JSON.parse(localStorage.getItem('rm_prefs')||'{}'), eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b); let p=0;
+  for(const k in W){ const [was,v]=W[k], q=k.slice(2); if(k[0]==='s'){ if(localStorage.getItem(q)===was){ if(v===null) localStorage.removeItem(q); else localStorage.setItem(q,v); } } else if(eq(P[q]===undefined?null:P[q],was)){ if(v===null) delete P[q]; else P[q]=v; p=1; } }
+  if(p) localStorage.setItem('rm_prefs',JSON.stringify(P)); } if(W) SBX.raw.del(n); }catch(e){ console.warn(e); }
 </script>
 <div id="splash"><svg viewBox="0 0 440 956" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M-20 95Q180 45 470 -120M240 970Q350 700 480 560M-20 107Q180 57 470 -108M252 970Q362 700 492 560M-20 119Q180 69 470 -96M264 970Q374 700 504 560M-20 131Q180 81 470 -84M276 970Q386 700 516 560M-20 143Q180 93 470 -72M288 970Q398 700 528 560"/></svg><div class="st"><img id="spLogo" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjU0IDEyNTQiPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2wiPjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxMjU0IiBoZWlnaHQ9IjEyNTQiIHJ4PSIyNzUiLz48L2NsaXBQYXRoPjxsaW5lYXJHcmFkaWVudCBpZD0ic2t5IiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMDcxODMzIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGMyNDQ3Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PGcgY2xpcC1wYXRoPSJ1cmwoI2NsKSI+PHJlY3Qgd2lkdGg9IjEyNTQiIGhlaWdodD0iMTI1NCIgZmlsbD0idXJsKCNza3kpIi8+PGVsbGlwc2UgY3g9IjYyNyIgY3k9IjU5OCIgcng9IjI4MCIgcnk9IjEwNCIgZmlsbD0iIzJhMmM0NSIvPjxlbGxpcHNlIGN4PSI2MjciIGN5PSI1OTgiIHJ4PSIxOTAiIHJ5PSI3NCIgZmlsbD0iIzVhM2QzYyIvPjxlbGxpcHNlIGN4PSI2MjciIGN5PSI1OTgiIHJ4PSIxMjAiIHJ5PSI1MCIgZmlsbD0iI2E4NjQyZSIvPjxlbGxpcHNlIGN4PSI2MjciIGN5PSI1OTgiIHJ4PSI2NiIgcnk9IjMwIiBmaWxsPSIjZTg5NjJjIi8+PHBhdGggZD0iTTQxLjEgMzQ2LjAgTDk0LjMgMzQ2LjAgTDQ4OS40IDU5Mi4wIEw0NzcuOCA1OTIuMFoiIGZpbGw9IiNmN2I3MzEiLz48cGF0aCBkPSJNMTE1OS43IDM0Ni4wIEwxMjEyLjkgMzQ2LjAgTDc3Ni4yIDU5Mi4wIEw3NjQuNiA1OTIuMFoiIGZpbGw9IiNmN2I3MzEiLz48cGF0aCBkPSJNMjI4LjUgMjI3LjAgTDI3Mi44IDIyNy4wIEw1NTguMCA1OTIuMCBMNTUyLjQgNTkyLjBaIiBmaWxsPSIjZjdiNzMxIi8+PHBhdGggZD0iTTk4MS4yIDIyNy4wIEwxMDI1LjUgMjI3LjAgTDcwMS42IDU5Mi4wIEw2OTYuMCA1OTIuMFoiIGZpbGw9IiNmN2I3MzEiLz48cGF0aCBkPSJNNDIzLjYgMjE3LjAgTDQ2OS40IDIxNy4wIEw1OTUuMCA1OTIuMCBMNTkxLjAgNTkyLjBaIiBmaWxsPSIjZjdiNzMxIi8+PHBhdGggZD0iTTc4NC42IDIxNy4wIEw4MzAuNCAyMTcuMCBMNjYzLjAgNTkyLjAgTDY1OS4wIDU5Mi4wWiIgZmlsbD0iI2Y3YjczMSIvPjxwYXRoIGQ9Ik02MDcuNSA5Ni4wIEw2NDYuNSA5Ni4wIEw2MzEuMCA1OTIuMCBMNjIzLjAgNTkyLjBaIiBmaWxsPSIjZjdiNzMxIi8+PHBhdGggZD0iTS0yMCA2MDQgUTYyNyA1OTAgMTI3NCA2MDQgTDEyNzQgMTI3MCBMLTIwIDEyNzBaIiBmaWxsPSIjMmY3YTNjIi8+PHBhdGggZD0iTTU3NS44NTcxNDI4NTcxNDI5IDYwMiBMNTg5Ljk1MjM4MDk1MjM4MSA2MDIgTC01NTk3LjAwMDAwMDAwMDAwMSAxMjcwIEwtNzk2NS4wIDEyNzBaIiBmaWxsPSIjM2M5MTQ5Ii8+PHBhdGggZD0iTTYwMC43MTQyODU3MTQyODU3IDYwMiBMNjA5LjM4MDk1MjM4MDk1MjQgNjAyIEwtMjMzMy4wIDEyNzAgTC0zNzg5LjAgMTI3MFoiIGZpbGw9IiMzYzkxNDkiLz48cGF0aCBkPSJNNjE2LjcxNDI4NTcxNDI4NTcgNjAyIEw2MjEuNTcxNDI4NTcxNDI4NiA2MDIgTC0yODUuMCAxMjcwIEwtMTEwMS4wMDAwMDAwMDAwMDAyIDEyNzBaIiBmaWxsPSIjM2M5MTQ5Ii8+PHBhdGggZD0iTTYyNi42MTkwNDc2MTkwNDc2IDYwMiBMNjMxLjk1MjM4MDk1MjM4MSA2MDIgTDE0NTkuMCAxMjcwIEw1NjMuMCAxMjcwWiIgZmlsbD0iIzNjOTE0OSIvPjxwYXRoIGQ9Ik02MzYuODA5NTIzODA5NTIzOSA2MDIgTDY0My43NjE5MDQ3NjE5MDQ4IDYwMiBMMzQ0My4wIDEyNzAgTDIyNzUuMCAxMjcwWiIgZmlsbD0iIzNjOTE0OSIvPjxwYXRoIGQ9Ik02NTEuODU3MTQyODU3MTQyOSA2MDIgTDY2Mi41MjM4MDk1MjM4MDk1IDYwMiBMNjU5NS4wIDEyNzAgTDQ4MDMuMCAxMjcwWiIgZmlsbD0iIzNjOTE0OSIvPjxyZWN0IHg9IjAiIHk9Ijg2MCIgd2lkdGg9IjEyNTQiIGhlaWdodD0iNDEwIiBmaWxsPSIjMGExZDNhIiBvcGFjaXR5PSIwLjM1Ii8+PHJlY3QgeD0iMCIgeT0iOTYwIiB3aWR0aD0iMTI1NCIgaGVpZ2h0PSIzMTAiIGZpbGw9IiMwYTFkM2EiIG9wYWNpdHk9IjAuNiIvPjxyZWN0IHg9IjAiIHk9IjEwNjAiIHdpZHRoPSIxMjU0IiBoZWlnaHQ9IjIxMCIgZmlsbD0iIzBhMWQzYSIgb3BhY2l0eT0iMC44NSIvPjxwYXRoIGQ9Ik02MDAuNDI4NTcxNDI4NTcxNCA2MDAgTDYwMi40Mjg1NzE0Mjg1NzE0IDYwMCBMLTc2MTMuMCAxMjcwIEwtODMxNy4wIDEyNzBaIiBmaWxsPSIjZmZmZmZmIi8+PHBhdGggZD0iTTYwNy40NzYxOTA0NzYxOTA1IDYwMCBMNjA5LjQ3NjE5MDQ3NjE5MDUgNjAwIEwtNTQ2MS4wMDAwMDAwMDAwMDEgMTI3MCBMLTU3MzMuMDAwMDAwMDAwMDAxIDEyNzBaIiBmaWxsPSIjZmZmZmZmIi8+PHBhdGggZD0iTTYxMi44NTcxNDI4NTcxNDI5IDYwMCBMNjE0Ljg1NzE0Mjg1NzE0MjkgNjAwIEwtMzY0NS4wIDEyNzAgTC0zOTMzLjAgMTI3MFoiIGZpbGw9IiNmZmZmZmYiLz48cGF0aCBkPSJNNjE3LjE5MDQ3NjE5MDQ3NjEgNjAwIEw2MTkuMTkwNDc2MTkwNDc2MSA2MDAgTC0yMjA1LjAgMTI3MCBMLTI0NjEuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02MjAuODU3MTQyODU3MTQyOSA2MDAgTDYyMi44NTcxNDI4NTcxNDI5IDYwMCBMLTEwNDUuMDAwMDAwMDAwMDAwMiAxMjcwIEwtMTE1Ny4wMDAwMDAwMDAwMDAyIDEyNzBaIiBmaWxsPSIjZmZmZmZmIi8+PHBhdGggZD0iTTYyMy4yODU3MTQyODU3MTQzIDYwMCBMNjI1LjI4NTcxNDI4NTcxNDMgNjAwIEwtMjI5LjAgMTI3MCBMLTM0MS4wIDEyNzBaIiBmaWxsPSIjZmZmZmZmIi8+PHBhdGggZD0iTTYyNS44MDk1MjM4MDk1MjM5IDYwMCBMNjI3LjgwOTUyMzgwOTUyMzkgNjAwIEw2MzUuMCAxMjcwIEw0OTEuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02MjguNDc2MTkwNDc2MTkwNSA2MDAgTDYzMC40NzYxOTA0NzYxOTA1IDYwMCBMMTUxNS4wIDEyNzAgTDE0MDMuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02MzAuOTA0NzYxOTA0NzYxOSA2MDAgTDYzMi45MDQ3NjE5MDQ3NjE5IDYwMCBMMjMzOS4wIDEyNzAgTDIyMTEuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02MzQuMzgwOTUyMzgwOTUyNCA2MDAgTDYzNi4zODA5NTIzODA5NTI0IDYwMCBMMzU2My4wIDEyNzAgTDMzMjMuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02MzguNDI4NTcxNDI4NTcxNCA2MDAgTDY0MC40Mjg1NzE0Mjg1NzE0IDYwMCBMNDk0Ny4wIDEyNzAgTDQ2NTkuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02NDMuNzYxOTA0NzYxOTA0OCA2MDAgTDY0NS43NjE5MDQ3NjE5MDQ4IDYwMCBMNjcyMy4wIDEyNzAgTDY0NjcuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik02NDkuMjg1NzE0Mjg1NzE0MyA2MDAgTDY1MS4yODU3MTQyODU3MTQzIDYwMCBMODgwMy4wIDEyNzAgTDgwOTkuMCAxMjcwWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik0tMjAgNjA0IFE2MjcgNTkwIDEyNzQgNjA0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmN2I3MzEiIHN0cm9rZS13aWR0aD0iNSIgb3BhY2l0eT0iLjkiLz48cGF0aCBkPSJNNDAyIDc5MCBMODUyIDc5MCBMODUyIDkwMiBMODkwIDEyNzAgTDM2NCAxMjcwIEw0MDIgOTAyWiIgZmlsbD0iIzBhMWQzYSIvPjxnIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSIyMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InNxdWFyZSIgZmlsbD0iIzBiMjA0MiI+PHBhdGggZD0iTTQ4MiA3MTIgTDc3MiA3MTIgTDg1MiA3OTAgTDQwMiA3OTAgWiIvPjxyZWN0IHg9IjQwMiIgeT0iNzkwIiB3aWR0aD0iNDUwIiBoZWlnaHQ9IjIwIi8+PGxpbmUgeDE9IjQzMCIgeTE9IjgxMCIgeDI9IjQzMCIgeTI9Ijg4MCIvPjxsaW5lIHgxPSI4MjQiIHkxPSI4MTAiIHgyPSI4MjQiIHkyPSI4ODAiLz48bGluZSB4MT0iNDcwIiB5MT0iODEwIiB4Mj0iNDcwIiB5Mj0iODgwIiBzdHJva2Utd2lkdGg9IjE0Ii8+PGxpbmUgeDE9Ijc4NCIgeTE9IjgxMCIgeDI9Ijc4NCIgeTI9Ijg4MCIgc3Ryb2tlLXdpZHRoPSIxNCIvPjxsaW5lIHgxPSI0MzAiIHkxPSI4NDAiIHgyPSI4MjQiIHkyPSI4NDAiIHN0cm9rZS13aWR0aD0iMTQiLz48cmVjdCB4PSI0MDIiIHk9Ijg4MCIgd2lkdGg9IjQ1MCIgaGVpZ2h0PSIyMiIvPjwvZz48ZyBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMTMiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48bGluZSB4MT0iNDUyIiB5MT0iOTA2IiB4Mj0iODQwIiB5Mj0iMTE4NiIvPjxsaW5lIHgxPSI4MDIiIHkxPSI5MDYiIHgyPSI0MTQiIHkyPSIxMTg2Ii8+PC9nPjxnIGZpbGw9IiNmZmZmZmYiPjxwYXRoIGQ9Ik00MjAgOTAyIEw0NjIgOTAyIEw0MTAgMTI3MCBMMzY0IDEyNzBaIi8+PHBhdGggZD0iTTc5MiA5MDIgTDgzNCA5MDIgTDg5MCAxMjcwIEw4NDQgMTI3MFoiLz48L2c+PC9nPjwvc3ZnPg=="><b id="spName">Field Commander</b><small id="spSub">Helps you conduct rehearsals</small></div><div class="ld"><span>LOADING</span><div><i></i></div></div><div class="pw"><small>POWERED BY</small><img id="spFc" alt=""><b>Field Commander</b></div></div>
 <script>
@@ -2107,7 +2111,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
     <div class="sl">Music<small>Score = the band parts from the MusicXML, played by the app (basic sounds; follows the tempo slider exactly; Part 4 has no score so it's silent). Recording = your show audio file, synced to the drill's counts.</small></div>
     <div class="seg" role="group" id="msrcSeg"></div>
     <div class="mvol"><span>Music volume</span><input type="range" id="mVol" min="0" max="100" step="1" aria-label="Music volume"><span id="mVolV"></span></div>
-    <div class="mrec"><label class="filebtn">Load recording…<input type="file" id="recFile" accept="audio/*,.ogg,.mp3,.m4a,.wav" hidden></label><button id="recClear" hidden>Remove</button><button class="sybtn" id="syOpen" hidden>Sync recording…</button><small id="recMsg">No recording loaded. It stays on this device only.</small></div>
+    <div class="mrec"><label class="filebtn">Load recording…<input type="file" id="recFile" accept="audio/*,.ogg,.mp3,.m4a,.wav" hidden></label><button id="recClear" hidden>Remove</button><button class="sybtn" id="syOpen" hidden>Sync recording…</button><small id="recMsg">No recording loaded.</small><small id="recCopy" role="status"></small><button class="sybtn" id="recTap" hidden></button></div>
   </div>
   <div class="srow">
     <div class="sl">Click sound<small>Tap a sound to hear it</small></div>
@@ -2156,7 +2160,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-drive.js?v=133"></script><script src="/fc-look.js?v=133"></script>
+<script src="/fc-drive.js?v=134"></script><script src="/fc-look.js?v=134"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const SONGI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/></svg>';
@@ -3136,7 +3140,7 @@ function setMusic(v){
 const scoreSrc=()=>mus.sc==='rec'&&recEl?'rec':'synth', audWord=()=>!mus.on?'OFF':mus.part?'PART':'SCORE';
 $('bMusic').onclick=()=>{ if(!mus.on) setMusic(scoreSrc()); else if(!mus.part&&window.fcPart&&fcPart.can()) setMusic('part'); else setMusic('off'); };
 $('mVol').oninput=()=>{ mus.vol=+$('mVol').value; $('mVolV').textContent=mus.vol; if(MOUT) MOUT.gain.value=Math.pow(mus.vol/100,1.6)*1.4; if(recEl) recEl.volume=mus.vol/100; musSave(); };
-// the recording is kept on this device (IndexedDB), never uploaded
+// the recording is kept on this device (IndexedDB). A signed-in director can keep a copy in their own Google Drive (fc-save.js)
 function idb(){ return new Promise((res,rej)=>{ try{ const r=indexedDB.open(SBX.demo?'demo_rm_audio':SBX.on?'sb_rm_audio':'rm_audio',1); r.onupgradeneeded=()=>r.result.createObjectStore('f'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); }
 async function recPut(blob,name){ try{ const db=await idb(); const tx=db.transaction('f','readwrite'); tx.objectStore('f').put({blob,name},'rec'); }catch(e){} }
 async function recGet(){ try{ const db=await idb(); return await new Promise(res=>{ const q=db.transaction('f').objectStore('f').get('rec'); q.onsuccess=()=>res(q.result); q.onerror=()=>res(null); }); }catch(e){ return null; } }
@@ -3193,9 +3197,10 @@ function useRecording(blob,name){ if(recURL) URL.revokeObjectURL(recURL); recURL
   };
   recEl.onerror=()=>{ $('recMsg').textContent="This device can't play that file. Try an .mp3 or .m4a."; };
   setMusicUI(); }
-$('recFile').onchange=async()=>{ const f=$('recFile').files[0]; if(!f) return; useRecording(f,f.name); await recPut(f,f.name); setMusic('rec'); };
-$('recClear').onclick=async()=>{ if(playing) stop(); recEl=null; if(recURL) URL.revokeObjectURL(recURL); recURL=null; await recDel();
-  if(mus.src==='rec'){ mus.src='synth'; } $('recMsg').textContent='No recording loaded. It stays on this device only.'; $('syOpen').hidden=true; anchors=[]; musSave(); setMusicUI(); };
+$('recFile').onchange=async()=>{ const f=$('recFile').files[0]; if(!f) return; useRecording(f,f.name); await recPut(f,f.name); if(window.FCSave) FCSave.recNew(f,f.name); setMusic('rec'); };
+async function recForget(){ if(playing) stop(); recEl=null; if(recURL) URL.revokeObjectURL(recURL); recURL=null; await recDel();
+  if(mus.src==='rec'){ mus.src='synth'; } $('recMsg').textContent='No recording loaded.'; $('syOpen').hidden=true; anchors=[]; musSave(); setMusicUI(); }
+$('recClear').onclick=async()=>{ if(window.FCSave&&FCSave.ready&&!await FCLook.yes('Remove this recording? It goes from your other devices too.','Yes, remove')) return; await recForget(); if(window.FCSave) FCSave.recGone(); };
 recGet().then(r=>{ if(r&&r.blob) useRecording(r.blob,r.name||'Recording'); });
 // beat-in-bar for a click (Beats-per-bar override wins over the score)
 function bibOf(tk){ return {bib:tk.bib||1,bar:tk.bar||4}; }  // the show always follows the score's bars
@@ -4498,9 +4503,12 @@ const FCPack=(()=>{
 var LISTW='SONGS';
 const METONLY=(()=>{ try{ if(/[?&]metonly=1/.test(location.search)) sessionStorage.setItem('fc_metonly','1'); return sessionStorage.getItem('fc_metonly')==='1'; }catch(e){ return /[?&]metonly=1/.test(location.search); } })();
 if(METONLY) LISTW='CHAINS';   // only chains in there
+/* the small save has no room for ids, so they are kept beside it ("rm_lib_ids"): a block or a chain keeps its id from one opening to the next, which is how two devices know it is the same one (fc-save.js) */
+function libIds(d,s){ let x=null; try{ x=JSON.parse(localStorage.getItem('rm_lib_ids')||'null'); }catch(e){} if(!x||s[0]==='{'||x.n!==s.length||x.b.length!==d.blocks.length||x.c.length!==d.list.length||new Set([...x.b,...x.c]).size!==x.b.length+x.c.length) return;
+  const m={}; d.blocks.forEach((b,i)=>{ m[b.id]=x.b[i]; b.id=x.b[i]; }); d.list.forEach((c,i)=>{ m[c.id]=x.c[i]; c.id=x.c[i]; }); d.list.forEach(c=>c.items.forEach(i=>{ if(i.id) i.id=m[i.id]; })); }
 /* saved blocks and chains: "rm_lib" since v73. Before that: rm_blocks + rm_chains2, which are read once and then left alone as a backup. */
 const SAVED=(()=>{ const old=(k,f)=>{ try{ const s=JSON.parse(localStorage.getItem(k)||'null'); return s&&Array.isArray(s[f])?s:null; }catch(e){ return null; } };
-  let s=null; try{ s=localStorage.getItem('rm_lib'); if(s){ const d=FCPack.libIn(s); if(Array.isArray(d.blocks)&&Array.isArray(d.list)) return d; } }catch(e){ console.warn(e); try{ localStorage.setItem('rm_lib_bad',s); }catch(_){} }
+  let s=null; try{ s=localStorage.getItem('rm_lib'); if(s){ const d=FCPack.libIn(s); if(Array.isArray(d.blocks)&&Array.isArray(d.list)){ libIds(d,s); return d; } } }catch(e){ console.warn(e); try{ localStorage.setItem('rm_lib_bad',s); }catch(_){} }
   const b=old('rm_blocks','blocks'), c=old('rm_chains2','list'); return {blocks:b?b.blocks:[],list:c?c.list:[],sel:c&&c.sel||0}; })();
 const LIB={blocks:SAVED.blocks};
 const SMP_BLOCKS=()=>[
@@ -4512,8 +4520,8 @@ if(!LIB.blocks.length) LIB.blocks=SMP_BLOCKS();
 const CHS={list:[],sel:0};
 CHS.list=SAVED.list; CHS.sel=SAVED.sel||0;
 const SMP_CHAINS=()=>[
-  {name:'Full Rehearsal',items:[{t:'div',name:'Part 1 · Warm-up'},{t:'ref',id:'b1'},{t:'loop'},{t:'stop',n:4},{t:'div',name:'Part 2'},{t:'ref',id:'b2'},{t:'follow',bars:4},{t:'div',name:'Part 3'},{t:'ref',id:'b3'},{t:'follow',bars:2},{t:'ref',id:'b4'},{t:'hold',n:2},{t:'ref',id:'b1'}]},
-  {name:'Warm-up',items:[{t:'ref',id:'b1'},{t:'ref',id:'b2'},{t:'follow',bars:4}]}];
+  {id:'smp1',name:'Full Rehearsal',items:[{t:'div',name:'Part 1 · Warm-up'},{t:'ref',id:'b1'},{t:'loop'},{t:'stop',n:4},{t:'div',name:'Part 2'},{t:'ref',id:'b2'},{t:'follow',bars:4},{t:'div',name:'Part 3'},{t:'ref',id:'b3'},{t:'follow',bars:2},{t:'ref',id:'b4'},{t:'hold',n:2},{t:'ref',id:'b1'}]},
+  {id:'smp2',name:'Warm-up',items:[{t:'ref',id:'b1'},{t:'ref',id:'b2'},{t:'follow',bars:4}]}];
 // Both versions start with the two sample chains. In the free one, somebody who deleted every chain keeps an empty list.
 if(!CHS.list.length&&(!METONLY||!SAVED.blocks.length)){ CHS.list=SMP_CHAINS();
   // blocks read from this phone have new ids: point the samples at the same blocks, and add back any that are gone
@@ -4528,7 +4536,7 @@ CHS.list.forEach(c=>{ if(c.v2) return; const out=[]; c.items.forEach(it=>{ const
 CHS.list.forEach((c,k)=>{ if(!c.id) c.id='c'+k+Date.now().toString(36); });
 const C2UI={sub:'build',sel:-1,unl:false};
 try{ const s=localStorage.getItem('rm_c2sub'); if(s) C2UI.sub=s; }catch(e){}
-function libWrite(){ try{ localStorage.setItem('rm_lib',FCPack.libOut(LIB.blocks,CHS.list,CHS.sel)); }catch(e){ console.warn(e); } }
+function libWrite(){ try{ const s=FCPack.libOut(LIB.blocks,CHS.list,CHS.sel); localStorage.setItem('rm_lib',s); localStorage.setItem('rm_lib_ids',JSON.stringify({n:s.length,b:LIB.blocks.map(b=>b.id),c:CHS.list.map(c=>c.id)})); }catch(e){ console.warn(e); } }
 function libSave(){ libWrite(); }
 function c2Save(){ libWrite(); try{ localStorage.setItem('rm_c2sub',C2UI.sub); }catch(e){} }
 /* REHEARSAL: the chains picked for one day. They empty themselves after it; PRACTICE (every other chain) is never touched.
@@ -6156,7 +6164,7 @@ async function chkNew(only){ if(CHK_BUSY) return; CHK_BUSY=true; CHK_MSG=''; aps
   apsRender();
   if(ZERO&&!D.fromFiles&&APS&&!GD.asked&&GD.id&&!GD_MSG&&((GD.files.Drill||[]).length||(GD.files['Show Music']||[]).length)){ GD.asked=true; gdSave(); anaOpen(); } }
 // the show analysis (fc-show.js): loaded the first time it is needed. A new band's first files open it by themselves
-let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=133'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
+let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=134'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
 async function anaOpen(){ try{ await anaLib(); }catch(e){ FCLook.tell('The show analysis needs the internet. Check the connection and try again.'); return; } if(playing) stop(); const use=k=>(GD.files[k]||[]).filter(f=>GD.sel[f.id]);
   FCShow.open({files:{Drill:use('Drill'),'Show Music':use('Show Music')},band:BR.name,logo:BR.logo||SCH_LOGO,end:{say:SBX.on?'Nothing goes to students.':'This takes the place of the show in the app now. Your chains, plans and recordings stay. Nothing goes to students.',label:'Open the show',go:(D,src)=>{ FCShow.save(D,'',src); FCShow.open1(); location.reload(); }}}); }
 /* a show made before the debrief was there: made again on this device from what the analysis kept, so nobody has to press RUN again. Only answers the director really gave go along (FCShow.oldAns). Then the debrief opens by itself, once */
@@ -6175,7 +6183,7 @@ async function ytLink(k){ const nm=YTP.find(p=>p[0]===k)[1], had=YT[k], v=await 
   YT[k]=had&&had.id===id?{...had,url:v.trim()}:{id,url:v.trim()}; delete YT_MSG[k]; ytSave(); await chkNew(k); }
 const FOLDI='<svg class="gdf" viewBox="0 0 24 20" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h6l2 3h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="#8ab8e8" stroke="#3d658f" stroke-width="1.2"/></svg>';
 const lkRow=(name,sub,btn,a,msg,busy)=>`<div class="lkr"><div><b>${name}</b><small>${sub}</small></div><button data-a="${a}" ${busy?'disabled':''}>${btn}</button></div>${msg?`<small class="gdmsg">${gdEsc(msg)}</small>`:''}`;
-function apsRender(){ const c=$('chkCard'), w=$('gdCard'), y=$('ytCard'); if(!c||!w||!y) return;
+function apsRender(){ const c=$('chkCard'), w=$('gdCard'), y=$('ytCard'); if(!c||!w||!y) return; acRender();
   const day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
   c.innerHTML=`<button data-a="chk" ${CHK_BUSY?'disabled':''}>${CHK_BUSY?'Checking…':'CHECK FOR NEW'}</button><small role="status">${gdEsc(CHK_MSG||'Google Drive and YouTube'+(GD.scanned?' · last checked '+day(GD.scanned):''))}</small>`;
   c.querySelector('button').onclick=()=>chkNew();
@@ -6200,6 +6208,16 @@ function apsRender(){ const c=$('chkCard'), w=$('gdCard'), y=$('ytCard'); if(!c|
   w.querySelectorAll('input[data-f]').forEach(i=>i.onchange=()=>{ GD.sel[i.dataset.f]=i.checked; gdSave(); apsRender(); });
   y.innerHTML='<div class="sl">YouTube Playlists</div>'+YTP.map(([k,nm])=>{ const p=YT[k]; return lkRow(nm,!p?'No playlist yet':p.vids?nOf(p.vids.length,'video')+(p.nw?` · <b class="ynw">${p.nw} NEW</b>`:'')+(p.hid?` · ${p.hid} private, can’t be shown`:''):'youtube.com/playlist?list='+gdEsc(p.id.slice(0,4))+'…',p?'CHANGE':'ADD LINK',k,YT_MSG[k],CHK_BUSY); }).join('');
   y.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>ytLink(b.dataset.a)); }
+// the account everything is saved to (fc-save.js), and the recording's line in Settings > Music
+const acAt=t=>{ const d=new Date(t), h=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}); return d.toDateString()===new Date().toDateString()?h:d.toLocaleDateString([],{month:'short',day:'numeric'})+', '+h; };
+function acRender(){ const c=$('acCard'); if(!c) return; const F=window.FCSave, on=F&&F.ready, dev=isPhoneDev()?'phone':'device'; let nm='Not signed in', sub=`Everything you make is on this ${dev} only.`, btn='SIGN IN', col='';
+  if(on){ const s=F.state, n=F.waiting(); btn='SIGN OUT'; sub='Your computer and phone share everything you make.';
+    if(s.err){ nm='Not saved'; sub=gdEsc(s.err); col='bad'; if(/Sign in again/.test(s.err)) btn='SIGN IN'; } else if(s.off){ nm='No signal'+(n?` · ${n} change${n===1?'':'s'} waiting`:''); sub=n?`${n===1?'It’s':'They’re'} on this ${F.dev}. ${n===1?'It saves':'They save'} to your account when there’s signal and the app is open.`:'Changes stay on this '+F.dev+' until there’s signal.'; col='bad'; }
+    else if(s.busy||n||!s.t) nm='Saving…'; else { nm='✓ Saved '+acAt(s.t); col='good'; } }
+  c.innerHTML='<div class="sl">Your account</div>'+lkRow(nm,sub,btn,'ac','',false); const b=c.querySelector('.lkr b'); if(col) b.style.setProperty('color',col==='good'?'#2b7a3b':'#9a5b00','important');
+  c.querySelector('button').onclick=async()=>{ if(btn==='SIGN IN'){ location.href='/admin/#signin'; return; } const n=F.waiting(); if(!await FCLook.yes(`Sign out on this ${F.dev}? What you made stays here.`+(n?` ${n} change${n===1?' isn’t':'s aren’t'} in your account yet.`:''),'Yes, sign out')) return; F.signOut(); acRender(); recLine(); }; }
+function recLine(){ const m=$('recCopy'), b=$('recTap'); if(!m||!b) return; const s=window.FCSave?FCSave.recState():null; m.textContent=s?s[0]:''; m.style.setProperty('color',s&&s[1]==='good'?'#2b7a3b':s&&s[1]==='bad'?'#a3261c':'','important'); m.style.fontWeight=s&&s[1]?600:''; b.hidden=!(s&&s[2]); if(s&&s[2]) b.textContent=s[2]; b.onclick=()=>FCSave.recTap(); }
+function acWatch(){ if(!window.FCSave) return; FCSave.watch(()=>{ if($('settings').open){ acRender(); recLine(); } }); const o=openSettings; openSettings=function(){ o(); recLine(); }; $('bGear').onclick=openSettings; acRender(); recLine(); }
 // APP SETUP is its own page inside Settings; SHOW SETUP stays what it was
 let APS=false; const APSET=new Set(); let apsBack=()=>{};
 (function(){ const d=$('settings'); if(!d) return; const st=document.createElement('style'), S='html body dialog#settings .apc:not(#zz#yy#xx)'; st.textContent=`${S}{padding:14px 14px 16px!important;display:flex;flex-direction:column;align-items:stretch!important;gap:0!important}${S}[hidden]{display:none!important}html body dialog#settings.aps>:not(.dhead):not(.sfoot):not(.acard):not(#zz#yy#xx#ww){display:none!important}
@@ -6212,9 +6230,9 @@ ${S} .gdfh .nw{margin-left:auto!important;font-size:13px!important;white-space:n
 ${S} .gdfi{display:flex!important;align-items:center!important;gap:12px!important;padding:8px 8px 8px 14px!important;min-height:44px;box-sizing:border-box;position:relative;font-size:14px!important;cursor:pointer}${S} .gdfi input{position:absolute;opacity:0;width:20px;height:20px}${S} .gdfi .bx{width:18px;height:18px;flex:none;border:1.5px solid var(--b-deep);background:#fff;box-sizing:border-box}
 ${S} .gdfi input:checked+.bx{background:var(--b-deep) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4 9l3.4 3.4L14 5.6' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E") center/16px no-repeat}${S} .gdfi input:focus-visible+.bx{outline:2px solid var(--b-act);outline-offset:2px}${S} .gdfi .nm{flex:1;min-width:0;overflow-wrap:anywhere}${S} .gdfi>.nw{font:700 11px system-ui;letter-spacing:.06em;background:#dfeaf6;color:var(--b-deep);padding:3px 7px}${S} .gdfi.empty{color:#5b6b7b;cursor:default}`; document.head.appendChild(st);
   const mk=id=>{ const c=document.createElement('div'); c.id=id; c.className='srow col acard apc'; return c; }, foot=d.querySelector('.sfoot'), cards=[...d.querySelectorAll('.acard')], by=t=>cards.find(e=>e.querySelector('.sl')&&e.querySelector('.sl').textContent.trim().startsWith(t));
-  const list=[mk('chkCard'),mk('gdCard'),mk('ytCard'),by('Band'),by('Files from Drive'),by('About')].filter(Boolean); list.forEach(e=>{ APSET.add(e); foot.before(e); }); list[0].style.setProperty('margin-top','16px','important'); const ts=$('tstRow'); if(ts) foot.before(ts);
+  const list=[SBX.demo?null:mk('acCard'),mk('chkCard'),mk('gdCard'),mk('ytCard'),by('Band'),by('Files from Drive'),by('About')].filter(Boolean); list.forEach(e=>{ APSET.add(e); foot.before(e); }); list[0].style.setProperty('margin-top','16px','important'); const ts=$('tstRow'); if(ts) foot.before(ts);
   const ah=d.querySelector('.admhead'); if(ah) ah.remove();
-  const so=$('ssuOpen'), row=so.cloneNode(true); row.id='apsOpen'; SETPROG.add('apsOpen'); row.querySelector('b').textContent='APP SETUP'; row.querySelector('small').textContent='Band name and logo, Google Drive, YouTube playlists';
+  const so=$('ssuOpen'), row=so.cloneNode(true); row.id='apsOpen'; SETPROG.add('apsOpen'); row.querySelector('b').textContent='APP SETUP'; row.querySelector('small').textContent='Your account, band name and logo, Google Drive, YouTube playlists';
   const gear=document.querySelector('#bGear svg'); if(gear){ const g=gear.cloneNode(true); g.removeAttribute('id'); g.style.cssText='width:26px;height:26px;color:#fff;display:block!important'; row.querySelector('.ic').replaceChildren(g); }
   so.before(row); so.querySelector('small').textContent='After the show is in: answer questions, fix tempos and holds, add measures, publish';
   const ad=$('adDrive'); if(ad&&ad.closest('.ar')) ad.closest('.ar').style.display='none'; const ck=$('drvCheck'); if(ck) ck.style.display='none';
@@ -6609,7 +6627,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=133;
+const APP_V=134;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -7098,10 +7116,10 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   const _f=$('dLzo').onclick; $('dLzo').onclick=()=>{ const k=spot(); if(!DL.fol&&dc.k<0&&k>=0&&dlState()==='show') go(k); else _f(); };
   window.fcSpot={at:spot,pick:pickSec,nice,ui}; setTab('field'); })();
 </script>
-<script src="/fc-music.js?v=133"></script>
+<script src="/fc-music.js?v=134"></script>
 <script>
 // a director signed in on this device: keep the setup and the show the same as on their other devices (fc-save.js). Everyone else never loads it
-if(!METONLY&&!STU&&!SBX.demo&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=133'; document.head.appendChild(s); }
+if(!METONLY&&!STU&&!SBX.demo&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=134'; s.onload=acWatch; document.head.appendChild(s); }
 </script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================
