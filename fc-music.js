@@ -17,13 +17,13 @@ const NOTEI=ic('<path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/
    the sets' counts add up exactly that way. A few sets have no beats in the app: their bars are listed in GAP, [printed bar, counts]. */
 const KEY=['m12','m3','m4','m5'], GAP={'36':['m4',[1,4],[2,4],[3,4],[4,4]],'40':['m4',[16,3],[17,4]],'42A':['m4',[26,4],[27,4]],'43':['m4',[28,6],[29,6]],'51A':['m4',[49,2],[50,3],[51,2],[52,3],[53,2],[54,3],[55,2],[56,3]],'56A':['m5',[13,2]]};
 let POS=null, HAS=false;
-function posBuild(){ if(POS) return POS; HAS=!SBX.on&&!!MV[3]&&!MV[4]&&(MV[1].reh||[]).join()==='7,10,14,19,22,26,30,33,36,41,44,48'; POS=[]; let half=null;
-  BT.forEach((t,j)=>{ let n=parseInt(t.m,10)||1; if(t.mv===2) n+=4;
-    if(t.mv===2&&t.ts==='2/4'){ if(half==null) half=0; n=42+(half>>2); half++; }   // set 49: the app has four 2/4 bars where the music has two of 4/4
+function posBuild(){ if(POS) return POS; HAS=!SBX.on&&!!MV[3]&&!MV[4]&&(MV[1].reh||[]).join()==='7,10,14,19,22,26,30,33,36,41,44,48'; POS=[]; let half=null; const own=D.fromFiles;   // own: a show read from the band's files has the printed numbers already
+  BT.forEach((t,j)=>{ let n=parseInt(t.m,10)||1; if(t.mv===2&&!own) n+=4;
+    if(t.mv===2&&t.ts==='2/4'&&!own){ if(half==null) half=0; n=42+(half>>2); half++; }   // set 49: the app has four 2/4 bars where the music has two of 4/4
     // a measure the director added has no music of its own: the page stays where it is
     const o=addAt(t.p)&&POS[POS.length-1], k=KEY[t.mv]||(o?o.mv:'m12'); if(o) n=o.n; const add=!!addAt(t.p);
     POS.push({p:t.p,mv:k,n,b:t.b,bar:t.bar,ts:t.ts,j,add}); });
-  SETS.forEach((s,i)=>{ const g=GAP[s.l]; if(!g||!i) return; const A=SETS[i-1].s, tot=g.slice(1).reduce((x,y)=>x+y[1],0), k=(s.s-A)/tot; if(POS.some(q=>q.p>A+1e-6&&q.p<=s.s+1e-6)) return; let c=0;
+  SETS.forEach((s,i)=>{ const g=!own&&GAP[s.l]; if(!g||!i) return; const A=SETS[i-1].s, tot=g.slice(1).reduce((x,y)=>x+y[1],0), k=(s.s-A)/tot; if(POS.some(q=>q.p>A+1e-6&&q.p<=s.s+1e-6)) return; let c=0;
     g.slice(1).forEach(([n,len])=>{ POS.push({p:A+1+c*k,mv:g[0],n,b:1,bar:len,ts:'',j:null}); c+=len; }); });
   POS.sort((x,y)=>x.p-y.p); let o=null, c=0;   // an added measure after printed bar 40 is 40.01, 40.02 ... (0.01 before the first bar; after bar 26 at the very end)
   POS.forEach((q,i)=>{ if(!q.add){ o=q; c=0; return; } if(q.b===1) c++; const l=o||POS.find(z=>!z.add); q.mv=l.mv; q.n=Math.round(((o?(o.mv==='m5'&&o.n>=21?26:o.n):0)+c/100)*100)/100; }); return POS; }

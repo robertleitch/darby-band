@@ -25,7 +25,10 @@ The director pastes one link: their band's Google Drive folder, shared as "Anyon
 - Typed answers are kept with the show, but only a typed tempo changes anything. Understanding other typed answers needs AI.
 - Special jobs come from the notes in the Pyware cast list ("Lift G9 in part 1"). Tap a person on the field and their card shows the jobs for that part. A show analyzed before v127 has none until ANALYZE is run again.
 - When the drill notes plainly say how a prop is used ("sit on desks", "move desks"), its question is a yes or no with the notes quoted.
-- The built show is `fc_show`, the answers `fc_showans`. Only the Sandbox plays it (`builtShow()` in `Rehearsal.html`); Standard keeps the built-in show.
+- The built show is `fc_show`, the answers `fc_showans`, and what a later change needs is `fc_showsrc` (zipped). `builtShow()` in `Rehearsal.html` plays it in Standard and in the Sandbox. PUT IT BACK in APP SETUP removes it and the show built into the app plays again.
+- `showCarry()` in `Rehearsal.html` moves the director's work (chains, edits, to-dos, rits) onto the new show by the sets' names, once, at the next open (`fc_showprev`).
+- Props come from the Charts PDF (one page a set). Where the drill and the score don't agree, setup asks Drill or Score; each one is a box in Show Setup, and changing it builds the show again on the device.
+- `meet()` in `fc-show.js` finds who crosses, pushes or rides a prop (`D.spots`). It uses the drill notes, or a best guess marked as one. The director's own picks are in `rm_showed` under `spots`.
 
 ## Test settings: Standard and Sandbox (v79)
 Settings > TEST SETTINGS (closed menu, last thing in the free and the paid Settings).

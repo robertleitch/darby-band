@@ -1666,6 +1666,8 @@ html body #ssu .bl .pl:not(#a#b){flex:none;width:34px;height:34px;padding:0!impo
 #ssu .hs .hr{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eef2f6}#ssu .hs .hr:last-child{border:0}
 #ssu .hs .hr div{flex:1;min-width:0}#ssu .hs .hr b{display:block;font:600 14px system-ui}#ssu .hs .hr small{font:600 12px system-ui;color:#6b7380}
 html body #ssu .hs .hr button:not(#a#b){flex:none;height:32px;padding:0 10px!important;font:600 12px system-ui;background:#fff!important;color:#253d56!important}
+#ssu .bl.ch{flex-wrap:wrap;cursor:default}#ssu .bl.ch .mt small{display:block;line-height:1.4;margin-top:2px;overflow-wrap:anywhere}#ssu .bl.ch .mt small.gs{color:#8a4b00}#ssu .chl{flex:1 0 100%;font:600 12px system-ui;color:#6b7380;margin-bottom:-6px}#ssu .ch2{flex:1 0 100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:2px}
+#ssu .ch2 button:not(#a#b#c){height:auto!important;min-height:44px!important;padding:7px 10px 10px!important;text-align:left!important;white-space:normal!important;min-width:0!important}#ssu .ch2 button:not(#a#b#c) small{display:block;font:500 12.5px/1.3 "FC Text",system-ui,sans-serif!important;font-style:normal!important;text-transform:none!important;letter-spacing:0!important;margin-top:3px;color:#4d5c6b!important}#ssu .ch2 button.sel:not(#a#b#c) small{color:#e3edf7!important}
 #ssu .empty{margin:6px 14px;font:600 13px system-ui;color:#6b7380}
 
 .sbk .sbr{height:4px;background:#e3e9f1;margin:0 6px 4px;border-radius:2px;overflow:hidden}.sbk .sbr i{display:block;height:100%;width:0;background:#b3261e}
@@ -1821,7 +1823,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=129" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=130" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2146,7 +2148,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-drive.js?v=129"></script><script src="/fc-look.js?v=129"></script>
+<script src="/fc-drive.js?v=130"></script><script src="/fc-look.js?v=130"></script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const SONGI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/></svg>';
@@ -2191,7 +2193,23 @@ let TEST_SRC=null; try{ TEST_SRC=localStorage.getItem('rm_testshow'); }catch(e){
 function blankShow(){ const D=buildTestShow('120b:4@4/4'); D.title='No drill yet'; D.credit=''; D.perf=[]; D.mv=[{score:'',reh:[]}]; D.sets.forEach(s=>{ s.p='No drill'; s.m=s.i=s.n=''; }); return D; }
 // the show the analysis built from the band's own files (fc-show.js). Only the Sandbox plays it; Standard plays the show below
 function builtShow(){ try{ const D=JSON.parse(localStorage.getItem('fc_show')||'null'); if(!D||!D.sets||D.sets.length<2||!D.steady) return null; D.perf.forEach(p=>p.t=p.t.map(i=>D.tt[i]||'')); D.fromFiles=true; return D; }catch(e){ return null; } }
-const D=(()=>{ try{ if(TEST_SRC) return buildTestShow(TEST_SRC); if(SBX.on){ const b=builtShow(); return b?applyAdds(b):blankShow(); } if(typeof EMBED==='string') return buildTestShow(EMBED); }catch(e){ try{localStorage.removeItem('rm_testshow');}catch(_){} }
+/* A new show in the place of the old one (fc-show.js save, a choice changed in Show Setup, or PUT IT BACK): the director's work moves over by the sets' names. Runs once, before anything reads that work.
+   fc_showprev = the show it was made on ('app': the one built in). Chains, the loaded run and the rehearsal's list hold set numbers; Show Setup's edits and the to-dos hold beat numbers; the rits hold counts. */
+function showCarry(N){ const L=localStorage, raw=L.getItem('fc_showprev'); if(!raw) return; L.removeItem('fc_showprev'); const J=k=>{ try{ return JSON.parse(L.getItem(k)||'null'); }catch(e){ return null; } }, W=(k,v)=>L.setItem(k,JSON.stringify(v)), lone=raw[0]==='!';   // '!': came with a save from another device, which already moved what goes along with the show
+  const O=raw.replace('!','')==='app'?(SBX.on||typeof EMBED==='string'?null:EMBED):JSON.parse(raw.replace('!','')); if(!O||!N) return; const own=D=>D.sets.filter(s=>!s.mus).map(s=>s.l).join();
+  if(own(O)!==own(N)){ if(!lone) ['rm_showed','rm_score','rm_rits','rm_added','rm_sections','rm_run','rm_anchors'].forEach(k=>L.removeItem(k)); return; }
+  const adds=(J('rm_added')||[]), names=D=>{ const l=D.sets.map(s=>s.l); adds.forEach(a=>{ const i=a.first?-1:l.indexOf(a.after); if(a.first||i>=0) l.splice(a.first?1:i+1,0,a.l); }); return l; }, on=names(O), nn=names(N), set=i=>{ for(let k=i;k>=0;k--){ const j=nn.indexOf(on[k]); if(j>=0) return j; } return 0; };
+  const id=v=>{ const m=/^v:(\d+):(\d+)$/.exec(v); return m?`v:${set(+m[1])}:${set(+m[2])}`:v; }, eq=on.join()===nn.join();
+  // a count of the old show in the new one: the same set, the same way into it
+  const at=p=>{ let i=O.sets.findIndex(s=>s.s>=p-1e-6); if(i<0) i=O.sets.length-1; let j=N.sets.findIndex(s=>s.l===O.sets[i].l); if(j<0) j=Math.max(0,N.sets.findIndex(s=>s.l===O.sets[Math.max(0,i-1)].l)); const a=i?O.sets[i-1].s:0, b=j?N.sets[j-1].s:0; return Math.min(N.sets[j].s,b+(p-a)); };
+  const tag=D=>{ const c={}; return D.beats.map(b=>{ const k=b[1]+'|'+b[2]+'|'+b[3]; c[k]=(c[k]||0)+1; return k+'|'+c[k]; }); }, both=O.files&&(N.fromFiles||N.files), nt=both?new Map(tag(N).map((k,i)=>[k,i])):null, ot=both?tag(O):null;
+  const beat=k=>{ k=+k; const b=O.beats[k]; if(!b) return k; if(nt&&nt.has(ot[k])) return nt.get(ot[k]); const p=at(b[0]); let j=N.beats.findIndex(x=>x[0]>=p-1e-6); return j<0?N.beats.length-1:j; }, key=k=>{ const m=/^(k|hL|h)(\d+)$/.exec(k); return m?m[1]+beat(m[2]):k; }, ov=o=>{ const x={}; for(const k in o) x[key(k)]=o[k]; return x; };
+  if(!lone){ const s=J('rm_sections'); if(Array.isArray(s)&&!eq) W('rm_sections',s.map(x=>({...x,a:set(x.a),b:set(x.b)})).filter(x=>x.a!==x.b));
+    const e=J('rm_showed'); if(e&&e.ov){ e.ov=ov(e.ov); (e.hist||[]).forEach(h=>{ if(h.key) h.key=key(h.key); if(!h.key&&h.before&&!h.add) h.before=ov(h.before); }); (e.vers||[]).forEach(v=>{ if(v.ov) v.ov=ov(v.ov); }); W('rm_showed',e); }
+    const r=J('rm_rits'); if(r){ const x={}; for(const k in r){ const q=at(+k); x[q]=r[k]; } W('rm_rits',x); } }
+  const pr=J('rm_prefs'); if(pr&&pr.run&&!eq){ pr.run=id(pr.run); W('rm_prefs',pr); } const run=L.getItem('rm_run'); if(run&&!eq) L.setItem('rm_run',id(run)); const h=J('fc_reh'); if(h&&h.shows&&!eq){ h.shows.forEach(x=>x.s=id(x.s)); W('fc_reh',h); }
+  const pl=J('fc_plan'); if(Array.isArray(pl)){ pl.forEach(x=>{ if(x.tie&&x.tie.s===(O.title||'')){ x.tie.s=N.title||''; if(typeof x.tie.k==='number') x.tie.k=beat(x.tie.k); } }); W('fc_plan',pl); } }
+const D=(()=>{ try{ if(TEST_SRC) return buildTestShow(TEST_SRC); const b=builtShow(); try{ showCarry(b||(typeof EMBED==='string'?null:EMBED)); }catch(e){ console.warn(e); } if(b) return applyAdds(b); if(SBX.on) return blankShow(); if(typeof EMBED==='string') return buildTestShow(EMBED); }catch(e){ try{localStorage.removeItem('rm_testshow');}catch(_){} }
   return typeof EMBED==='string'?buildTestShow('120b:4@4/4'):applyAdds(EMBED); })();
 /* ADD MEASURES (Show Setup): extra measures the director adds, kept on the device as a list and applied to the show before anything else is built.
    Each is a set of its own where everyone holds the spot they are in. The show's own measure numbers never change: added ones are +1, +2 ...
@@ -2300,7 +2318,7 @@ const PR=D.props||null, propG=el('g',{});
 const deskEls={}, panelEls=[]; let boxEl=null;
 if(PR){ const [W,L]=PR.deskSize;
   boxEl=el('polygon',{fill:'none',stroke:'#fff','stroke-opacity':.55,'stroke-width':.12,'stroke-dasharray':'.4 .3'},propG);
-  (PR.panels[0]||[]).forEach(()=>panelEls.push(el('line',{stroke:'#f1e3c4','stroke-width':.35,'stroke-linecap':'round'},propG)));
+  (PR.panels&&PR.panels[0]||[]).forEach(()=>panelEls.push(el('line',{stroke:'#f1e3c4','stroke-width':.35,'stroke-linecap':'round'},propG)));
   Object.keys(PR.desks).forEach(k=>{ const g=el('g',{class:'desk'},propG); el('rect',{x:-L/2,y:-W/2,width:L,height:W,rx:.08},g);
     const f=el('line',{stroke:'#5b4a2e','stroke-width':.14,x1:0,y1:0},g); const tx=el('text',{},g); tx.textContent=k.replace('D',''); el('title',{},g).textContent=`Desk ${k}`; deskEls[k]={g,f,tx}; }); }
 const lerp=(a,b,f)=>a+(b-a)*f, lerpAng=(a,b,f)=>{ let d=((b-a)%180+270)%180-90; return a+d*f; };
@@ -2333,11 +2351,14 @@ const meLine=el('line',{stroke:'#fff','stroke-width':.22,'stroke-dasharray':'.5 
 meG.style.display='none';
 
 /* ---------- positions ---------- */
+const BEND=[];   // for a set: who goes around a desk on the way, and how far their path bends out (spotBends)
+const pathD=(p,h,i)=>{ const a=p.xy[h], b=p.xy[i], w=i===h+1&&BEND[i]&&BEND[i].get(p); return `M${a[0]} ${-a[1]}`+(w?`Q${((a[0]+b[0])/2+w[0]).toFixed(2)} ${(-(a[1]+b[1])/2-w[1]).toFixed(2)} ${b[0]} ${-b[1]}`:`L${b[0]} ${-b[1]}`); };
 function setIdxAtCount(c){let i=0;while(i+1<NS&&SETS[i+1].s<=c)i++;return i;}
 function posAt(p,c){
   if(c>=LAST) return p.xy[NS-1];
   const i=setIdxAtCount(c), j=i+1, a=p.xy[i], b=p.xy[j];
-  const f=(c-SETS[i].s)/(SETS[j].s-SETS[i].s);
+  const f=(c-SETS[i].s)/(SETS[j].s-SETS[i].s), w=BEND[j]&&BEND[j].get(p);
+  if(w){ const u=2*f*(1-f); return [a[0]+(b[0]-a[0])*f+w[0]*u, a[1]+(b[1]-a[1])*f+w[1]*u]; }
   return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f];
 }
 
@@ -2384,7 +2405,7 @@ function render(){
       let dstr='';
       for(const d of dots){ if(hidden.has(secOf(d.p))) continue;
         const a=d.p.xy[h],b=d.p.xy[i]; if(a[0]===b[0]&&a[1]===b[1]) continue;
-        dstr+=`M${a[0]} ${-a[1]}L${b[0]} ${-b[1]}`;}
+        dstr+=pathD(d.p,h,i);}
       el('path',{d:dstr},pathG);
     }
   }
@@ -3611,7 +3632,7 @@ function apUI(){ const now=AP.edit?SETS.find(s=>s.key===AP.edit):null, dup=!AP.e
   { const e=b.querySelector('.sel'); if(e) b.scrollLeft=e.offsetLeft-b.offsetLeft-(b.clientWidth-e.offsetWidth)/2; }
   const k=+AP.ts.split('/')[0]*AP.meas, stay=s.foll?` · m. ${s.foll.m} stays m. ${s.foll.m}`:'';
   $('apNote').innerHTML=dup?'There is already a set 0. Tap it in the list to make it longer.':`<b>${k} counts</b> ${s.at===0&&(apFirst()||now&&now.nm)?'at the start of the show':s.prev?`after m. ${c2Esc(s.prev.m)}`:''}${s.foll?stay:' · at the end of the show'}`; }
-function openAdd(o){ o=o||{}; if(rehRemote()){ FCLook.tell("Can't edit on remote"); return; } if(TEST_SRC||(SBX.on&&!D.fromFiles)||typeof EMBED==='string'){ FCLook.tell('Adding measures works on the real show, not a test show.'); return; }
+function openAdd(o){ o=o||{}; if(rehRemote()){ FCLook.tell("Can't edit on remote"); return; } if(TEST_SRC||(SBX.on&&!D.fromFiles)||!D.fromFiles&&typeof EMBED==='string'){ FCLook.tell('Adding measures works on the real show, not a test show.'); return; }
   Object.assign(AP,{back:o.back||'',edit:null,where:'after',i:Math.max(apMin(),o.i??cur),meas:2,own:{}}); $('apText').value='';
   const ad=o.edit&&apAdd(o.edit); if(ad){ Object.assign(AP,{edit:ad.l,meas:ad.meas,ts:ad.ts}); AP.bpm=Math.round(ad.bpm/apDot()); $('apText').value=ad.lab||''; } else apMusic();
   $('addScrim').hidden=false; $('addPop').hidden=false; apUI();
@@ -3644,7 +3665,7 @@ function addsPut(list,l,ad){ const out=list.filter(a=>a.l!==l||ad).map(a=>a.l===
   if(ad&&!gone) out.push(ad); if(!ad&&gone) out.forEach(a=>{ if(a.after===l){ if(gone.first){ a.after='1'; } else { a.after=gone.after; if(gone.before&&!a.first) a.before=true; } } }); return out; }
 /* Save a new list of added measures and load the show again with them. What points at sets by number (A-B chains, the loaded run, the rehearsal's list) moves along by the sets' names;
    Show Setup's edits are fitted to the new blocks after the reload (ovFit). */
-function addsSave(list,h,goTo){ if(rehRemote()){ FCLook.tell("Can't edit on remote"); return; } const keys=SETS.map(s=>s.l), now=applyAdds(EMBED,list).sets.map(s=>s.l), mv=i=>{ for(let k=i;k>=0;k--){ const j=now.indexOf(keys[k]); if(j>=0) return j; } return Math.max(0,now.indexOf('1')); };
+function addsSave(list,h,goTo){ if(rehRemote()){ FCLook.tell("Can't edit on remote"); return; } const keys=SETS.map(s=>s.l), now=applyAdds(D.fromFiles?builtShow():EMBED,list).sets.map(s=>s.l), mv=i=>{ for(let k=i;k>=0;k--){ const j=now.indexOf(keys[k]); if(j>=0) return j; } return Math.max(0,now.indexOf('1')); };
   const id=v=>{ const m=String(v).match(/^v:(\d+):(\d+)$/); if(!m) return v; const a=mv(+m[1]), b=mv(+m[2]); return a<b?`v:${a}:${b}`:'show'; };
   if(playing) stop(); if(testing){ if(C2.on) c2Stop(); else testStop(); }
   const sel=String(prefs.run).startsWith('s:')?sections[+prefs.run.slice(2)]:null; const runNow=RUN.id&&FC.metChain?RUN.id:'', loaded=String(runNow||'').startsWith('s:')?sections[+runNow.slice(2)]:null;
@@ -5486,12 +5507,12 @@ function ssuOpen(){ if(STU) return; try{ dlg.close(); }catch(e){} if(playing) st
 function ssuClose(){ $('ssu').hidden=true; openSettings(); }
 function ssuPending(){ return SHOWED.hist.length-SHOWED.pub; }
 function ssuRender(){ const d=$('ssu'), r=runBuild('show'); ssuBuilt=r; const pend=ssuPending();
-  const need=SC.filter(x=>isNeed(x)), nChg=Object.keys(SHOWED.ov).length+ADDS.length;
+  const CH=D.choices||[], need=D.fromFiles?[]:SC.filter(x=>isNeed(x)), nChg=Object.keys(SHOWED.ov).length+ADDS.length+Object.keys(SHOWED.spots||{}).length;
   let h=`<div class="top"><button data-a="back">‹ Settings</button><b>SHOW SETUP</b><button data-a="${ssuView==='list'?'hist':'list'}">${ssuView==='list'?'History':'Blocks'}</button></div>
    <div class="stat"><span class="pill${pend?' w':''}">${pend?'DRAFT':'PUBLISHED'}</span><small>${pend?`${pend} change${pend>1?'s':''} not published`:(SHOWED.vers.length?'Up to date':'No changes yet')}</small><button data-a="score">Score details</button><button class="g" data-a="pub"${pend?'':' disabled'}>PUBLISH</button></div>`;
   if(ssuView==='hist') h+=ssuHistHtml(); else {
     let nB=0,nH=0; r.chain.items.forEach(it=>{ if(it.t==='ref') nB++; if(it.t==='hold') nH++; });
-    h+=`<div class="flt">${[['all',`All ${nB+nH}`],['need',`⚠ Needs answer ${need.length}`,'w'],['chg',`Changed ${nChg}`],['hold',`Holds ${nH}`]].map(([f,l,c])=>`<button data-f="${f}" class="${(c||'')+(ssuF===f?' on':'')}">${l}</button>`).join('')}</div><div id="ssuList"></div>`; }
+    h+=`<div class="flt">${[['all',`All ${nB+nH}`],...(D.fromFiles?[...(CH.length?[['ch',`Choices ${CH.length}`]]:[]),...(SPOTS.length?[['prop',`Props ${SPOTS.length}`]]:[])]:[['need',`⚠ Needs answer ${need.length}`,'w']]),['chg',`Changed ${nChg}`],['hold',`Holds ${nH}`]].map(([f,l,c])=>`<button data-f="${f}" class="${(c||'')+(ssuF===f?' on':'')}">${l}</button>`).join('')}</div><div id="ssuList"></div>`; }
   d.innerHTML=h; const fl=d.querySelector('.flt'); if(fl) fl.style.top=d.querySelector('.top').offsetHeight+'px';
   d.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ const a=b.dataset.a;
     if(a==='back') ssuClose(); else if(a==='hist'||a==='list'){ ssuView=a; ssuRender(); } else if(a==='score'){ $('ssu').hidden=true; svOpenFn(); } else if(a==='pub') ssuPublish(); });
@@ -5501,8 +5522,18 @@ function ssuRender(){ const d=$('ssu'), r=runBuild('show'); ssuBuilt=r; const pe
   const qEl=x=>{ const q=document.createElement('div'); q.className='q'; q.innerHTML=`<b>⚠ ${c2Esc(x.mlabel||'m. '+x.m)} · set ${c2Esc(x.set)}</b><small>${c2Esc((x.says||[]).filter(s=>s[0]==='plain'||s[0]==='w').map(s=>s[1]).join(' · ')||'Needs a decision')}</small>`;
     const c=ctlEl(x); q.appendChild(c); q.addEventListener('click',()=>setTimeout(()=>{ sedSave(); ssuRender(); },60)); return q; };
   const flushQ=upto=>{ while(qs.length&&SETS.findIndex(s=>s.l===qs[0].set)<=upto){ const x=qs.shift(); if(ssuF==='all'||ssuF==='need') L.appendChild(qEl(x)); } };
+  /* the choices and the props: a box with every version in it, the picked one filled in. In "All" a choice sits in the block its set is in */
+  const setI=l=>SETS.findIndex(s=>s.l===l), blk=i=>{ let f=-1; r.chain.items.forEach((it,k)=>{ const J=it.t==='ref'&&r.meas[k]; if(J&&J.length&&BT[J[0].js[0]].p<=SETS[i].s+1e-3) f=k; }); return Math.max(0,f); };
+  const pick=(c,v,go)=>{ const e=document.createElement('div'); e.className='ch2'; c.o.forEach(([id,t,sub])=>{ const b=document.createElement('button'); b.className=id===v?'sel':''; b.setAttribute('aria-pressed',id===v); b.innerHTML=c2Esc(t)+(sub?`<small>${c2Esc(sub)}</small>`:''); b.onclick=ev=>{ ev.stopPropagation(); go(id); }; e.appendChild(b); }); return e; };
+  const boxed=(t,small,c,v,go,play)=>{ const e=document.createElement('div'); e.className='bl ch'; e.dataset.ch=c.id; e.innerHTML=`<div class="mt"><b>${c2Esc(t)}</b>${small}</div><button class="pl" aria-label="Play from here">▶</button>`; e.querySelector('.pl').onclick=play; e.appendChild(pick(c,v,go)); return e; };
+  const chBox=c=>boxed(c.num?c.t+' · “'+c.o[0][2].replace(/^“|” has no speed$/g,'')+'”':c.t,`<small>${c2Esc(c.m)}</small>`,c,c.v,v=>chSet(c,v),()=>ssuPlay(blk(setI(c.l)))), spBox=s=>{ const v=spotV(s), mine=(SHOWED.spots||{})[s.id]; return boxed(`Set ${s.l} · ${s.t[0].toLowerCase()+s.t.slice(1)}`,`<small>${c2Esc(s.who)}</small><small class="${mine||s.why?'':'gs'}">${mine?'You picked this':s.why?'Drill notes: “'+c2Esc(s.why)+'”':'Best guess: the drill notes don’t say'}</small>`,s,v,x=>spotSet(s,x),()=>spotPlay(s)); };
+  const partBoxes=p=>{ const mine=l=>{ const i=setI(l); return i>=0&&SETS[i].p===p; }, a=ssuF==='ch'?CH.filter(c=>mine(c.l)):ssuF==='prop'?SPOTS.filter(s=>mine(s.l)):ssuF==='chg'?SPOTS.filter(s=>mine(s.l)&&(SHOWED.spots||{})[s.id]):[]; return a.sort((x,y)=>setI(x.l)-setI(y.l)).map(ssuF==='ch'?chBox:spBox); };
+  const inAll=new Map(); if(ssuF==='all') CH.forEach(c=>{ const k=blk(setI(c.l)); if(!inAll.has(k)) inAll.set(k,[]); inAll.get(k).push(c); });
+  const withCh=(e,fi)=>{ (inAll.get(fi)||[]).forEach(c=>{ if(c.at==='before'){ L.insertBefore(chBox(c),e); return; } if(c.at==='after'){ e.after(chBox(c)); return; } e.classList.add('ch'); const q=pick(c,c.v,v=>chSet(c,v)); q.dataset.ch=c.id; if(!c.num){ const s=document.createElement('small'); s.className='chl'; s.textContent=c.t; e.appendChild(s); } e.appendChild(q); }); };
   r.chain.items.forEach((it,fi)=>{
-    if(it.t==='div'){ part=it.name; const part0=part; const rr=rangeOf('p:'+part); const h=document.createElement('div'); h.className='pt'; h.innerHTML=`<span>${c2Esc(part).toUpperCase()}</span><small>sets ${c2Esc(SETS[rr[0]].l)}–${c2Esc(SETS[rr[1]].l)}</small><button class="addm">+ MEASURES</button>`; h.querySelector('.addm').onclick=()=>{ const f=SETS.findIndex(s=>s.p===part0); openAdd({i:SETS[cur].p===part0?cur:f}); }; if(ssuF!=='need') L.appendChild(h); return; }
+    if((ssuF==='ch'||ssuF==='prop')&&it.t!=='div') return;
+    if(it.t==='div'&&(ssuF==='ch'||ssuF==='prop'||ssuF==='chg')){ const bs=partBoxes(it.name); if(ssuF!=='chg'){ if(!bs.length) return; const h=document.createElement('div'); h.className='pt'; h.innerHTML=`<span>${c2Esc(it.name).toUpperCase()}</span>`; L.append(h,...bs); return; } setTimeout(()=>{ const h=[...L.querySelectorAll('.pt')].find(x=>x.dataset.p===it.name); if(h) h.after(...bs); },0); }
+    if(it.t==='div'){ part=it.name; const part0=part; const rr=rangeOf('p:'+part); const h=document.createElement('div'); h.className='pt'; h.innerHTML=`<span>${c2Esc(part).toUpperCase()}</span><small>sets ${c2Esc(SETS[rr[0]].l)}–${c2Esc(SETS[rr[1]].l)}</small><button class="addm">+ MEASURES</button>`; h.dataset.p=part; h.querySelector('.addm').onclick=()=>{ const f=SETS.findIndex(s=>s.p===part0); openAdd({i:SETS[cur].p===part0?cur:f}); }; if(ssuF!=='need') L.appendChild(h); return; }
     if(it.t==='hold'){ n++; const chg=!!SHOWED.ov[it.key]; if(ssuF==='need'||(ssuF==='chg'&&!chg)) return;
       const e=document.createElement('div'); e.className='bl hold'+(chg?' chg':''); e.innerHTML=`<span class="n">${n}</span><span class="bp">⏸ ${it.sec}s</span><div class="mt"><b>Hold</b><small>${chg?`changed (score ${it.orig}s)`:'fermata / silence, then go'}</small></div><button class="pl" aria-label="Play from here">▶</button>`;
       const nn=n; e.onclick=()=>ssuEditHold(it,nn); e.querySelector('.pl').onclick=ev=>{ ev.stopPropagation(); ssuPlay(fi); }; L.appendChild(e); return; }
@@ -5515,8 +5546,25 @@ function ssuRender(){ const d=$('ssu'), r=runBuild('show'); ssuBuilt=r; const pe
     const m0=BT[j0], m1=BT[j1]; const lenW=chg&&x.bars!==x.orig.bars;
     const e=document.createElement('div'); e.className='bl'+(chg?' chg':'');
     e.innerHTML=`<span class="n">${n}</span><span class="bp${x.a!==x.b?(x.b<x.a?' d':' a'):''}">${bTxt(x)}</span><div class="mt"><b>${x.ts[0]}/${x.ts[1]} · ${x.bars} bar${x.bars>1?'s':''}</b><small class="${lenW?'wn':''}">m. ${c2Esc(m0?m0.m:'')}${m1&&m0&&m1.m!==m0.m?'–'+c2Esc(m1.m):''} · set ${c2Esc(SETS[s0].l)}${s1!==s0?'–'+c2Esc(SETS[s1].l):''}${lenW?` · ${x.bars>x.orig.bars?x.bars-x.orig.bars+' bars longer':x.orig.bars-x.bars+' bars shorter'} than the drill`:chg?' · changed':''}</small></div><button class="pl" aria-label="Play from here">▶</button>`;
-    const nn=n; e.onclick=()=>ssuEdit(x,nn); e.querySelector('.pl').onclick=ev=>{ ev.stopPropagation(); ssuPlay(fi); }; L.appendChild(e); flushQ(s1); });
+    const nn=n; e.onclick=()=>ssuEdit(x,nn); e.querySelector('.pl').onclick=ev=>{ ev.stopPropagation(); ssuPlay(fi); }; L.appendChild(e); withCh(e,fi); flushQ(s1); });
   flushQ(1e9); if(!L.children.length) L.innerHTML='<div class="empty">Nothing here.</div>'; }
+/* a choice changed: the show is built again on this device from what the analysis kept, then the app opens it at the same box */
+let chBusy=false;
+async function chSet(c,v,desc){ if(chBusy||rehRemote()) return; let t; if(c.num){ if(v==='t'){ const x=await FCLook.ask('What tempo? 20 to 300',c.o[1][1].replace(/\D/g,''),{num:1}); if(x==null||!(+x>=20&&+x<=300)) return; t=String(+x); if(c.v==='t'&&c.o[1][1]===t) return; } else if(v===c.v) return; } else if(v===c.v) return;
+  const was=c.num&&c.v==='t'?{t:c.o[1][1]}:{v:c.v}, now=t?{t}:{v}; await chApply({[c.id]:[was,now]},desc||`${c.t} · ${t?t:c.o.find(o=>o[0]===v)[1]}${c.num?' tempo':''}`); }
+// set: {id:[before,after]}; anything else to save with it goes in more(SHOWED)
+async function chApply(set,desc,more){ const src=localStorage.getItem('fc_showsrc'); if(!src){ FCLook.tell('This device doesn’t have what it needs to change the show. Open APP SETUP, run ANALYZE and open the show again.'); return false; } chBusy=true; const runNow=RUN.id&&FC.metChain?RUN.id:''; if(playing) stop(); if(testing){ if(C2.on) c2Stop(); else testStop(); }
+  try{ await anaLib(); const raw=JSON.parse(localStorage.getItem('fc_show')), all={}; (D.choices||[]).forEach(c=>{ all[c.id]=c.num&&c.v==='t'?{t:c.o[1][1]}:{v:c.v}; }); for(const k in set) all[k]=set[k][1]; const R=await FCShow.rebuild(src,raw,all); FCShow.save(R.D,''); localStorage.setItem('fc_showans',JSON.stringify({sig:R.sig,a:all}));
+    save(); SHOWED.hist.push({t:Date.now(),key:null,desc,ch:set}); if(more) more(SHOWED); localStorage.setItem('rm_showed',JSON.stringify(SHOWED)); localStorage.setItem('rm_ssu','-'); if(runNow) localStorage.setItem('rm_ssurun',runNow); localStorage.setItem('rm_ssuch',JSON.stringify([ssuF,Object.keys(set)[0],ssuView])); location.reload(); return true; }
+  catch(e){ console.error(e); chBusy=false; FCLook.tell(/quota/i.test(e.name+e.message)?'This device is out of space for the app, so nothing was changed.':'The show wasn’t changed: '+e.message); return false; } }
+function spotSet(s,v){ const was=spotV(s); if(v===was) return; spotPut(s.id,v); SHOWED.hist.push({t:Date.now(),key:null,desc:`Set ${s.l} · ${s.t[0].toLowerCase()+s.t.slice(1)}: ${(s.o.find(o=>o[0]===v)||[,v])[1].toLowerCase()}`,sp:{[s.id]:[was,v]}}); sedSave(); ssuKeep(); }
+function spotPut(id,v){ const s=SPOTS.find(x=>x.id===id); SHOWED.spots=SHOWED.spots||{}; if(!s||s.v===v) delete SHOWED.spots[id]; else SHOWED.spots[id]=v; spotBends(); render(); if(dc.k>=0) dcFill(); }
+function ssuKeep(){ const d=$('ssu'), y=d.scrollTop; ssuRender(); d.scrollTop=y; }
+// a props box plays in the Drill, from the set before, where you can see it
+function spotPlay(s){ $('ssu').hidden=true; if(FC.mode!=='field') fcMode('field'); metLoadRun('show',true); if(isPhoneDev()&&nIH()>nIW()){ fcGo('met'); } else fcGo('drill'); goSet(Math.max(0,SETS.findIndex(x=>x.l===s.l)-1)); $('fGo2').click(); }
+// the choices and props as they were after the first n changes (0 = right after setup)
+function histBack(n){ const ch={}, sp={}; for(let i=SHOWED.hist.length-1;i>=n;i--){ const h=SHOWED.hist[i]; for(const k in h.ch||{}) ch[k]=h.ch[k][0]; for(const k in h.sp||{}) sp[k]=h.sp[k][0]; } const CH=D.choices||[], now=c=>c.num&&c.v==='t'?{t:c.o[1][1]}:{v:c.v}, a={}, b={};
+  for(const k in ch){ const c=CH.find(x=>x.id===k); if(c&&JSON.stringify(now(c))!==JSON.stringify(ch[k])) a[k]=[now(c),ch[k]]; } for(const k in sp){ const s=SPOTS.find(x=>x.id===k); if(s&&spotV(s)!==sp[k]) b[k]=[spotV(s),sp[k]]; } return {ch:a,sp:b}; }
 let ssuEd=null;
 function ssuEdit(x,n){ ssuEd={key:x.key,n,orig:Object.assign({},x.orig,{a:Math.round(x.orig.a),b:Math.round(x.orig.b)})}; Object.assign(ED,{id:'show:'+x.key,name:'Show block '+n,ts:[...x.ts],a:Math.round(x.a),b:Math.round(x.b),bars:x.bars,chg:x.chg||'smooth',crv:x.crv||'lin'}); ED.lnk=ED.a===ED.b; edOrig=null;
   $('edTitle').textContent='Edit show block '+n; $('edScrim').hidden=false; $('edPop').hidden=false; edRender(); }
@@ -5547,16 +5595,22 @@ function ssuHistHtml(){ let h='<div class="pt"><span>VERSIONS</span><small>publi
   if(SHOWED.vers.length) h+=`<div class="hr"><div><b>The score</b><small>Everything as the score and drill say</small></div><button data-rv="-1">Revert</button></div>`;
   h+='</div><div class="pt"><span>CHANGES</span><small>newest first</small></div><div class="hs">';
   if(!SHOWED.hist.length) h+='<div class="hr"><div><small>No changes yet</small></div></div>';
-  [...SHOWED.hist].map((x,i)=>[x,i]).reverse().forEach(([x,i])=>{ h+=`<div class="hr"><div><b>${c2Esc(x.desc)}</b><small>${fmtD(x.t)}${i<SHOWED.pub?' · published':' · not published'}</small></div>${x.key||ssuUndoAdd(x)?`<button data-un="${i}">Undo</button>`:''}</div>`; });
+  [...SHOWED.hist].map((x,i)=>[x,i]).reverse().forEach(([x,i])=>{ h+=`<div class="hr"><div><b>${c2Esc(x.desc)}</b><small>${fmtD(x.t)}${i<SHOWED.pub?' · published':' · not published'}</small></div>${x.key||ssuUndoAdd(x)||ssuUndoCh(x)?`<button data-un="${i}">Undo</button>`:''}</div>`; });
   return h+'</div>'; }
 // added, changed or deleted measures: Undo is there while the list still is as that change left it
 const ssuUndoAdd=x=>!!x.add&&JSON.stringify(apAdd(x.add.l)||null)===JSON.stringify(x.add.after||null)&&(!x.add.before||x.add.before.first||SETS.some(s=>s.l===x.add.before.after));
+// a choice or a props answer: Undo is there while it still is what that change made it
+const ssuUndoCh=x=>x.ch?(D.choices||[]).length>0&&Object.entries(x.ch).every(([k,[,b]])=>{ const c=D.choices.find(c=>c.id===k); return c&&JSON.stringify(c.num&&c.v==='t'?{t:c.o[1][1]}:{v:c.v})===JSON.stringify(b); }):x.sp?Object.entries(x.sp).every(([k,[,b]])=>{ const s=SPOTS.find(s=>s.id===k); return s&&spotV(s)===b; }):false;
+const flip=o=>Object.fromEntries(Object.entries(o).map(([k,[a,b]])=>[k,[b,a]]));
 function ssuHistWire(){ const d=$('ssu');
   d.querySelectorAll('[data-rv]').forEach(b=>b.onclick=async()=>{ const i=+b.dataset.rv, v=SHOWED.vers[i]; if(!await FCLook.yes(i<0?'Go back to the score as written? Your changes stay in the history.':`Go back to the version from ${fmtD(v.t)}?`,'Yes, go back')) return;
-    const before=JSON.parse(JSON.stringify(SHOWED.ov)); SHOWED.ov=i<0?{}:JSON.parse(JSON.stringify(v.ov)); SHOWED.sp=i<0||v.sp||!Object.keys(v.ov).length?1:undefined;
-    const adds=i<0?[]:v.adds||[]; if(JSON.stringify(adds)!==JSON.stringify(loadAdds())){ addsSave(adds,{desc:i<0?'Reverted to the score':`Reverted to ${fmtD(v.t)}`,ov:before},'-'); return; }
+    const before=JSON.parse(JSON.stringify(SHOWED.ov)); const bk=histBack(i<0?0:v.n); SHOWED.ov=i<0?{}:JSON.parse(JSON.stringify(v.ov)); SHOWED.sp=i<0||v.sp||!Object.keys(v.ov).length?1:undefined;
+    const adds=i<0?[]:v.adds||[]; for(const k in bk.sp) spotPut(k,bk.sp[k][1]); const sp=Object.keys(bk.sp).length?bk.sp:undefined;
+    if(Object.keys(bk.ch).length){ if(JSON.stringify(adds)!==JSON.stringify(loadAdds())) localStorage.setItem('rm_added',JSON.stringify(adds)); await chApply(bk.ch,i<0?'Reverted to the score':`Reverted to ${fmtD(v.t)}`,S=>{ Object.assign(S.hist[S.hist.length-1],{before,sp}); }); return; }
+    if(sp) SHOWED.hist.push({t:Date.now(),key:null,desc:'Props put back',sp});
+    if(JSON.stringify(adds)!==JSON.stringify(loadAdds())){ addsSave(adds,{desc:i<0?'Reverted to the score':`Reverted to ${fmtD(v.t)}`,ov:before},'-'); return; }
     SHOWED.hist.push({t:Date.now(),key:null,desc:i<0?'Reverted to the score':`Reverted to ${fmtD(v.t)}`,before,after:null}); sedSave(); ssuRender(); });
-  d.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{ const x=SHOWED.hist[+b.dataset.un]; if(x&&ssuUndoAdd(x)){ const u=x.add; addsSave(addsPut(loadAdds(),u.l,u.before),{l:u.l,before:u.after,after:u.before,desc:'Undid: '+x.desc}); return; } if(!x||!x.key) return; const cur=SHOWED.ov[x.key];
+  d.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{ const x=SHOWED.hist[+b.dataset.un]; if(x&&ssuUndoAdd(x)){ const u=x.add; addsSave(addsPut(loadAdds(),u.l,u.before),{l:u.l,before:u.after,after:u.before,desc:'Undid: '+x.desc}); return; } if(x&&ssuUndoCh(x)){ if(x.ch) chApply(flip(x.ch),'Undid: '+x.desc); else { const f=flip(x.sp); for(const k in f) spotPut(k,f[k][1]); SHOWED.hist.push({t:Date.now(),key:null,desc:'Undid: '+x.desc,sp:f}); sedSave(); ssuRender(); } return; } if(!x||!x.key) return; const cur=SHOWED.ov[x.key];
     sedSet(x.key,x.before?JSON.parse(JSON.stringify(x.before)):null,'Undid: '+x.desc); ssuRender(); }); }
 
 
@@ -5882,16 +5936,26 @@ function fmtXY(x,y){ const ax=Math.abs(x), side=x<0?'S1':'S2', L=Math.max(0,Math
   const lr=st===0?`On ${L}`:L===50?`${st} ${side} of 50`:`${st} ${off>0?'out':'in'} ${L}`;
   const refs=[[0,'FS'],[17.5,'HH'],[35,'VH'],[52.5,'BS']]; let best=refs[0]; refs.forEach(r=>{ if(Math.abs(y-r[0])<Math.abs(y-best[0])) best=r; });
   const fo=y-best[0], fs=Math.round(Math.abs(fo)/0.625*2)/2; return `${side}: ${lr} · ${fs===0?'on '+best[1]:fs+' '+(fo>0?'bh':'fr')+' '+best[1]}`; }
+/* where people and props meet (D.spots, worked out by fc-show.js). The director's own pick is in SHOWED.spots; without one the app's answer stands */
+const SPOTS=D.spots||[], spotV=s=>(SHOWED.spots||{})[s.id]||s.v;
+function spotJob(k,i){ const l=P[k]&&P[k].l, L=SETS[i]&&SETS[i].l; for(const s of SPOTS){ if(s.l!==L||!s.d[l]) continue; const v=spotV(s), j=v==='mix'?((s.r||[]).includes(l)?'ride':'push'):v, nm=(PR.names||{})[s.d[l]]||s.d[l];
+    return {job:{over:'Climb over',around:'Go around',push:'Push',ride:'Ride',walk:'Walk along with'}[j],name:nm,set:L}; } return null; }
+// "go around": the path bends to the side of the desk it was already closer to, far enough to clear it
+function spotBends(){ BEND.length=0; if(!PR) return; SPOTS.forEach(s=>{ if(s.k!=='cross'||spotV(s)!=='around') return; const i=SETS.findIndex(x=>x.l===s.l); if(i<1) return; const m=BEND[i]=BEND[i]||new Map(), need=Math.hypot(...PR.deskSize)/2+.8;
+    P.forEach(p=>{ const k=s.d[p.l]; if(!k||!PR.desks[k]) return; const a=p.xy[i-1], b=p.xy[i], A=PR.desks[k][i-1], B=PR.desks[k][i], dx=b[0]-a[0], dy=b[1]-a[1], n=Math.hypot(dx,dy); let best=99, bf=.5, side=1; for(let f=.05;f<1;f+=.05){ const x=a[0]+dx*f-lerp(A[0],B[0],f), y=a[1]+dy*f-lerp(A[1],B[1],f), d=Math.hypot(x,y); if(d<best){ best=d; bf=f; side=n?(x*-dy+y*dx>=0?1:-1):1; } }
+      const w=n?Math.min(9,(need-Math.min(best,need-.5))/Math.max(.25,2*bf*(1-bf))):0; if(w) m.set(p,[-dy/n*w*side,dx/n*w*side]); }); }); }
+spotBends(); if(count===SETS[cur].s) render();
 function propJob(k,i){ if(!PR||!P[k]||i<0) return null; const q=P[k].xy[i]; let best=null;
+  if(SPOTS.length){ const j=spotJob(k,i); return j?{job:j.job,name:j.name,kind:'Set '+j.set,where:''}:null; }
   for(const d in PR.desks){ const A=PR.desks[d][i]; if(!A) continue; const dd=Math.hypot(q[0]-A[0],q[1]-A[1]);
     if(dd<0.7){ if(!best||dd<best.dd) best={job:'RIDE',d,dd,A}; continue; }
     if(dd<2.4){ for(const j of [i,i+1]){ if(j<1||j>=NS) continue; const a0=PR.desks[d][j-1], a1=PR.desks[d][j], p0=P[k].xy[j-1], p1=P[k].xy[j]; if(!a0||!a1||!p0||!p1) continue;
         const dm=Math.hypot(a1[0]-a0[0],a1[1]-a0[1]); if(dm<0.5) continue; const dv=Math.hypot((p1[0]-p0[0])-(a1[0]-a0[0]),(p1[1]-p0[1])-(a1[1]-a0[1]));
         if(dv<0.8&&(!best||best.job!=='RIDE')&&(!best||dd<best.dd)) best={job:'PUSH',d,dd,A}; } } }
   return best?{job:best.job,name:best.d,kind:'Desk',where:fmtXY(best.A[0],best.A[1])}:null; }
-function propText(k,i){ const j=propJob(k,i); return j?`${j.job} ${j.name} · ${j.kind} · ${j.where}`:''; }
+function propText(k,i){ const j=propJob(k,i); return j?[j.job+' '+j.name,j.kind,j.where].filter(Boolean).join(' · '):''; }
 function dlProp(){ return me>=0?propText(me,cur):''; }
-const _dcFill48=dcFill; dcFill=function(){ _dcFill48(); try{ const j=propJob(dc.k,dc.i); if(j){ const e=document.createElement('div'); e.className='dcprop'; e.innerHTML=`<b>${j.job} ${c2Esc(j.name)}</b>${j.kind} · ${c2Esc(j.where)}`; dcEl.appendChild(e); } }catch(e){} };
+const _dcFill48=dcFill; dcFill=function(){ _dcFill48(); if(SPOTS.length){ const j=spotJob(dc.k,playing?dc.i:Math.min(dc.i+1,NS-1)); if(j){ const e=document.createElement('div'); e.className='dcjob'; e.innerHTML=`<div class="dcs">Props · set ${c2Esc(j.set)}</div><div class="dct"><span>${c2Esc(j.job+' '+j.name)}</span></div>`; dcEl.querySelector('.dch').after(e); } return; } try{ const j=propJob(dc.k,dc.i); if(j){ const e=document.createElement('div'); e.className='dcprop'; e.innerHTML=`<b>${j.job} ${c2Esc(j.name)}</b>${j.kind} · ${c2Esc(j.where)}`; dcEl.appendChild(e); } }catch(e){} };
 
 // copy the loaded run into a chain you can edit (BUILD › Chains)
 async function runToChain(){ if(!RUN.id||!RUN.chain) return; const base=RUN.chain.name, n=await FCLook.ask('Name for the new chain',base+' (copy)'); if(!n||!n.trim()) return;
@@ -5926,7 +5990,7 @@ runChips(); $('tBpm').textContent=prefs.testBpm;
 goSet(prefs.run.startsWith('p:')||prefs.run.startsWith('s:')?rangeOf(prefs.run)[0]:(prefs.run==='move'?1:0)); if(me>=0) setMe(me);
 try{ const g=localStorage.getItem('rm_goto'); if(g){ localStorage.removeItem('rm_goto'); const k=SETS.findIndex(s=>s.l===g); if(k>=0){ goSet(k); setUI('side',true); } } }catch(e){} 
 // back from saving added measures: Show Setup again, at them
-try{ ovFit(); const g=localStorage.getItem('rm_ssu'); if(g){ localStorage.removeItem('rm_ssu'); const was=localStorage.getItem('rm_ssurun'); localStorage.removeItem('rm_ssurun'); setTimeout(()=>{ if(was) metLoadRun(was,true); if(localStorage.getItem('rm_ssuin')){ localStorage.removeItem('rm_ssuin'); if(window.fcBuildAt){ fcBuildAt(g); return; } } ssuOpen(); const e=document.querySelector(`#ssuList [data-add="${CSS.escape(g)}"]`), d=$('ssu'); if(e) d.scrollTop+=e.getBoundingClientRect().top-d.clientHeight*0.4; },0); } }catch(e){ console.warn(e); }
+try{ ovFit(); const g=localStorage.getItem('rm_ssu'); if(g){ localStorage.removeItem('rm_ssu'); const was=localStorage.getItem('rm_ssurun'); localStorage.removeItem('rm_ssurun'); setTimeout(()=>{ if(was) metLoadRun(was,true); if(localStorage.getItem('rm_ssuin')){ localStorage.removeItem('rm_ssuin'); if(window.fcBuildAt){ fcBuildAt(g); return; } } const bk=localStorage.getItem('rm_ssuch'); localStorage.removeItem('rm_ssuch'); if(bk) try{ const q=JSON.parse(bk); ssuF=q[0]; ssuOpen(); if(q[2]==='hist'){ ssuView='hist'; ssuRender(); return; } const e=document.querySelector(`#ssuList [data-ch="${CSS.escape(q[1])}"]`), d=$('ssu'); if(e) d.scrollTop+=e.getBoundingClientRect().top-d.clientHeight*0.4; return; }catch(e){} ssuOpen(); const e=document.querySelector(`#ssuList [data-add="${CSS.escape(g)}"]`), d=$('ssu'); if(e) d.scrollTop+=e.getBoundingClientRect().top-d.clientHeight*0.4; },0); } }catch(e){ console.warn(e); }
 
 /* v57 */ // SHOW tab on the Met too · one A-B button (SHOW panel and Met) · a picked run shows only its sets · no + SET
 //          Met: A-B beside the chain ✕, LOOP is just its symbol, Chains drawer opens right under MET | DRILL
@@ -6049,12 +6113,16 @@ async function chkNew(only){ if(CHK_BUSY) return; CHK_BUSY=true; CHK_MSG=''; aps
   apsRender();
   if(SBX.on&&!D.fromFiles&&APS&&!GD.asked&&GD.id&&!GD_MSG&&((GD.files.Drill||[]).length||(GD.files['Show Music']||[]).length)){ GD.asked=true; gdSave(); anaOpen(); } }
 // the show analysis (fc-show.js): loaded the first time it is needed. A new band's first files open it by themselves
-let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=129'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
+let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=130'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
 async function anaOpen(){ try{ await anaLib(); }catch(e){ FCLook.tell('The show analysis needs the internet. Check the connection and try again.'); return; } if(playing) stop(); const use=k=>(GD.files[k]||[]).filter(f=>GD.sel[f.id]);
-  FCShow.open({files:{Drill:use('Drill'),'Show Music':use('Show Music')},band:BR.name,logo:BR.logo||SCH_LOGO,end:SBX.on?{say:'Nothing goes to students.',label:'Open the show',go:D=>{ FCShow.save(D); location.reload(); }}:{say:'Standard keeps playing the show built into the app. Opening this one takes you to the Sandbox and replaces the show there.',label:'Open it in the Sandbox',go:anaSand}}); }
-function anaSand(D){ FCShow.save(D,'sb:'); if(!SBX.box('fc_sbdone')){ const c={...BR}; localStorage.setItem('sb:rm_brand',JSON.stringify(c)); localStorage.setItem('sb:rm_gdrive',JSON.stringify(GD)); localStorage.setItem('sb:fc_sbdone','1'); } localStorage.setItem('sb:fc_testver','paid'); SBX.pick(true); location.replace(location.pathname); }
-// the first time a show is opened after the analysis it comes up loaded, on the field
-addEventListener('load',()=>setTimeout(()=>{ if(!D.fromFiles||!localStorage.getItem('fc_showopen')) return; localStorage.removeItem('fc_showopen'); try{ fcMode('field'); if(innerWidth>innerHeight) fcGo('drill'); metLoadRun('show',true); }catch(e){} },0));
+  FCShow.open({files:{Drill:use('Drill'),'Show Music':use('Show Music')},band:BR.name,logo:BR.logo||SCH_LOGO,end:{say:SBX.on?'Nothing goes to students.':'This takes the place of the show in the app now. Your chains, plans and recordings stay. Nothing goes to students.',label:'Open the show',go:(D,src)=>{ FCShow.save(D,'',src); FCShow.open1(); location.reload(); }}}); }
+// the first time a show is opened after the analysis: Drill, first set, with names, paths, props and grid showing. A phone held upright has no Drill, so it gets it when it is turned
+addEventListener('load',()=>setTimeout(()=>{ if(!D.fromFiles||!localStorage.getItem('fc_showopen')) return; localStorage.removeItem('fc_showopen'); try{ ['cLabels','cPaths','cProps','cGrid'].forEach(k=>{ if($(k)) $(k).checked=true; }); applyGrid(); fcMode('field'); const up=innerWidth<=innerHeight; if(!up) fcGo('drill'); metLoadRun('show',true); goSet(0); save();
+  if(up){ const turn=()=>setTimeout(()=>{ if(innerWidth<=innerHeight) return; removeEventListener('resize',turn); if(!playing&&!testing&&FC.mode==='field'&&RUN.id==='show'){ fcGo('drill'); goSet(0); } },250); addEventListener('resize',turn); } }catch(e){ console.warn(e); } },0));
+// back to the show that came with the app: the director's work goes along
+async function anaBack(){ if(!await FCLook.yes('Put back the show that came with the app? Your chains, plans and recordings stay. To get the new show again, run ANALYZE.','Put it back')) return; if(playing) stop();
+  localStorage.setItem('fc_showprev',liteShow()); ['fc_show','fc_showsrc','fc_showopen'].forEach(k=>localStorage.removeItem(k)); location.reload(); }
+const liteShow=()=>{ const D=builtShow(); return JSON.stringify({title:D.title,files:1,sets:D.sets.map(s=>({l:s.l,s:s.s,c:s.c,...(s.mus?{mus:1}:{})})),beats:D.beats.map(b=>b.slice(0,4)),rits:D.rits.map(r=>r.a)}); };
 async function gdLink(){ const v=await FCLook.ask('Paste the link to your Google Drive folder',GD.url||''); if(v==null||!v.trim()) return; const id=gdLinkId(v);
   if(!id){ await FCLook.tell('That isn’t a Google Drive folder link. In Drive, open the folder’s menu, tap Share, then Copy link.'); return; }
   if(id!==GD.id) GD={sel:{},files:{},seen:{}}; GD.id=id; GD.url=v.trim(); BR.drive=GD.url; try{ brSave(); }catch(e){} gdSave(); GD_MSG=''; await chkNew('gd'); }
@@ -6082,9 +6150,9 @@ function apsRender(){ const c=$('chkCard'), w=$('gdCard'), y=$('ytCard'); if(!c|
     h+=fh('Audio','Audio',F('Audio'),0)+(GD_SUBOPEN.Audio?fi(F('Audio'),0,'Audio'):'')+'</div>';
     if((GD.miss||[]).length) h+=`<small class="gdnote">No ${GD.miss.join(' or ')} folder in it yet. Make one in Google Drive with that name.</small>`;
     if(F('Drill').length||F('Show Music').length) h+=lkRow('Show analysis',D.fromFiles?'The app plays the show built from these files':'Reads the drill and scores and sets up the show','ANALYZE','ana','',CHK_BUSY);
-    if(!SBX.on) h+='<small class="gdnote">The app plays the show built into this version, not these files.</small>'; }
+    if(!SBX.on&&D.fromFiles) h+=lkRow('Show before this one','The one that came with the app','PUT IT BACK','anab','',CHK_BUSY); else if(!SBX.on) h+='<small class="gdnote">The app plays the show built into this version, not these files.</small>'; }
   else if(!GD.id) h+='<small class="gdnote">Share the folder as “Anyone with the link” in Google Drive, then paste its link here.</small>';
-  w.innerHTML=h; w.querySelector('[data-a=gdl]').onclick=gdLink; const an=w.querySelector('[data-a=ana]'); if(an) an.onclick=()=>anaOpen();
+  w.innerHTML=h; w.querySelector('[data-a=gdl]').onclick=gdLink; const an=w.querySelector('[data-a=ana]'); if(an) an.onclick=()=>anaOpen(); const ab=w.querySelector('[data-a=anab]'); if(ab) ab.onclick=anaBack;
   w.querySelectorAll('.gdfh').forEach(b=>b.onclick=()=>{ const s=b.dataset.s; GD_SUBOPEN[s]=!GD_SUBOPEN[s]; apsRender(); });
   w.querySelectorAll('input[data-f]').forEach(i=>i.onchange=()=>{ GD.sel[i.dataset.f]=i.checked; gdSave(); apsRender(); });
   y.innerHTML='<div class="sl">YouTube Playlists</div>'+YTP.map(([k,nm])=>{ const p=YT[k]; return lkRow(nm,!p?'No playlist yet':p.vids?nOf(p.vids.length,'video')+(p.nw?` · <b class="ynw">${p.nw} NEW</b>`:'')+(p.hid?` · ${p.hid} private, can’t be shown`:''):'youtube.com/playlist?list='+gdEsc(p.id.slice(0,4))+'…',p?'CHANGE':'ADD LINK',k,YT_MSG[k],CHK_BUSY); }).join('');
@@ -6498,7 +6566,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=129;
+const APP_V=130;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6972,10 +7040,10 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   const _f=$('dLzo').onclick; $('dLzo').onclick=()=>{ const k=spot(); if(!DL.fol&&dc.k<0&&k>=0&&dlState()==='show') go(k); else _f(); };
   window.fcSpot={at:spot,pick:pickSec,nice,ui}; setTab('field'); })();
 </script>
-<script src="/fc-music.js?v=129"></script>
+<script src="/fc-music.js?v=130"></script>
 <script>
 // a director signed in on this device: keep the setup and the show the same as on their other devices (fc-save.js). Everyone else never loads it
-if(!METONLY&&!STU&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=129'; document.head.appendChild(s); }
+if(!METONLY&&!STU&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=130'; document.head.appendChild(s); }
 </script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================
