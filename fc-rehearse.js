@@ -17,11 +17,11 @@ if(METONLY||SBX.on||SBX.demo){ btn.hidden=true; return {}; }
 const raw=SBX.raw, rj=k=>{ try{ return JSON.parse(raw.get(k)||'null'); }catch(e){ return null; } }, wj=(k,v)=>v==null?raw.del(k):raw.set(k,JSON.stringify(v));
 
 /* ---------- THE SERVER: the only part that knows which one it is. To move to another one, write these two again ----------
-   send(code,spot): keeps the newest spot of a band. Only the director who owns the code can (the database's rule checks it).
+   send(code,spot): keeps the newest spot of a band. Only the director who owns the code, or an instructor they picked for it, can (the database's rule checks it).
    listen(code,got): calls got(spot) now and after every change; returns what stops it. Every spot a phone gets is one read of the free 50,000 a day. */
 const PROJECT='field-commander-caddf';
 const NET={
-  async send(code,spot){ const t=await FCSave.auth.pass(), r=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/live/${code}`,{method:'PATCH',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify({fields:{j:{stringValue:JSON.stringify(spot)}}})}); if(!r.ok) throw new Error('rehearsal '+r.status); },
+  async send(code,spot){ const t=await (window.FCStaff&&FCStaff.reh?FCStaff:FCSave.auth).pass(), r=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/live/${code}`,{method:'PATCH',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify({fields:{j:{stringValue:JSON.stringify(spot)}}})}); if(!r.ok) throw new Error('rehearsal '+r.status); },
   listen(code,got){ let stop=null, dead=false, wait=30000, tm=0;
     const go=()=>{ if(dead) return; stop=fcWatch(PROJECT,'live/'+code,d=>{ wait=30000; let s=null; try{ s=d&&JSON.parse(d.j); }catch(e){} if(!dead&&s) got(s); },()=>{ stop=null; if(!dead){ tm=setTimeout(go,wait); wait=Math.min(wait*2,600000); } }); };
     const load=()=>{ if(window.fcWatch) return go(); const s=document.createElement('script'); s.src='/lib/fire-live.js'; s.onload=go; s.onerror=()=>{ s.remove(); if(!dead){ tm=setTimeout(load,wait); wait=Math.min(wait*2,600000); } }; document.head.appendChild(s); };
@@ -29,7 +29,7 @@ const NET={
 
 /* ---------- who this device is ---------- */
 const P=()=>window.FCPub||{};
-function role(){ const a=rj('fc_acct'), p=rj('fc_pub'), j=rj('fc_join'); if(!STU&&a&&p&&p.code&&p.uid===a.uid) return {lead:true,code:p.code}; return j&&j.code?{lead:false,code:j.code}:null; }
+function role(){ const a=rj('fc_acct'), p=rj('fc_pub'), j=rj('fc_join'); if(!STU&&a&&p&&p.code&&p.uid===a.uid) return {lead:true,code:p.code}; return j&&j.code?{lead:!!(window.FCStaff&&FCStaff.reh),code:j.code}:null; }   // an instructor the director picked leads too
 const isRemote=()=>!!(window.fcRemote&&fcRemote.isRemote());
 let on=raw.get('fc_rehon')==='1';
 const live=()=>!!(playing||testing||metLive());
