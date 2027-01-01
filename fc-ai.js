@@ -3,7 +3,7 @@
    Nothing Claude says counts until the director taps it. A tap can settle basic questions too: their codes go into the same answers the debrief uses, so the rest of the app doesn't know the difference.
    fc_ai = {sig, files, w, mv, seen, found, worked, qs, told, story, used}. The stills it points at stay on this device (cache "fc-ai"). */
 window.FCAI=(()=>{
-const URL_='';   // the server's address. Empty: the AI is off everywhere
+const URL_='https://field-commander-ai.rleitch.workers.dev';   // the server's address. Empty: the AI is off everywhere
 const at=()=>window.FCAI_URL||URL_, EVERY=1.2, BATCH=60, WIDTH=960, PIC=700;
 const get=()=>{ try{ return JSON.parse(localStorage.getItem('fc_ai')||'null'); }catch(e){ return null; } }, put=s=>{ try{ localStorage.setItem('fc_ai',JSON.stringify(s)); }catch(e){ console.warn(e); } };
 const E=(why,o)=>Object.assign(new Error(why),o), esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
