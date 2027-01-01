@@ -25,7 +25,7 @@ const SRV=(()=>{ const FS='https://firestore.googleapis.com/v1/', DOCS='projects
     // the code this account already has, from any device
     async code(){ const n=`directors/${FCSave.auth.uid}/private/publish`; try{ return (await call(FS+DOCS+'/'+n,await mine({cache:'no-store'}))).fields.code.stringValue; }catch(e){ if(e.code===404) return ''; throw e; } },
     // the files that are new, then the head with the last of them, so nobody can see a show that isn't all there yet. One request takes 10 MB at most
-    async save(code,was,head,add,drop,first){ const at=p=>`${DOCS}/pub/${code}${p}`, file=([id,z])=>({update:{name:at('/files/'+id),fields:{z:{bytesValue:z}}}}), post=async w=>call(FS+DOCS+':commit',await mine({method:'POST',body:JSON.stringify({writes:w})})), lots=[[]]; let size=0; for(const e of Object.entries(add)){ if(size+e[1].length>6e6){ lots.push([]); size=0; } lots[lots.length-1].push(e); size+=e[1].length; } const end=lots.pop();
+    async save(code,was,head,add,drop,first){ const at=p=>`${DOCS}/pub/${code}${p}`, file=([id,z])=>({update:{name:at('/files/'+id),fields:{z:{bytesValue:z}}}}), post=async w=>call(FS+DOCS+':commit',await mine({method:'POST',body:JSON.stringify({writes:w})})), lots=[[]]; let size=0; for(const e of Object.entries(add)){ if(size+e[1].length>4e6){ lots.push([]); size=0; } lots[lots.length-1].push(e); size+=e[1].length; } const end=lots.pop();
       if(lots.length){ if(!was){ const x=await post([{update:{name:at(''),fields:{owner:{stringValue:FCSave.auth.uid},n:{integerValue:'0'},j:{stringValue:JSON.stringify({cur:{t:0,ids:{}},old:[]})}}},currentDocument:{exists:false}}]); was={u:x.writeResults[0].updateTime}; } for(const l of lots) await post(l.map(file)); }
       const w=[{update:{name:at(''),fields:{owner:{stringValue:FCSave.auth.uid},n:{integerValue:String(head.n)},j:{stringValue:JSON.stringify({cur:head.cur,old:head.old})}}},currentDocument:was?{updateTime:was.u}:{exists:false}},
         ...end.map(file), ...drop.map(id=>({delete:at('/files/'+id)}))];
@@ -64,10 +64,10 @@ async function press(){ if(busy) return; if(SBX.on||SBX.demo) return; const p=pa
     if(window.FCPages){ await FCPages.ready(); for(const x of await FCPages.list()) if(x.kind!=='score'){ const z=SRV.b64(new Uint8Array(await FCPages.zip(x.id))); files['pg:'+x.id]={id:hash(z),z}; } }
     for(const k in files) if(files[k].z.length>1380000) throw new Error(`One part of this show is too big to send (over 1 MB zipped): ${k.replace('pg:','')}.`);
     const at=pub(), k=Object.keys(files); if(at&&k.length===Object.keys(at.ids).length&&k.every(x=>at.ids[x]===files[x].id)){ busy=''; tell(); FCLook.tell('The band already has this show. Nothing has changed since you published it.'); return; }
-    const q={uid:FCSave.auth.uid,files,t:Date.now()}; markSent(); await go(q); }
+    const q={uid:FCSave.auth.uid,files,t:Date.now()}; await go(q,true); }
   catch(e){ err=e.message; busy=''; tell(); } }
-async function go(q){ busy='Sending…'; tell(); try{ const first=await send(q.files,q.t); R.del('fc_pubq'); err=''; busy=''; tell(); if(first) share(); }
-  catch(e){ busy=''; if(e.net){ try{ wj('fc_pubq',q); err=''; }catch(x){ err='No internet, and this device has no room to keep it for later. Press PUBLISH again when you’re online.'; } } else { R.del('fc_pubq'); err=e.code===403?'The server didn’t allow it ('+e.message+').':e.message; console.error(e); } tell(); } }
+async function go(q,mark){ busy='Sending…'; tell(); try{ const first=await send(q.files,q.t); R.del('fc_pubq'); err=''; busy=''; if(mark) markSent(); tell(); if(first) share(); }
+  catch(e){ busy=''; if(e.net){ try{ wj('fc_pubq',q); err=''; if(mark) markSent(); }catch(x){ err='No internet, and this device has no room to keep it for later. Press PUBLISH again when you’re online.'; } } else { R.del('fc_pubq'); err=e.code===403?'The server didn’t allow it ('+e.message+').':e.message; console.error(e); } tell(); } }
 const queued=()=>{ const q=rj('fc_pubq'); return q&&window.FCSave&&FCSave.on&&q.uid===FCSave.auth.uid?q:null; };
 const flush=()=>{ const q=queued(); if(q&&!busy&&!busyPlaying()) go(q); };
 let markSent=()=>{};   // Show Setup writes the version in its HISTORY
