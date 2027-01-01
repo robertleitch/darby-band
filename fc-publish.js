@@ -72,7 +72,7 @@ async function send(files,t){ for(let go=0;;go++){ const p=pub(); let code=p&&p.
     const add={}; for(const f of Object.values(files)) if(!had.has(f.id)) add[f.id]=f.z||await pack(f.p); const head={n:(was?was.n:0)+1,cur:{t,ids},old};
     try{ await SRV.save(code,was,head,add,[...had].filter(x=>!use.has(x)),first||!was); }catch(e){ if([400,404,409,412].includes(e.code)&&go<3) continue; throw e; }
     wj('fc_pub',{uid:FCSave.auth.uid,code,n:head.n,t,ids,back:old.length}); return first; } }
-async function press(){ if(busy) return; if(SBX.on||SBX.demo) return; const p=payload(); if(!p) return;
+async function press(){ if(busy) return; if(SBX.demo) return; const p=payload(); if(!p) return;
   if(!window.FCSave||!FCSave.on){ if(await FCLook.yes('Sign in with Google first. That’s how the band’s phones know the show is from you.','Sign in')) location.href='/admin/#signin'; return; }
   busy='Sending…'; err=''; tell(); try{ const ids=idsOf(p), files={}; for(const k in p){ files[k]={id:ids[k],z:await SRV.zip(p[k])}; }
     if(files.show.z.length>1380000) throw new Error('This show is too big to send (over 1 MB zipped).');
@@ -90,10 +90,10 @@ async function takeBack(){ const p=pub(); if(!p||busy) return false; busy='Takin
     await SRV.save(p.code,was,{n:was.n+1,cur,old},{},[...new Set(Object.values(was.cur.ids))].filter(x=>!use.has(x)),false); wj('fc_pub',{...p,n:was.n+1,t:cur.t,ids:cur.ids,back:old.length}); busy=''; tell(); return true; }
   catch(e){ busy=''; err=e.net?'No internet. Try TAKE BACK again when you’re online.':e.message; tell(); return false; } }
 // another device of this director may have published: know what is out there
-async function look(){ if(!window.FCSave||!FCSave.on||SBX.on||SBX.demo||busy) return; try{ const p=pub(), code=p?p.code:await SRV.code(); if(!code) return; const h=await SRV.head(code); if(!h||busy||p&&p.n===h.n) return; wj('fc_pub',{uid:FCSave.auth.uid,code,n:h.n,t:h.cur.t,ids:h.cur.ids,back:h.old.length}); tell(); }catch(e){} }
+async function look(){ if(!window.FCSave||!FCSave.on||SBX.demo||busy) return; try{ const p=pub(), code=p?p.code:await SRV.code(); if(!code) return; const h=await SRV.head(code); if(!h||busy||p&&p.n===h.n) return; wj('fc_pub',{uid:FCSave.auth.uid,code,n:h.n,t:h.cur.t,ids:h.cur.ids,back:h.old.length}); tell(); }catch(e){} }
 const clock=t=>{ const d=new Date(t), day=d.toDateString()===new Date().toDateString(); return (day?'':d.toLocaleDateString([],{month:'short',day:'numeric'})+', ')+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}); };
 // Show Setup's status line: [pill, orange?, words, PUBLISH can be pressed]
-function stat(n){ if(SBX.on||SBX.demo) return [SBX.demo?'DEMO':'SANDBOX',1,'Nothing leaves this device',false]; if(busy) return ['SENDING',1,busy,false]; if(queued()) return ['WAITING',1,'No internet. It goes out when you’re back on',true];
+function stat(n){ if(SBX.demo) return ['DEMO',1,'Nothing leaves this device',false]; if(busy) return ['SENDING',1,busy,false]; if(queued()) return ['WAITING',1,'No internet. It goes out when you’re back on',true];
   const p=payload(), at=pub(); if(!p) return ['NO SHOW',1,'Build your show in APP SETUP first',false]; if(err) return ['NOT SENT',1,err,true]; if(!at) return ['NOT SENT',1,'The band doesn’t have this show yet',true];
   const a=idsOf(p), same=a.show===at.ids.show; return same?['PUBLISHED',0,'The band has it · '+clock(at.t),true]:['DRAFT',1,n>0?`The band doesn’t have ${n} change${n>1?'s':''} yet`:'The band has an older one',true]; }
 const link=c=>location.origin+'/join/#'+c;
@@ -108,7 +108,7 @@ async function share(){ const p=pub(); if(!p) return; let pic=null, src=''; try{
 
 /* ================= everyone else's side ================= */
 const OWN=['rm_showed','rm_added','rm_rits','rm_score','rm_sections','rm_brand','fc_showsrc','fc_showans','rm_testshow','rm_anchors'];
-const joined=()=>signed()||SBX.on||SBX.demo?null:rj('fc_join');
+const joined=()=>signed()||SBX.demo?null:rj('fc_join');
 // puts a published show on this phone. Their own chains, drill spot, part and settings stay
 function put(code,h,txt){ const x=JSON.parse(txt.replace(/</g,'‹')); if(!x.show||!x.show.sets||x.show.sets.length<2) throw new Error('That show didn’t come through. Try again.'); const was=(()=>{ try{ return JSON.parse(R.get('fc_show')||'null'); }catch(e){ return null; } })(), old=['fc_show',...OWN].map(k=>[k,R.get(k)]);
   try{ OWN.forEach(k=>R.del(k)); if(was&&was.beats) R.set('fc_showprev','!'+JSON.stringify({title:was.title,files:1,sets:was.sets.map(s=>({l:s.l,s:s.s,c:s.c,...(s.mus?{mus:1}:{})})),beats:was.beats.map(b=>b.slice(0,4)),rits:(was.rits||[]).map(r=>r.a)})); else R.del('fc_showprev');
