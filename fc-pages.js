@@ -58,7 +58,7 @@ async function addPdf(b,name,lib){ const h=[...new Uint8Array(await crypto.subtl
 
 /* ---------------- drawing ---------------- */
 let W=null, wid=0, wait={}, sent=new Set(), quiet=0; const hold={f:()=>false};
-function work(q){ clearTimeout(quiet); if(!W){ W=new Worker('/fc-pages-work.js?v=135'); sent=new Set(); W.onmessage=e=>{ const f=wait[e.data.id]; delete wait[e.data.id]; f&&f(e.data); }; W.onerror=e=>{ const l=wait; wait={}; W=null; for(const k in l) l[k]({err:'The drawing engine didn’t start. It needs a signal the first time.'}); }; }
+function work(q){ clearTimeout(quiet); if(!W){ W=new Worker('/fc-pages-work.js?v=137'); sent=new Set(); W.onmessage=e=>{ const f=wait[e.data.id]; delete wait[e.data.id]; f&&f(e.data); }; W.onerror=e=>{ const l=wait; wait={}; W=null; for(const k in l) l[k]({err:'The drawing engine didn’t start. It needs a signal the first time.'}); }; }
   return new Promise((ok,no)=>{ q.id=++wid; wait[q.id]=r=>{ quiet=setTimeout(()=>{ if(W&&!Object.keys(wait).length){ W.terminate(); W=null; } },20000); r.err?no(new Error(r.err)):ok(r); }; W.postMessage(q); }); }   // the engine leaves when there is nothing to draw: it takes a lot of memory
 let host=null; async function paper(){ if(host) return host; await Promise.all([400,500,600].map(w=>document.fonts.load(w+' 20px "FC Text"').catch(()=>{}))); const s=document.createElement('style'); s.textContent='@font-face{font-family:Leipzig;src:url(/leipzig.woff2) format("woff2")}#fcpH{position:fixed;left:-3000px;top:0;width:1000px;height:10px;overflow:hidden;visibility:hidden;pointer-events:none;contain:strict}#fcpH text,#fcpH tspan{font-family:"FC Text",Inter,sans-serif!important}#fcpH tspan[font-family="Leipzig"],#fcpH tspan[font-family="Leipzig"] *{font-family:Leipzig!important}'; document.head.appendChild(s);
   host=document.createElement('div'); host.id='fcpH'; host.setAttribute('aria-hidden','true'); document.body.appendChild(host); await document.fonts.load('20px Leipzig').catch(()=>{}); return host; }
@@ -92,7 +92,7 @@ function make(S,kind,ws){ return turn(async()=>{ const have=new Set(await keys()
     for(let i=0;i<ws.length;i++){ await free(); const g={}, sys=[]; for(const s of r.svgs[i]){ box.innerHTML=s.replace(/<\?xml.*?\?>/,''); if(/-21474\d{5}/.test(s.replace(/<style[\s\S]*?<\/style>/g,''))) bad.push('spot'); sys.push(...lines(box.querySelector('svg'),g)); box.textContent=''; await room(); }
       let k=S.first; sys.forEach(s=>s.m=s.m.map(q=>[k++,q[1],q[2]])); if(k-S.first!==S.n) throw new Error(`It drew ${k-S.first} measures, and the score has ${S.n}`);
       const used={}; sys.forEach(s=>{ for(const q in s.g){ const c=q.split(' ')[0]; used[c]=g[c]; } });
-      if(kind[0]==='p'&&ws[i]===CHECK){ want=want||JSON.parse(await unzip(await raw(`${S.h}|ink`))); const c=checkNotes(sys,want[+kind.slice(1)],S.first); if(c.few.length) bad.push(['few',c.few]); if(c.off.length) bad.push(['off',c.off]); }
+      if(kind[0]==='p'&&ws[i]===CHECK&&(want||await raw(`${S.h}|ink`))){ want=want||JSON.parse(await unzip(await raw(`${S.h}|ink`))); const c=checkNotes(sys,want[+kind.slice(1)],S.first); if(c.few.length) bad.push(['few',c.few]); if(c.off.length) bad.push(['off',c.off]); }
       await keep(pid(S,kind,ws[i]),await zip(JSON.stringify({g:used,s:sys}))); }
     return bad; }); }
 // a family is a list of instruments that can change with the director's answers, so the list is part of its name

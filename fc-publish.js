@@ -57,7 +57,7 @@ async function music(say){ const files={}, miss=[], G=window.FCPages; if(!G||!G.
 const idsOf=p=>Object.fromEntries(Object.entries(p).map(([k,s])=>[k,hash(s)]));
 
 /* ================= the director's side ================= */
-let busy='', err='', tell=()=>{};
+let busy='', err='', lost=[], tell=()=>{};
 const pub=()=>{ const p=rj('fc_pub'); return p&&window.FCSave&&FCSave.on&&p.uid===FCSave.auth.uid?p:null; };
 const newCode=()=>{ const L='ABCDEFGHJKLMNPQRSTUVWXYZ', r=crypto.getRandomValues(new Uint32Array(6)); return [...r].map((x,i)=>i<3?L[x%24]:'23456789'[x%8]).join(''); };
 const KEEP=4;   // versions TAKE BACK can still go back to
@@ -73,9 +73,9 @@ async function press(){ if(busy) return; if(SBX.on||SBX.demo) return; const p=pa
     if(files.show.z.length>1380000) throw new Error('This show is too big to send (over 1 MB zipped).');
     const m=await music(t=>{ busy=t; tell(); }); Object.assign(files,m.files); busy='Sending…'; tell();
     const at=pub(), k=Object.keys(files); if(at&&k.length===Object.keys(at.ids).length&&k.every(x=>at.ids[x]===files[x].id)){ busy=''; tell(); FCLook.tell('The band already has this show. Nothing has changed since you published it.'); return; }
-    const q={uid:FCSave.auth.uid,files,t:Date.now()}; await go(q,true); if(m.miss.length&&!err) FCLook.tell(`Everything went out except some sheet music that couldn’t be drawn: ${m.miss.join(', ')}.`); }
+    const q={uid:FCSave.auth.uid,files,t:Date.now()}; lost=m.miss; await go(q,true); }
   catch(e){ err=e.message; busy=''; tell(); } }
-async function go(q,mark){ busy='Sending…'; tell(); try{ const first=await send(q.files,q.t); R.del('fc_pubq'); err=''; busy=''; if(mark) markSent(); tell(); if(first) share(); }
+async function go(q,mark){ busy='Sending…'; tell(); try{ const first=await send(q.files,q.t); R.del('fc_pubq'); err=''; busy=''; if(mark) markSent(); tell(); const l=lost; lost=[]; if(l.length) await FCLook.tell(`Everything went out except some sheet music that couldn’t be drawn: ${l.join(', ')}.`); if(first) share(); }
   catch(e){ busy=''; if(e.net){ try{ wj('fc_pubq',q); err=''; if(mark) markSent(); }catch(x){ err='No internet, and this device has no room to keep it for later. Press PUBLISH again when you’re online.'; } } else { R.del('fc_pubq'); err=e.code===403?'The server didn’t allow it ('+e.message+').':e.message; console.error(e); } tell(); } }
 const queued=()=>{ const q=rj('fc_pubq'); return q&&window.FCSave&&FCSave.on&&q.uid===FCSave.auth.uid?q:null; };
 const flush=()=>{ const q=queued(); if(q&&!busy&&!busyPlaying()) go(q); };
@@ -91,15 +91,19 @@ const clock=t=>{ const d=new Date(t), day=d.toDateString()===new Date().toDateSt
 function stat(n){ if(SBX.on||SBX.demo) return [SBX.demo?'DEMO':'SANDBOX',1,'Nothing leaves this device',false]; if(busy) return ['SENDING',1,busy,false]; if(queued()) return ['WAITING',1,'No internet. It goes out when you’re back on',true];
   const p=payload(), at=pub(); if(!p) return ['NO SHOW',1,'Build your show in APP SETUP first',false]; if(err) return ['NOT SENT',1,err,true]; if(!at) return ['NOT SENT',1,'The band doesn’t have this show yet',true];
   const a=idsOf(p), same=a.show===at.ids.show; return same?['PUBLISHED',0,'The band has it · '+clock(at.t),true]:['DRAFT',1,n>0?`The band doesn’t have ${n} change${n>1?'s':''} yet`:'The band has an older one',true]; }
-const link=c=>location.origin+'/admin/#join='+c;
-let qrL=null; const qr=async t=>{ await (qrL=qrL||new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-qr.js'; s.onload=ok; s.onerror=()=>{ qrL=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); })); const q=qrcode(0,'L'); q.addData(t); q.make(); const n=q.getModuleCount(); let d=''; for(let y=0;y<n;y++) for(let x=0;x<n;x++) if(q.isDark(y,x)) d+=`M${x} ${y}h1v1h-1z`; return `<svg viewBox="-2 -2 ${n+4} ${n+4}" style="display:block;width:100%;max-width:300px;margin:0 auto" shape-rendering="crispEdges" role="img" aria-label="QR code"><path fill="#000" d="${d}"/></svg>`; };
-// the code, its QR, and a link to text. The link opens JOIN YOUR BAND with the code filled in
-async function share(){ const p=pub(); if(!p) return; let q=''; try{ q=await qr(link(p.code)); }catch(e){} const o=FCLook.popup(`<div class="lb big">${nice(p.code)}</div><p class="sub">Your band’s join code. Each person types it once, or scans this.</p>${q}<button class="go">Send link</button>`,()=>{});
-  o.querySelector('.go').onclick=async()=>{ const u=link(p.code), t=`Join ${BR.short||BR.name} in Field Commander. Code ${nice(p.code)}: ${u}`; try{ if(navigator.share&&matchMedia('(pointer:coarse)').matches){ await navigator.share({text:t}); o.fcEnd(null); return; } await navigator.clipboard.writeText(t); o.fcEnd(null); FCLook.tell('Copied. Paste it in a text or an e-mail to your band.'); }catch(e){ if(e&&e.name==='AbortError') return; o.fcEnd(null); FCLook.ask('Copy this link',u); } }; }
+const link=c=>location.origin+'/join/#'+c;
+let qrL=null; const qrOf=async t=>{ await (qrL=qrL||new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-qr.js'; s.onload=ok; s.onerror=()=>{ qrL=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); })); const q=qrcode(0,'M'); q.addData(t); q.make(); return q; };
+// the QR code as a picture: black on white with its quiet edge, about 2000 dots wide, so it prints sharp on a full page
+const qrPic=q=>{ const n=q.getModuleCount()+8, k=Math.ceil(2000/n), c=document.createElement('canvas'); c.width=c.height=n*k; const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,n*k,n*k); g.fillStyle='#000'; for(let y=0;y<n-8;y++) for(let x=0;x<n-8;x++) if(q.isDark(y,x)) g.fillRect((x+4)*k,(y+4)*k,k,k); return new Promise(ok=>c.toBlob(ok,'image/png')); };
+// the code, its QR, the link to send, and the QR as a picture
+async function share(){ const p=pub(); if(!p) return; let pic=null, src=''; try{ pic=await qrPic(await qrOf(link(p.code))); src=URL.createObjectURL(pic); }catch(e){}
+  const hand=!!navigator.share&&matchMedia('(pointer:coarse)').matches, o=FCLook.popup(`<div class="lb big">${nice(p.code)}</div><p class="sub">Your band’s join code. Everyone scans this once, or opens the link.</p>${src?`<img src="${src}" alt="QR code for ${nice(p.code)}" style="display:block;width:100%;max-width:280px;margin:0 auto">`:''}<button class="go" data-l>${hand?'Send':'Copy'} link and code</button>${src?'<button data-q>Save QR picture</button>':''}`,()=>{ if(src) setTimeout(()=>URL.revokeObjectURL(src),60000); });
+  o.querySelector('[data-l]').onclick=async()=>{ const u=link(p.code), t=`Get the ${BR.short||BR.name} show on your phone: ${u} Your code is ${nice(p.code)}.`; try{ if(hand){ await navigator.share({text:t}); o.fcEnd(null); return; } await navigator.clipboard.writeText(t); o.fcEnd(null); FCLook.tell('Copied. Paste it in your newsletter, on Canvas or in a text.'); }catch(e){ if(e&&e.name==='AbortError') return; o.fcEnd(null); FCLook.ask('Copy this link',u); } };
+  const b=o.querySelector('[data-q]'); if(b) b.onclick=async()=>{ const n=`Join ${(BR.short||BR.name||'the band').replace(/[^\w ]/g,'')} ${nice(p.code)}.png`, f=new File([pic],n,{type:'image/png'}); try{ if(hand&&navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return; } }catch(e){ if(e&&e.name==='AbortError') return; } const a=document.createElement('a'); a.href=src; a.download=n; document.body.appendChild(a); a.click(); a.remove(); }; }
 
 /* ================= everyone else's side ================= */
 const OWN=['rm_showed','rm_added','rm_rits','rm_score','rm_sections','rm_brand','fc_showsrc','fc_showans','rm_testshow','rm_anchors'];
-const joined=()=>signed()?null:rj('fc_join');
+const joined=()=>signed()||SBX.on||SBX.demo?null:rj('fc_join');
 // puts a published show on this phone. Their own chains, drill spot, part and settings stay
 function put(code,h,txt){ const x=JSON.parse(txt.replace(/</g,'‹')); if(!x.show||!x.show.sets||x.show.sets.length<2) throw new Error('That show didn’t come through. Try again.'); const was=(()=>{ try{ return JSON.parse(R.get('fc_show')||'null'); }catch(e){ return null; } })(), old=['fc_show',...OWN].map(k=>[k,R.get(k)]);
   try{ OWN.forEach(k=>R.del(k)); if(was&&was.beats) R.set('fc_showprev','!'+JSON.stringify({title:was.title,files:1,sets:was.sets.map(s=>({l:s.l,s:s.s,c:s.c,...(s.mus?{mus:1}:{})})),beats:was.beats.map(b=>b.slice(0,4)),rits:(was.rits||[]).map(r=>r.a)})); else R.del('fc_showprev');

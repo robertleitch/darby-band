@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#253d56">
+<title>Join your band · Field Commander</title>
+<style>body{margin:0;background:#f4f5f2}</style>
+<!-- the band's link or QR code: /join/#KMT482. On an iPhone or iPad the code stays in the address (?b=), so the app put on the home screen from there knows it. What follows the # goes on as it is when it isn't a join code. -->
+<script>(()=>{const h=location.hash.slice(1),c=h.toUpperCase().replace(/[^A-Z0-9]/g,''),apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+location.replace(apple&&/^[A-Z]{3}\d{3}$/.test(c)?'/admin/?b='+c:'/admin/#join'+(h?'='+h:''))})()</script>
+</head>
+<body></body>
+</html>
