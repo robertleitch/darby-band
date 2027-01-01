@@ -277,14 +277,15 @@ const V={view:lsGet('fc_mview')==='part'?'part':'score', fam:'full', back:null};
 
 /* ---------- whose music ---------- */
 const SEC={Flute:'flute',Clarinet:'clarinet',Sax:'alto','Tenor Sax':'tenorsax','Bari Sax':'barisax',Trumpet:'trumpet',Mello:'mello',Trombone:'trombone',Baritone:'baritone',Tuba:'tuba',Snare:'snare',Tenor:'tenors','Bass Drum':'bass'};
+const ONE=STU&&!(window.FCStaff&&FCStaff.on);   // a student: only their own section's parts. An instructor picks from all of them
 function mySec(){ const ct=lsGet('fc_cat'); if(ct&&ct!=='front') return 'any'; if(lsGet('fc_front')) return 'front'; const k=window.fcSpot?fcSpot.at():-1; if(OWN) return k<0?null:MUS&&MUS.who[P[k].n]||'none'; return k<0?null:SEC[P[k].n]||'none'; }
 // every line there is (for a student: the section's), named as in the part of the show you are in
-function lines(mv,l){ const sec=STU?mySec():null, out=[], order=[mv,...KEY.filter(k=>k!==mv&&(!l||l.some(q=>q.mv===k)))]; if(STU) KEY.forEach(k=>{ if(!order.includes(k)) order.push(k); });
-  order.forEach(k=>INFO[k].parts.forEach(p=>{ if((!STU||sec==='any'||p[2]===sec)&&!out.some(o=>o[0]===p[0])) out.push(p); }));
+function lines(mv,l){ const sec=ONE?mySec():null, out=[], order=[mv,...KEY.filter(k=>k!==mv&&(!l||l.some(q=>q.mv===k)))]; if(STU) KEY.forEach(k=>{ if(!order.includes(k)) order.push(k); });
+  order.forEach(k=>INFO[k].parts.forEach(p=>{ if((!ONE||sec==='any'||p[2]===sec)&&!out.some(o=>o[0]===p[0])) out.push(p); }));
   const at=p=>{ for(const k of KEY.slice().reverse()){ const i=INFO[k].parts.findIndex(x=>x[0]===p[0]); if(i>=0) return i; } }; return out.sort((x,y)=>at(x)-at(y)); }
-function myPart(mv){ const id=lsGet('fc_mpart'), l=lines(mv); if(l.some(p=>p[0]===id)) return id; return STU?(l.length===1?l[0][0]:null):OWN?l.length?l[0][0]:null:'tp1'; }
+function myPart(mv){ const id=lsGet('fc_mpart'), l=lines(mv); if(l.some(p=>p[0]===id)) return id; return ONE?(l.length===1?l[0][0]:null):OWN?l.length?l[0][0]:null:'tp1'; }
 const partName=(mv,id)=>{ const p=partIn(mv,id); if(p) return p[1]; for(const k of KEY){ const q=INFO[k].parts.find(x=>x[0]===id); if(q) return q[1]; } return ''; };
-function pickPart(l,now,done){ if(STU){ const o=FCLook.popup(`<div class="lb big">${mySec()==='any'?'Which part do you want to see?':'Which part do you play?'}</div><p class="sub">You can change it any time from the button on your music.</p><div class="gr" style="--n:2">${l.map((p,i)=>`<button data-i="${i}" class="${p[0]===now?'go':''}">${c2Esc(p[1])}</button>`).join('')}</div>`,()=>{});
+function pickPart(l,now,done){ if(ONE){ const o=FCLook.popup(`<div class="lb big">${mySec()==='any'?'Which part do you want to see?':'Which part do you play?'}</div><p class="sub">You can change it any time from the button on your music.</p><div class="gr" style="--n:2">${l.map((p,i)=>`<button data-i="${i}" class="${p[0]===now?'go':''}">${c2Esc(p[1])}</button>`).join('')}</div>`,()=>{});
     o.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{ const p=l[+e.dataset.i]; o.fcEnd(null); lsSet('fc_mpart',p[0]); done&&done(p[0]); }); return; }
   const old=$id('muL'); if(old) old.remove(); const o=mk('div','muL'), g=k=>l.filter(p=>p[3]===k), box=k=>g(k).length?`<div class="bx"><div class="hd">${HEADS.find(h=>h[0]===k)[1]}</div>${g(k).map(p=>`<button data-id="${p[0]}" class="${p[0]===now?'on':''}"><span>${c2Esc(p[1])}</span>${p[0]===now?OKI:''}</button>`).join('')}</div>`:'';
   o.innerHTML=`<div class="cd" role="dialog" aria-label="Instrument"><div class="co">${box('w')}</div><div class="co">${box('b')}</div><div class="co">${box('d')}${box('s')}</div><div class="co">${box('f')}${box('pdf')}</div></div>`; if(l.every(p=>p[3]==='pdf')){ o.firstChild.style.cssText='grid-template-columns:1fr;max-width:340px;gap:0'; o.querySelectorAll('.co').forEach(e=>{ if(!e.children.length) e.remove(); }); } b.appendChild(o);
@@ -295,7 +296,7 @@ let mKey='';
 function msg(k,t,p,bt,f){ if(mKey===k) return; mKey=k; M.hidden=!k; S.style.visibility=k?'hidden':''; if(!k) return; M.innerHTML=`<b>${t}</b><p>${p}</p>`; if(bt){ const e=mk('button','',`<span>${bt}</span>`,M); e.className='mubt act'; e.onclick=f; } }
 const EMPTY=['empty','Nothing loaded','Pick a song and its music shows here.','Songs',()=>moSheetOpen()], none=()=>unl()&&!playing&&!metLive()?EMPTY:null;
 function problem(){ if(!HAS) return ['none','No music for this show yet',STU?'Your director hasn’t added the scores yet.':OWN?'Put the scores (MusicXML files) in Show Music, then press RUN.':'This show has no scores.'];
-  if(!STU) return none(); const s=mySec(); if(!s) return ['spot','No drill spot picked','Pick yours in Settings and your music shows here.','Pick my spot',()=>fcSpot.pick()];
+  if(!ONE) return none(); const s=mySec(); if(!s) return ['spot','No drill spot picked','Pick yours in Settings and your music shows here.','Pick my spot',()=>fcSpot.pick()];
   if(s==='none') return ['guard',c2Esc(P[fcSpot.at()].n)+' has no music','Switch Rehearsal to Drill in Settings to see the field.']; return none(); }
 
 /* ---------- music that is only a PDF: its pages as they are, one under the other. Nothing follows the met ---------- */
@@ -461,7 +462,7 @@ window.fcMuSpot={has:()=>{ posBuild(); return HAS; },ask:()=>{ if(!MU.on) return
 const AU=mk('button','mAU',SPKI+'<span>OFF</span>',$id('mcBar')); AU.hidden=true; AU.onclick=()=>$id('bMusic').click();
 const famG=(id,p)=>OWN?({w:0,s:0,b:/^(trumpet|mello)$/.test(p[2])?1:2})[p[3]]??3:/^(tp|hn)/.test(id)?1:/^(tb|btb|bar|tu|bs|bcl)/.test(id)?2:/^(vb|mb|sy|ms|sop)/.test(id)?3:0;
 let NB=null, nbBusy=false, nbAt=0, nKey='', asked=false, couldPart=null, nbTold=false;
-const canPart=()=>{ posBuild(); return HAS&&!(STU&&mySec()==='none'); }, partNow=()=>INFO&&canPart()?myPart(MAIN):null;
+const canPart=()=>{ posBuild(); return HAS&&!(ONE&&mySec()==='none'); }, partNow=()=>INFO&&canPart()?myPart(MAIN):null;
 function nbLoad(){ if(nbBusy||(NB&&INFO)||Date.now()<nbAt) return; nbBusy=true; Promise.all([NB||(OWN?ownNotes():muGet('notes')),base()]).then(([n])=>{ NB=n; }).catch(()=>{ nbAt=Date.now()+5000; if(mus.on&&mus.part&&!nbTold){ nbTold=true; vShow('No sound for PART yet','It needs a signal the first time',true); } }).finally(()=>{ nbBusy=false; fcPart.notes(); }); }
 /* each instrument's notes on the show's counts, from its own notes in the score ([measure, quarter, length, midi]) and the show's beats. A measure that plays twice sounds twice; a note the drill cuts off isn't there;
    one that leads into counts the music waits on rings through them */
