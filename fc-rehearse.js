@@ -21,7 +21,7 @@ const raw=SBX.raw, rj=k=>{ try{ return JSON.parse(raw.get(k)||'null'); }catch(e)
    listen(code,got): calls got(spot) now and after every change; returns what stops it. Every spot a phone gets is one read of the free 50,000 a day. */
 const PROJECT='field-commander-caddf';
 const NET={
-  async send(code,spot){ const t=await FCSave.token(), r=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/live/${code}`,{method:'PATCH',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify({fields:{j:{stringValue:JSON.stringify(spot)}}})}); if(!r.ok) throw new Error('rehearsal '+r.status); },
+  async send(code,spot){ const t=await FCSave.auth.pass(), r=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/live/${code}`,{method:'PATCH',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify({fields:{j:{stringValue:JSON.stringify(spot)}}})}); if(!r.ok) throw new Error('rehearsal '+r.status); },
   listen(code,got){ let stop=null, dead=false, wait=30000, tm=0;
     const go=()=>{ if(dead) return; stop=fcWatch(PROJECT,'live/'+code,d=>{ wait=30000; let s=null; try{ s=d&&JSON.parse(d.j); }catch(e){} if(!dead&&s) got(s); },()=>{ stop=null; if(!dead){ tm=setTimeout(go,wait); wait=Math.min(wait*2,600000); } }); };
     const load=()=>{ if(window.fcWatch) return go(); const s=document.createElement('script'); s.src='/lib/fire-live.js'; s.onload=go; s.onerror=()=>{ s.remove(); if(!dead){ tm=setTimeout(load,wait); wait=Math.min(wait*2,600000); } }; document.head.appendChild(s); };
