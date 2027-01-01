@@ -230,7 +230,7 @@ function build(z,ans){ ans=ans||{}; const {A,scores}=z, sets=[], out=[];   // se
   D.mus=musicOf(z,D,ans,C);
   // props the director said go the long way round: {prop: {its set's place: 1}}
   if(D.props){ const W=longWay(D), L={}; D.sets.forEach((s,i)=>{ if(W[s.l]&&(ans['turn:'+s.l]||{}).v==='long') W[s.l].forEach(([k])=>{ (L[k]=L[k]||{})[i]=1; }); }); D.props.long=L; }
-  D.spots=meet(D,ans); D.nodot=z.nodot||[]; D.dv=2; for(const k in ans) if((ans[k]||{}).v==='fix'&&!ans[k].at) delete ans[k]; /* "Needs fixing" of version 132 made no to-do: asked again */ D.ans=ans; D.deb=debrief(z,D,ans); D.ans=JSON.parse(JSON.stringify(ans)); return D; }
+  D.spots=meet(D,ans); D.nodot=z.nodot||[]; D.dv=3; for(const k in ans) if((ans[k]||{}).v==='fix'&&!ans[k].at) delete ans[k]; /* "Needs fixing" of version 132 made no to-do: asked again */ D.ans=ans; D.deb=debrief(z,D,ans); D.ans=JSON.parse(JSON.stringify(ans)); return D; }
 
 /* ---------------- the sheet music: every instrument line in every score, and who reads which ----------------
    mus: {mv: one score each, as fc-pages.js read it; lines: for each score [[id, name, section, family, staves, its place in the file]]; stand: {line: {score: the line that is read there instead}}; who: {name in the drill: section}; hold: counts the music waits on}
@@ -512,7 +512,7 @@ function open(o){ if(BUSY) return; if(!document.getElementById('fcShowCss')){ co
   let moved=!!R, PAST=R?{}:(get('fc_showans')||{}).p||{}; const again=x=>x.ids.some(id=>PAST[id]&&!said1(ans[id])), was=x=>{ const a=x.ids.map(id=>PAST[id]).find(Boolean); return a?a[3]:''; };
   function same(){ moved=true; const K=get('fc_showans')||{}, D=get('fc_show'); if(K.sig===sig) return; const N=build(z,JSON.parse(JSON.stringify(ans))), old={...PAST}, take=(A,F,T,nm)=>{ for(const id in A||{}){ const a=A[id]; if(!said1(a)||!F[id]||old[id]&&(old[id][0].at||0)>=(a.at||0)) continue; old[id]=[a,F[id],T[id]||'',nm(id,a)]; } };
     if(D&&D.deb&&D.ans&&D.sets&&sameShow(idOf(D),idOf(N))){ const X=new Map(D.deb.flatMap(x=>x.ids.map(id=>[id,x]))); take(D.ans,factsOf(D),Object.fromEntries([...X].map(([id,x])=>[id,x.t])),(id,a)=>deSays(X.get(id),a)); }
-    if(K.q&&K.f&&K.w&&sameShow(K.w,idOf(N))) take(K.a,K.f,K.t||{},id=>(K.s||{})[id]||''); else if(!K.w||!sameShow(K.w,idOf(N))) for(const id in PAST) if(old[id]===PAST[id]) delete old[id];
+    if(K.q&&K.f&&K.w&&sameShow(K.w,idOf(N))) take(K.a,K.f,K.t||{},id=>(K.s||{})[id]||''); else if(!(K.w&&sameShow(K.w,idOf(N)))&&!(!K.w&&D&&D.sets&&sameShow(idOf(D),idOf(N)))) for(const id in PAST) if(old[id]===PAST[id]) delete old[id];
     PAST={}; for(let turn=0;turn<3;turn++){ const F=factsOf(build(z,JSON.parse(JSON.stringify(ans)))); let more=0; for(const id in old) if(!ans[id]&&F[id]===old[id][1]){ ans[id]=old[id][0]; more=1; } if(!more) break; }   // an answer can bring up the question the next one belongs to
     for(const id in old) if(!ans[id]) PAST[id]=old[id]; work(); keep(); }
   function found(){ try{ if(!moved) same(); work(); }catch(e){ console.error(e); page('Show debrief','',`<div class="c"><div class="say">The show couldn’t be built.</div><p class="w">${esc(e.message)}</p></div>`,[['Close',close]]); return; }
