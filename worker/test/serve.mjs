@@ -1,0 +1,7 @@
+// the real server code on this computer, in front of a pretend Claude
+import { spawn } from 'node:child_process'; import { SignJWT } from 'jose'; import { mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+export const TEST_KEY = 'only-for-tests-only-for-tests-only-for-tests';
+export const pass = (email, uid = 'u1', o = {}) => new SignJWT({ email, email_verified: true, ...o }).setProtectedHeader({ alg: 'HS256' }).setSubject(uid).setIssuer('https://securetoken.google.com/field-commander-caddf').setAudience('field-commander-caddf').setExpirationTime('1h').sign(new TextEncoder().encode(TEST_KEY));
+export async function serve(port, vars) { const v = { TEST_KEY, ANTHROPIC_API_KEY: 'test', DIRECTORS: 'boss@example.com', ...vars }, a = ['wrangler', 'dev', '--port', port, '--inspector-port', port + 1000, '--persist-to', mkdtempSync(join(tmpdir(), 'fcai'))]; for (const k in v) a.push('--var', `${k}:${v[k]}`);
+  const p = spawn('npx', a.map(String), { detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } }); let out = ''; await new Promise((ok, no) => { const f = d => { out += d; if (/Ready on/.test(out)) ok(); }; p.stdout.on('data', f); p.stderr.on('data', f); p.on('exit', () => no(new Error(out))); setTimeout(() => no(new Error(out)), 60000); });
+  return { stop: () => { try { process.kill(-p.pid); } catch (e) {} }, log: () => out, url: 'http://127.0.0.1:' + port }; }
