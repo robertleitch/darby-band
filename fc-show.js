@@ -52,6 +52,8 @@ const HASH={HS:[17.5,35],NCAA:[20,32.5],CH:[20,32.5],COLLEGE:[20,32.5]};
 function spot(t,hash){ const a=/^(?:SIDE ([12]): )?(?:([\d.]+) steps (inside|outside) |On )(\d+) yd ln/i.exec(t), b=/(?:([\d.]+) steps (in front of|behind) |On )(Home|Visitor) (side line|Hash(?: \((\w+)\))?)\s*$/i.exec(t); if(!a||!b) return null;
   const st=.625, yd=+a[4], off=(+a[2]||0)*st*(a[3]==='inside'?-1:1), x=(50-yd+off)*(a[1]==='1'?-1:1), h=HASH[(b[5]||hash||'HS').toUpperCase()]||HASH.HS, home=b[3]==='Home', y=(/side/.test(b[4])?(home?0:52.5):h[home?0:1])+(+b[1]||0)*st*(b[2]==='behind'?1:-1);
   return [+x.toFixed(4),+y.toFixed(4)]; }
+// what a PDF from the Drill folder is, from the words on its first page: the same test RUN uses. '' = nothing the analysis reads
+async function pdfKind(f){ const lib=await pdfLib(), doc=await lib.getDocument({data:await bytes(f.id),verbosity:0}).promise; try{ const t=(await (await doc.getPage(1)).getTextContent()).items.map(i=>i.str).join(' '); return /Performer:/.test(t)?'dots':/\bSet #\S/.test(t)?'charts':''; }finally{ try{ doc.destroy(); }catch(e){} } }
 async function pdfRead(b){ const b2=b.slice(), lib=await pdfLib(), doc=await lib.getDocument({data:b,verbosity:0}).promise; try{ const t=(await (await doc.getPage(1)).getTextContent()).items.map(i=>i.str).join(' '); const sheet=!/Performer:/.test(t)&&!/\bSet #\S/.test(t); return sheet?{dots:null,sheet:b2}:/Performer:/.test(t)?{dots:await dotsRead(doc)}:/\bSet #\S/.test(t)?{charts:await chartsRead(doc,lib)}:{dots:null}; }finally{ try{ doc.destroy(); }catch(e){} } }
 async function dotsRead(doc){ const perf=new Map(); let title='', lost=0, ex='', good=0;
   for(let k=1;k<=doc.numPages;k++){ const pg=await doc.getPage(k), it=(await pg.getTextContent()).items.filter(i=>i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5]}));
@@ -516,7 +518,7 @@ function open(o){ if(BUSY) return; if(!document.getElementById('fcShowCss')){ co
     PAST={}; for(let turn=0;turn<3;turn++){ const F=factsOf(build(z,JSON.parse(JSON.stringify(ans)))); let more=0; for(const id in old) if(!ans[id]&&F[id]===old[id][1]){ ans[id]=old[id][0]; more=1; } if(!more) break; }   // an answer can bring up the question the next one belongs to
     for(const id in old) if(!ans[id]) PAST[id]=old[id]; work(); keep(); }
   /* the AI study (fc-ai.js) comes first when this director has it. Everything it settles lands in the same answers */
-  let AI=null; const aiGet=async()=>{ if(R||(o.mode||'show')!=='show') return; try{ const L=(src,has)=>has()?Promise.resolve():new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>{ s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }); await L('/fc-ai.js?v=146',()=>window.FCAI); if(!FCAI.on()) return; await L('/fc-movie.js?v=146',()=>window.FCMovie);
+  let AI=null; const aiGet=async()=>{ if(R||(o.mode||'show')!=='show') return; try{ const L=(src,has)=>has()?Promise.resolve():new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>{ s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }); await L('/fc-ai.js?v=147',()=>window.FCAI); if(!FCAI.on()) return; await L('/fc-movie.js?v=147',()=>window.FCMovie);
       AI=FCAI.make({sig,files,d,page,row,plural,sets:SETS_,found,keep,ans,alive:()=>alive,z:()=>z,D:()=>W,LI:()=>LI,work,said:id=>said1(ans[id]),says:x=>{ const a=deOf(x,ans); return a?deSays(x,a):''; }}); }catch(e){ console.warn(e); } };
   function begin(){ if(!AI) return found(); try{ if(!moved) same(); work(); }catch(e){ return found(); } AI.go().catch(e=>{ console.error(e); if(alive) found(); }); }
   function found(){ try{ if(!moved) same(); work(); }catch(e){ console.error(e); page('Show debrief','',`<div class="c"><div class="say">The show couldn’t be built.</div><p class="w">${esc(e.message)}</p></div>`,[['Close',close]]); return; }
@@ -554,5 +556,5 @@ function save(D,pre,src){ pre=pre||''; const L=localStorage, was=(()=>{ try{ ret
   if(!L.getItem(pre+'fc_showprev')) L.setItem(pre+'fc_showprev',was&&was.beats?lite(was):'app'); L.removeItem(pre+'rm_testshow'); }
 const open1=pre=>localStorage.setItem((pre||'')+'fc_showopen','1');   // the next open is the first one: Drill, first set, everything showing
 
-window.FCShow={shapesOf,todoState,oldAns,debrief,gate,deOf,deSays,propsOf,open,save,open1,rebuild,keepOf,meet,picked,readFile,drillRead,dotsRead,scoreRead,analyze,build,partInfo,jobs,said,spot,plural};
+window.FCShow={shapesOf,pdfKind,todoState,oldAns,debrief,gate,deOf,deSays,propsOf,open,save,open1,rebuild,keepOf,meet,picked,readFile,drillRead,dotsRead,scoreRead,analyze,build,partInfo,jobs,said,spot,plural};
 })();

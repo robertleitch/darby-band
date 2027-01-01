@@ -5,7 +5,7 @@ const O = { origin: 'https://darbybandscores.org' }, go = (S, t) => async (path,
 const boss = await pass('boss@example.com'), ask = (rid, o) => ({ kind: 'story', rid, facts: 'Set 1', ...o }); let n = 0; const t = (w, f) => { f(); n++; console.log('ok', w); };
 const count = k => calls.filter(x => x === k).length;
 try {
-  const off = await serve(9910, { TEST_URL: 'http://127.0.0.1:9901' }), A = go(off, boss); let r = await A('/hello'); t('spending off: open, but can’t pay', () => assert.deepEqual([r.j.open, r.j.key, r.j.pay, r.j.used, r.j.tokens], [true, true, false, 0, 100]));
+  const off = await serve(9910, { TEST_URL: 'http://127.0.0.1:9901', SPEND_USD: '0' }), A = go(off, boss); let r = await A('/hello'); t('spending off: open, but can’t pay', () => assert.deepEqual([r.j.open, r.j.key, r.j.pay, r.j.used, r.j.tokens], [true, true, false, 0, 100]));
   r = await A('/ask', ask('aaaaaaaa1')); t('spending off: no paid question goes out', () => { assert.equal(r.j.code, 'off'); assert.equal(count('story'), 0); });
   r = await A('/count', { kind: 'think', facts: 'x'.repeat(3000) }); t('the free counter works', () => assert.ok(r.j.usd > 0 && count('count') === 1));
   for (const [w, tok, code] of [['nobody signed in', '', 'signin'], ['another director', await pass('other@example.com', 'u2'), 'closed'], ['an email that isn’t confirmed', await pass('boss@example.com', 'u3', { email_verified: false }), 'closed'], ['a made-up pass', 'a.b.c', 'signin']]) { r = await go(off, tok)('/ask', ask('aaaaaaaa2')); t(w + ' is turned away', () => assert.equal(r.j.code, code)); }

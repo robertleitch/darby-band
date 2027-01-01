@@ -17,13 +17,13 @@ async function gdRead(folder){ const info=await gGet('drive/v3/files/'+folder,{f
   for(const w of wrap) top=top.concat(await gdKids(w.id));
   const subs=[], got={Drill:[],'Show Music':[],'Other Music':[],Audio:[]}, put=(k,fs,sub)=>fs.filter(f=>!isF(f)).sort(sort).forEach(f=>got[k].push({id:f.id,n:f.name,m:f.mimeType,t:f.modifiedTime||'',...(sub?{sub}:{})}));
   const other=async (k)=>{ put('Other Music',k); for(const d of k.filter(isF).sort(sort)){ const x=(await gdKids(d.id)); subs.push(d.name); put('Other Music',x,d.name); } };
-  const has=new Set();
+  const has=new Set(), at={};   // at: the folders' own ids, to open them in Google Drive
   for(const f of top.filter(isF).sort(sort)){ const n=nm(f);
-    if(n==='drill'||n==='audio'){ const k=n==='drill'?'Drill':'Audio'; has.add(k); put(k,await gdKids(f.id)); }
-    else if(n==='show music'){ has.add('Scores'); put('Show Music',await gdKids(f.id)); }
-    else if(n==='other music'){ has.add('Scores'); await other(await gdKids(f.id)); }
-    else if(n==='scores'||n==='music'){ has.add('Scores'); const k=await gdKids(f.id); put('Show Music',k);
-      for(const d of k.filter(isF)){ if(nm(d)==='show music') put('Show Music',await gdKids(d.id)); else if(nm(d)==='other music') await other(await gdKids(d.id)); } } }
+    if(n==='drill'||n==='audio'){ const k=n==='drill'?'Drill':'Audio'; has.add(k); at[k]=f.id; put(k,await gdKids(f.id)); }
+    else if(n==='show music'){ has.add('Scores'); at['Show Music']=f.id; put('Show Music',await gdKids(f.id)); }
+    else if(n==='other music'){ has.add('Scores'); at['Other Music']=f.id; await other(await gdKids(f.id)); }
+    else if(n==='scores'||n==='music'){ has.add('Scores'); at.Scores=f.id; const k=await gdKids(f.id); put('Show Music',k);
+      for(const d of k.filter(isF)){ if(nm(d)==='show music'){ at['Show Music']=d.id; put('Show Music',await gdKids(d.id)); } else if(nm(d)==='other music'){ at['Other Music']=d.id; await other(await gdKids(d.id)); } } } }
   top.filter(f=>!isF(f)).forEach(f=>{ const x=/\.(\w+)$/.exec(nm(f)), k=!x?'':/^3d[a-z]$/.test(x[1])?'Drill':/^(musicxml|mxl|xml|sib|sibz)$/.test(x[1])?'Show Music':/^(mp3|wav|m4a|aac|ogg|aif|aiff|flac)$/.test(x[1])?'Audio':''; if(k){ has.add(k==='Show Music'?'Scores':k); put(k,[f]); } });
-  return {name:info.name,got,subs,miss:['Drill','Scores','Audio'].filter(s=>!has.has(s))}; }
+  return {name:info.name,got,subs,at,miss:['Drill','Scores','Audio'].filter(s=>!has.has(s))}; }
 const gdWhy=e=>e.code===404?'The app can’t open this folder. In Google Drive, share it as “Anyone with the link”, then tap CHECK FOR NEW.':e.message;
