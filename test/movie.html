@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Drive movie test</title>
+<style>
+@font-face{font-family:"FC Head";src:url(/fc-head.woff2)}@font-face{font-family:"FC Text";src:url(/fc-text-400.woff2)}@font-face{font-family:"FC Text";font-weight:600;src:url(/fc-text-600.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#eef2f6;color:#1c2733;font:17px/1.45 "FC Text",system-ui,sans-serif}main{max-width:900px;margin:0 auto;padding:28px 18px 60px}h1{font:italic 800 34px/1 "FC Head",system-ui,sans-serif;text-transform:uppercase;color:#253d56;margin:0 0 12px}
+button{font:italic 800 21px/1 "FC Head",system-ui,sans-serif;text-transform:uppercase;min-height:52px;padding:0 24px;background:#253d56;color:#fff;border:0;border-radius:6px;cursor:pointer}button[disabled]{opacity:.5}input{width:100%;height:48px;font:inherit;padding:0 12px;border:2px solid #9db6d0;border-radius:6px;margin:0 0 12px}label{display:block;font-weight:600;margin:0 0 6px}
+button:focus-visible,input:focus-visible{outline:3px solid #6fa3dc;outline-offset:2px}#say{font-weight:600;margin:20px 0 8px}progress{width:100%;height:12px;accent-color:#3f6a96}#out{white-space:pre-line;background:#fff;border:1px solid #9db6d0;border-radius:6px;padding:14px 16px;margin:12px 0}#pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}#pics img{width:100%;display:block;border-radius:4px}[hidden]{display:none!important}
+</style></head><body><main><h1>Drive movie test</h1>
+<p>This checks that the app can read the Pyware movie straight from your band’s Google Drive folder. Nothing is changed or saved.</p>
+<div id="lk" hidden><label for="link">Link to your band’s Google Drive folder</label><input id="link" autocomplete="off"></div>
+<button id="go">Read the movie</button>
+<p id="say" role="status"></p><progress id="bar" max="1" value="0" hidden aria-label="How much of the movie is read"></progress><div id="out" hidden></div><div id="pics"></div></main>
+<script src="/fc-drive.js?v=144"></script><script src="/fc-movie.js?v=144"></script>
+<script>
+const $=i=>document.getElementById(i), T=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+let gd=null; try{ gd=JSON.parse(localStorage.getItem('rm_gdrive')); }catch(e){} if(!gd||!gd.id) $('lk').hidden=false;
+$('go').onclick=async()=>{ const L=[], put=l=>{ L.push(l); $('out').hidden=false; $('out').textContent=L.join('\n'); }; $('out').hidden=true; $('pics').innerHTML=''; $('go').disabled=true; const t0=performance.now();
+  try{ const id=gd&&gd.id||gdLinkId($('link').value); if(!id){ $('say').textContent='Paste the link to the folder first.'; return; }
+    $('say').textContent='Looking in your Google Drive folder'; const r=await gdRead(id), m=r.got.Drill.filter(FCMovie.is).sort((a,b)=>b.t.localeCompare(a.t)); if(!m.length){ $('say').textContent='There’s no movie in the Drill folder.'; return; }
+    const ua=navigator.userAgent; put('Browser: '+(/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'another one')+(/Windows/.test(ua)?' on Windows':/Mac/.test(ua)?' on a Mac':'')); put('Movie: '+m[0].n);
+    const size=+(await gGet('drive/v3/files/'+m[0].id,{fields:'size',supportsAllDrives:'true'})).size; put('Size: '+Math.round(size/1e6)+' MB'); $('say').textContent='Opening the movie from Google Drive'; $('bar').hidden=false; $('bar').removeAttribute('value'); let of=1;
+    const x=await FCMovie.read(m[0].id,{size,onOpen:o=>{ of=o.of; put('Kind: '+(o.kind||'not known')); put(`Opened in ${(o.openMs/1000).toFixed(1)} seconds`); put(`Length: ${T(o.dur)}, picture ${o.w} x ${o.h}`); },onStill:s=>{ $('bar').value=(s.n+1)/s.of; $('say').textContent=`Picture ${s.n+1} of ${s.of}`; if(s.n%Math.ceil(s.of/24)===0){ const i=new Image(); i.alt='The movie at '+T(s.t); i.src=URL.createObjectURL(s.blob); $('pics').append(i); } }});
+    put(`${x.stills} pictures in ${Math.round(x.ms/1000)} seconds, ${x.mb.toFixed(1)} MB in all`); $('say').textContent='It worked. Take a screenshot of this page and send it.'; }
+  catch(e){ put('Stopped after '+Math.round((performance.now()-t0)/1000)+' seconds'); put('Why: '+e.message+(e.say?' The browser says: '+e.say:'')+(e.at!==undefined?` It stopped at ${T(e.at)} in the movie.`:'')); $('say').textContent='It didn’t work. Take a screenshot of this page and send it.'; }
+  finally{ $('go').disabled=false; $('bar').hidden=true; } };
+</script></body></html>
