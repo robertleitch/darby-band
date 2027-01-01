@@ -5544,19 +5544,19 @@ let ssuF='all', ssuView='list', ssuBuilt=null;
 (function(){ const d=document.createElement('div'); d.id='ssu'; d.hidden=true; document.body.appendChild(d);
   const row=document.createElement('button'); row.className='sslink'; row.id='ssuOpen'; row.innerHTML='<span class="ic">'+FIELDI+'</span><span class="tx"><b>SHOW SETUP</b><small>The whole show as blocks: answer questions, edit tempos and holds, publish, go back to an earlier version</small></span><span class="go">›</span>';
   const so=$('ssOpen'); if(so){ so.before(row); so.style.setProperty('display','none','important'); } row.onclick=()=>ssuOpen(); })();
-function ssuOpen(){ if(STU) return; try{ dlg.close(); }catch(e){} if(playing) stop(); if(testing){ if(C2.on) c2Stop(); else testStop(); } ssuView='list'; $('ssu').hidden=false; ssuRender(); }
+function ssuOpen(){ if(STU) return; try{ dlg.close(); }catch(e){} if(playing) stop(); if(testing){ if(C2.on) c2Stop(); else testStop(); } ssuView='list'; $('ssu').hidden=false; ssuRender(); if(window.FCPeople) FCPeople.peek(); }
 function ssuClose(){ $('ssu').hidden=true; openSettings(); }
 function ssuPending(){ return SHOWED.hist.length-SHOWED.pub; }
-function ssuRender(){ const d=$('ssu'), r=runBuild('show'); ssuBuilt=r; const pend=ssuPending(), st=FCPub.stat(pend);
+function ssuRender(){ if(ssuView==='people'){ FCPeople.render(); return; } const d=$('ssu'), r=runBuild('show'); ssuBuilt=r; const pend=ssuPending(), st=FCPub.stat(pend);
   const CH=D.choices||[], need=D.fromFiles?[]:SC.filter(x=>isNeed(x)), nChg=Object.keys(SHOWED.ov).length+ADDS.length+Object.keys(SHOWED.spots||{}).length;
   let h=`<div class="top"><button data-a="back">‹ Settings</button><b>SHOW SETUP</b><button data-a="${ssuView==='list'?'hist':'list'}">${ssuView==='list'?'History':'Blocks'}</button></div>
-   <div class="stat"><span class="pill${st[1]?' w':''}">${st[0]}</span><small>${c2Esc(st[2])}</small><button data-a="score">Score details</button><button class="g" data-a="pub"${st[3]?'':' disabled'}>PUBLISH</button></div>${FCPub.code&&!SBX.on&&!SBX.demo?`<button class="deb" data-a="code"><span><b>Join code: ${FCPub.nice(FCPub.code)}</b><small style="color:var(--muted)">For everyone in the band. Tap for the QR code and a link</small></span><span aria-hidden="true">›</span></button>`:''}${D.fromFiles?`<button class="deb" data-a="deb"><span><b>Show debrief</b><small>${!D.deb?'Press RUN in APP SETUP to get it':[debOpen().length?debOpen().length+' not confirmed':'',(n=>n?n+' to-do'+(n===1?'':'s')+' still to address':'')(Object.values(debTodo()).filter(t=>t==='open'||t==='away').length)].filter(Boolean).join(' · ')||'Everything is confirmed'}</small></span><span aria-hidden="true">›</span></button>`:''}`;
+   <div class="stat"><span class="pill${st[1]?' w':''}">${st[0]}</span><small>${c2Esc(st[2])}</small><button data-a="score">Score details</button><button class="g" data-a="pub"${st[3]?'':' disabled'}>PUBLISH</button></div>${FCPub.code&&!SBX.on&&!SBX.demo?`<button class="deb" data-a="code"><span><b>Join code: ${FCPub.nice(FCPub.code)}</b><small style="color:var(--muted)">For everyone in the band. Tap for the QR code and a link</small></span><span aria-hidden="true">›</span></button>`:''}${window.FCPeople?FCPeople.row():''}${D.fromFiles?`<button class="deb" data-a="deb"><span><b>Show debrief</b><small>${!D.deb?'Press RUN in APP SETUP to get it':[debOpen().length?debOpen().length+' not confirmed':'',(n=>n?n+' to-do'+(n===1?'':'s')+' still to address':'')(Object.values(debTodo()).filter(t=>t==='open'||t==='away').length)].filter(Boolean).join(' · ')||'Everything is confirmed'}</small></span><span aria-hidden="true">›</span></button>`:''}`;
   if(ssuView==='hist') h+=ssuHistHtml(); else {
     let nB=0,nH=0; r.chain.items.forEach(it=>{ if(it.t==='ref') nB++; if(it.t==='hold') nH++; });
     h+=`<div class="flt">${[['all',`All ${nB+nH}`],...(D.fromFiles?[...(CH.length?[['ch',`Choices ${CH.length}`]]:[]),...(SPOTS.length?[['prop',`Props ${SPOTS.length}`]]:[])]:[['need',`⚠ Needs answer ${need.length}`,'w']]),['chg',`Changed ${nChg}`],['hold',`Holds ${nH}`]].map(([f,l,c])=>`<button data-f="${f}" class="${(c||'')+(ssuF===f?' on':'')}">${l}</button>`).join('')}</div><div id="ssuList"></div>`; }
   d.innerHTML=h; const fl=d.querySelector('.flt'); if(fl) fl.style.top=d.querySelector('.top').offsetHeight+'px';
   d.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ const a=b.dataset.a;
-    if(a==='back') ssuClose(); else if(a==='hist'||a==='list'){ ssuView=a; ssuRender(); } else if(a==='score'){ $('ssu').hidden=true; svOpenFn(); } else if(a==='pub') FCPub.press(); else if(a==='code') FCPub.share(); else if(a==='deb') debriefOpen(); });
+    if(a==='back') ssuClose(); else if(a==='hist'||a==='list'){ ssuView=a; ssuRender(); } else if(a==='score'){ $('ssu').hidden=true; svOpenFn(); } else if(a==='pub') FCPub.press(); else if(a==='code') FCPub.share(); else if(a==='people') FCPeople.open(); else if(a==='deb') debriefOpen(); });
   d.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ ssuF=b.dataset.f; ssuRender(); });
   if(ssuView==='hist'){ ssuHistWire(); return; }
   const L=$('ssuList'); let n=0, setOf=j=>targetIdx(BT[j].p), qs=need.slice(), part=null;
@@ -6185,7 +6185,7 @@ async function ytLink(k){ const nm=YTP.find(p=>p[0]===k)[1], had=YT[k], v=await 
   YT[k]=had&&had.id===id?{...had,url:v.trim()}:{id,url:v.trim()}; delete YT_MSG[k]; ytSave(); await chkNew(k); }
 const FOLDI='<svg class="gdf" viewBox="0 0 24 20" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h6l2 3h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="#8ab8e8" stroke="#3d658f" stroke-width="1.2"/></svg>';
 const lkRow=(name,sub,btn,a,msg,busy)=>`<div class="lkr"><div><b>${name}</b><small>${sub}</small></div><button data-a="${a}" ${busy?'disabled':''}>${btn}</button></div>${msg?`<small class="gdmsg">${gdEsc(msg)}</small>`:''}`;
-function apsRender(){ const c=$('chkCard'), w=$('gdCard'), y=$('ytCard'); if(!c||!w||!y) return; acRender();
+function apsRender(){ const c=$('chkCard'), w=$('gdCard'), y=$('ytCard'); if(!c||!w||!y) return; acRender(); if(window.FCPeople) FCPeople.card();
   const day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
   c.innerHTML=`<button data-a="chk" ${CHK_BUSY?'disabled':''}>${CHK_BUSY?'Checking…':'CHECK FOR NEW'}</button><small role="status">${gdEsc(CHK_MSG||'Google Drive and YouTube'+(GD.scanned?' · last checked '+day(GD.scanned):''))}</small>`;
   c.querySelector('button').onclick=()=>chkNew();
@@ -6232,7 +6232,7 @@ ${S} .gdfh .nw{margin-left:auto!important;font-size:13px!important;white-space:n
 ${S} .gdfi{display:flex!important;align-items:center!important;gap:12px!important;padding:8px 8px 8px 14px!important;min-height:44px;box-sizing:border-box;position:relative;font-size:14px!important;cursor:pointer}${S} .gdfi input{position:absolute;opacity:0;width:20px;height:20px}${S} .gdfi .bx{width:18px;height:18px;flex:none;border:1.5px solid var(--b-deep);background:#fff;box-sizing:border-box}
 ${S} .gdfi input:checked+.bx{background:var(--b-deep) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4 9l3.4 3.4L14 5.6' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E") center/16px no-repeat}${S} .gdfi input:focus-visible+.bx{outline:2px solid var(--b-act);outline-offset:2px}${S} .gdfi .nm{flex:1;min-width:0;overflow-wrap:anywhere}${S} .gdfi>.nw{font:700 11px system-ui;letter-spacing:.06em;background:#dfeaf6;color:var(--b-deep);padding:3px 7px}${S} .gdfi.empty{color:#5b6b7b;cursor:default}`; document.head.appendChild(st);
   const mk=id=>{ const c=document.createElement('div'); c.id=id; c.className='srow col acard apc'; return c; }, foot=d.querySelector('.sfoot'), cards=[...d.querySelectorAll('.acard')], by=t=>cards.find(e=>e.querySelector('.sl')&&e.querySelector('.sl').textContent.trim().startsWith(t));
-  const list=[SBX.demo?null:mk('acCard'),mk('chkCard'),mk('gdCard'),mk('ytCard'),by('Band'),by('Files from Drive'),by('About')].filter(Boolean); list.forEach(e=>{ APSET.add(e); foot.before(e); }); list[0].style.setProperty('margin-top','16px','important'); const ts=$('tstRow'); if(ts) foot.before(ts);
+  const list=[SBX.demo?null:mk('acCard'),mk('chkCard'),mk('gdCard'),mk('ytCard'),mk('pplCard'),by('Band'),by('Files from Drive'),by('About')].filter(Boolean); list.forEach(e=>{ APSET.add(e); foot.before(e); }); list[0].style.setProperty('margin-top','16px','important'); const ts=$('tstRow'); if(ts) foot.before(ts);
   const ah=d.querySelector('.admhead'); if(ah) ah.remove();
   const so=$('ssuOpen'), row=so.cloneNode(true); row.id='apsOpen'; SETPROG.add('apsOpen'); row.querySelector('b').textContent='APP SETUP'; row.querySelector('small').textContent='Your account, band name and logo, Google Drive, YouTube playlists';
   const gear=document.querySelector('#bGear svg'); if(gear){ const g=gear.cloneNode(true); g.removeAttribute('id'); g.style.cssText='width:26px;height:26px;color:#fff;display:block!important'; row.querySelector('.ic').replaceChildren(g); }
@@ -7086,6 +7086,10 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   if(METONLY){ const got=FCPack.code(location.hash); if(got){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
     setTimeout(()=>{ if(window.fcRemote&&fcRemote.isRemote()){ FCLook.tell('End the remote first, then open the link again.'); return; } openBuild(undefined,()=>FCMet.incoming(got)); },60); } }
 })();
+// the drill's sections in score order, each with its spots
+const spotNames=new Set(P.map(p=>p.n)), spotNice=n=>n==='Sax'&&spotNames.has('Tenor Sax')?'Alto Sax':n==='Tenor'?'Tenors':n;
+function spotSecs(){ const ORD=['Flute','Clarinet','Sax','Tenor Sax','Bari Sax','Trumpet','Mello','Trombone','Baritone','Tuba','Snare','Tenor','Bass Drum','Guard'], g={}; P.forEach((p,k)=>(g[p.n]=g[p.n]||[]).push(k)); const at=n=>{ const i=ORD.indexOf(n); return i<0?99:i; };
+  return Object.keys(g).sort((x,y)=>at(x)-at(y)).map(n=>[n,g[n].sort((x,y)=>P[x].l.localeCompare(P[y].l,undefined,{numeric:true}))]); }
 /* ================= v115: the student version (STU) =================
    The same app with less in it: no PLAN, SHOW SETUP, voice or NOTE tag, and a shorter Settings. MY DRILL SPOT in Settings is remembered on this device ("fc_spot"), and the Drill opens following it. */
 (function(){ if(!STU) return; const b=document.body; b.classList.add('stu');
@@ -7097,20 +7101,22 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   { const r=$('aoSplit').closest('.srow'), say=$('vsTap').previousElementSibling, ln=$('vsM').parentElement; r.querySelector('.sl').innerHTML='Light sync<small></small>'; r.querySelector('.sl small').textContent=say.textContent;
     [$('aoSplit'),$('aoSide'),$('aoConf').parentElement,$('aoTestB').parentElement,$('aoHint'),say,ln.querySelector('span')].forEach(hide); }
   // my drill spot
-  const names=new Set(P.map(p=>p.n)), nice=n=>n==='Sax'&&names.has('Tenor Sax')?'Alto Sax':n==='Tenor'?'Tenors':n;
+  const nice=spotNice, secs=spotSecs;
   const spot=()=>{ let l=null; try{ l=localStorage.getItem('fc_spot'); }catch(e){} return l?P.findIndex(p=>p.l===l):-1; };
   const row=document.createElement('div'); row.className='srow'; row.id='spotRow'; row.innerHTML='<div class="sl"></div><button></button>'; $('verRow').after(row);
-  const front=()=>{ try{ return !!localStorage.getItem('fc_front'); }catch(e){ return false; } };   // the front ensemble has no spot on the field; picked here, it has its music (v116)
-  const ui=()=>{ const k=spot(); if(k<0&&front()){ row.querySelector('.sl').innerHTML='My drill spot: none<small>Front Ensemble</small>'; row.querySelector('button').textContent='Change'; return; } row.querySelector('.sl').innerHTML=(k<0?'My drill spot':'My drill spot: '+c2Esc(P[k].l))+'<small>'+(k<0?(P.length?'Not picked yet':'No drill in this show yet'):c2Esc(nice(P[k].n)))+'</small>'; row.querySelector('button').textContent=k<0?'Pick':'Change'; if(!P.length) hide(row.querySelector('button')); };
-  const ORD=['Flute','Clarinet','Sax','Tenor Sax','Bari Sax','Trumpet','Mello','Trombone','Baritone','Tuba','Snare','Tenor','Bass Drum','Guard'];
-  function secs(){ const g={}; P.forEach((p,k)=>(g[p.n]=g[p.n]||[]).push(k)); const at=n=>{ const i=ORD.indexOf(n); return i<0?99:i; };
-    return Object.keys(g).sort((x,y)=>at(x)-at(y)).map(n=>[n,g[n].sort((x,y)=>P[x].l.localeCompare(P[y].l,undefined,{numeric:true}))]); }
-  function pickSec(){ const l=secs(), o=FCLook.popup(`<div class="lb big">Find your drill spot</div><p class="sub">Tap your section, then your number.</p><div class="gr" style="--n:3">${l.map(([n,a],i)=>`<button data-i="${i}">${c2Esc(nice(n))}<small>${c2Esc(a.length>1?P[a[0]].l+'–'+P[a[a.length-1]].l:P[a[0]].l)}</small></button>`).join('')}${window.fcMuSpot&&fcMuSpot.has()?'<button data-f="1">Front Ens.<small>no spot</small></button>':''}</div>`,()=>{});
-    { const f=o.querySelector('[data-f]'); if(f) f.onclick=()=>{ try{ localStorage.removeItem('fc_spot'); localStorage.setItem('fc_front','1'); }catch(x){} o.fcEnd(null); was=''; ui(); fcMuSpot.ask(); }; }
+  // people with no spot on the field say what they are (fc_cat). The front ensemble also has its own music (fc_front, v116); the others can look at any part
+  const CAT={front:'Front ensemble',dm:'Drum major',alt:'Alternate',vol:'Volunteer',other:'Other'};
+  const cat=()=>{ try{ return localStorage.getItem('fc_cat')||(localStorage.getItem('fc_front')?'front':''); }catch(e){ return ''; } };
+  const keep=(l,c)=>{ try{ const set=(k,v)=>v?localStorage.setItem(k,v):localStorage.removeItem(k); set('fc_spot',l); set('fc_cat',c); set('fc_front',c==='front'?'1':''); }catch(x){} was=''; ui(); FCPub.mark(); if(window.fcMuSpot) fcMuSpot.ask(); };
+  const ui=()=>{ const k=spot(), c=cat(); if(k<0&&CAT[c]){ row.querySelector('.sl').innerHTML=CAT[c]+'<small>No drill spot</small>'; row.querySelector('button').textContent='Change'; return; } row.querySelector('.sl').innerHTML=(k<0?'My drill spot':'My drill spot: '+c2Esc(P[k].l))+'<small>'+(k<0?(P.length?'Not picked yet':'No drill in this show yet'):c2Esc(nice(P[k].n)))+'</small>'; row.querySelector('button').textContent=k<0?'Pick':'Change'; if(!P.length) hide(row.querySelector('button')); };
+  function pickSec(say){ const l=secs(), o=FCLook.popup(`<div class="lb big">Find your drill spot</div><p class="sub">${typeof say==='string'?c2Esc(say)+' ':''}Tap your section, then your number.</p><div class="gr" style="--n:3">${l.map(([n,a],i)=>`<button data-i="${i}">${c2Esc(nice(n))}<small>${c2Esc(a.length>1?P[a[0]].l+'–'+P[a[a.length-1]].l:P[a[0]].l)}</small></button>`).join('')}<button data-f="1">No spot<small>tap here</small></button></div>`,()=>{});
+    o.querySelector('[data-f]').onclick=()=>{ o.fcEnd(null); pickCat(); };
     o.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{ o.fcEnd(null); pickNum(l[+e.dataset.i]); }); }
+  function pickCat(){ const c=cat(), o=FCLook.popup(`<div class="lb big">No drill spot</div><p class="sub">Tap what you are.</p><div class="gr" style="--n:2">${Object.entries(CAT).map(([k,t])=>`<button data-c="${k}" class="${k===c?'go':''}"${k==='other'?' style="grid-column:1/-1"':''}>${t}</button>`).join('')}</div>`,()=>{});
+    o.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>{ o.fcEnd(null); keep('',e.dataset.c); }); }
   function pickNum([n,a]){ const now=spot(), o=FCLook.popup(`<div class="lb big">${c2Esc(nice(n))}</div><p class="sub">Your number is on your drill sheet.</p><div class="gr" style="--n:5">${a.map(k=>`<button data-k="${k}" class="${k===now?'go':''}">${c2Esc(P[k].l)}</button>`).join('')}</div>`,()=>{});
-    o.querySelectorAll('[data-k]').forEach(e=>e.onclick=()=>{ try{ localStorage.setItem('fc_spot',P[+e.dataset.k].l); localStorage.removeItem('fc_front'); }catch(x){} o.fcEnd(null); was=''; ui(); if(window.fcMuSpot) fcMuSpot.ask(); }); }
-  row.querySelector('button').onclick=pickSec; ui();
+    o.querySelectorAll('[data-k]').forEach(e=>e.onclick=()=>{ o.fcEnd(null); keep(P[+e.dataset.k].l,''); }); }
+  row.querySelector('button').onclick=()=>pickSec(); ui();
   // the Drill opens on your spot: phone and computer follow it with its card open, the iPad marks it. FOLLOW still turns it off, and other dots still open their cards
   let was=''; const go=k=>{ DL.fol=true; dcOpen(k); };
   (function tick(){ requestAnimationFrame(tick); const at=DL.on?(dlState()==='show'?'follow':''):view==='drill'&&!freeOn?'mark':''; if(at===was) return;
@@ -7118,9 +7124,13 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   const _f=$('dLzo').onclick; $('dLzo').onclick=()=>{ const k=spot(); if(!DL.fol&&dc.k<0&&k>=0&&dlState()==='show') go(k); else _f(); };
   if(JOINED){ const r=document.createElement('div'); r.className='srow'; r.id='bandRow'; r.innerHTML='<div class="sl"></div><button>Change</button>'; row.before(r); r.querySelector('button').onclick=()=>{ fcHalt(); location.href='/admin/#join'; };
     const say=()=>{ r.querySelector('.sl').innerHTML=c2Esc(FCPub.band||'My band')+'<small>Show from '+c2Esc(FCPub.clock(FCPub.t))+'</small>'; }; addEventListener('load',say); $('verBtn').addEventListener('click',()=>FCPub.check({now:true})); }
-  window.fcSpot={at:spot,pick:pickSec,nice,ui}; setTab('field'); })();
+  // a phone that just joined is asked for its spot, and so is one whose spot isn't in a new drill. The show is already open behind it; tap outside to do it later
+  if(JOINED) addEventListener('load',()=>{ const t0=Date.now(), ask=()=>{ if(window.FCStaff&&FCStaff.on||!P.length||spot()>=0||cat()) return; if(document.getElementById('splash')||document.querySelector('dialog[open],#fcPop,#rmPop')||playing||testing){ if(Date.now()-t0<20000) setTimeout(ask,300); return; }
+    const l=localStorage.getItem('fc_spot'); pickSec(l?`${l} isn’t in the new drill.`:''); }; setTimeout(ask,300); });
+  window.fcSpot={at:spot,pick:()=>pickSec(),nice,ui}; setTab('field'); })();
 </script>
 <script src="/fc-pages.js?v=137"></script>
+<script src="/fc-people.js?v=137"></script>
 <script>FCPub.start(); FCPub.onSent(()=>ssuPublish()); FCPub.onChange(()=>{ if(!$('ssu').hidden) ssuRender(); });</script>
 <script src="/fc-music.js?v=137"></script>
 <script>

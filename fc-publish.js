@@ -24,6 +24,11 @@ const SRV=(()=>{ const FS='https://firestore.googleapis.com/v1/', DOCS='projects
     async file(code,id){ return new TextDecoder().decode(await pipe(await this.raw(code,id),new DecompressionStream('gzip'))); },
     // the code this account already has, from any device
     async code(){ const n=`directors/${FCSave.auth.uid}/private/publish`; try{ return (await call(FS+DOCS+'/'+n,await mine({cache:'no-store'}))).fields.code.stringValue; }catch(e){ if(e.code===404) return ''; throw e; } },
+    // who has joined: one note for each phone, {s: its spot}, under an id only that phone knows. The phone writes it without signing in; only the director can list them
+    mark:(code,id,s)=>call(FS+DOCS+':commit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({writes:[{update:{name:`${DOCS}/pub/${code}/phones/${id}`,fields:{s:{stringValue:s}}}}]})}),
+    unmark:(code,id)=>call(FS+DOCS+':commit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({writes:[{delete:`${DOCS}/pub/${code}/phones/${id}`}]})}),
+    async phones(code){ const l=[]; let t=''; do{ const j=await call(`${FS}${DOCS}/pub/${code}/phones?pageSize=300${t?'&pageToken='+encodeURIComponent(t):''}`,await mine({cache:'no-store'})); (j.documents||[]).forEach(d=>l.push([d.name.split('/').pop(),d.fields&&d.fields.s?d.fields.s.stringValue:''])); t=j.nextPageToken||''; }while(t&&l.length<3000); return l; },
+    async wipe(code,ids){ for(let i=0;i<ids.length;i+=400) await call(FS+DOCS+':commit',await mine({method:'POST',body:JSON.stringify({writes:ids.slice(i,i+400).map(id=>({delete:`${DOCS}/pub/${code}/phones/${id}`}))})})); },
     // the files that are new, then the head with the last of them, so nobody can see a show that isn't all there yet. One request takes 10 MB at most
     async save(code,was,head,add,drop,first){ const at=p=>`${DOCS}/pub/${code}${p}`, file=([id,z])=>({update:{name:at('/files/'+id),fields:{z:{bytesValue:z}}}}), post=async w=>call(FS+DOCS+':commit',await mine({method:'POST',body:JSON.stringify({writes:w})})), lots=[[]]; let size=0; for(const e of Object.entries(add)){ if(size+e[1].length>4e6){ lots.push([]); size=0; } lots[lots.length-1].push(e); size+=e[1].length; } const end=lots.pop();
       if(lots.length){ if(!was){ const x=await post([{update:{name:at(''),fields:{owner:{stringValue:FCSave.auth.uid},n:{integerValue:'0'},j:{stringValue:JSON.stringify({cur:{t:0,ids:{}},old:[]})}}},currentDocument:{exists:false}}]); was={u:x.writeResults[0].updateTime}; } for(const l of lots) await post(l.map(file)); }
@@ -121,8 +126,20 @@ async function pages(){ const G=window.FCPages, j=joined(); if(!G||!j||!G.show||
 async function join(s){ const c=code6(s); if(!c) throw new Error('A code is 3 letters and 3 numbers, like KMT-482.'); if(signed()) throw new Error('This device is signed in as a director. Its own show is already here.');
   const h=await SRV.head(c); if(!h||!h.cur.ids.show) throw new Error('No band has that code. Check it with your director.'); const t=await SRV.file(c,h.cur.ids.show);
   if(!rj('fc_join')&&R.get('fc_show')&&!await FCLook.yes('This device has a show of its own. Joining the band takes it off this device.','Join the band')) return false;
+  if((rj('fc_join')||{code:c}).code!==c) ['fc_spot','fc_front','fc_cat','fc_mpart'].forEach(k=>R.del(k));   // another band: another spot
   put(c,h,t); SBX.pick(false); R.set('fc_testver','paid'); R.del('fc_testview'); R.del('fc_metonly',sessionStorage); return true; }
-function leave(){ if(!rj('fc_join')) return; ['fc_join','fc_show','fc_showprev','fc_spot','fc_front','fc_mpart','fc_pgs',...OWN].forEach(k=>R.del(k)); }
+/* the phone's note for PEOPLE (fc_mark = {code,id,s,n}): written after the show is open, and never waited for. Written again when the spot changes, and once for every new version, so a list the director cleared fills up again.
+   fc_cat = no drill spot: front, dm, alt, vol or other. An instructor's phone (FCStaff) is not in this list */
+let marking=false, markT=0; const spotKey=()=>{ const c=R.get('fc_cat'); return (c?'~'+c:R.get('fc_front')?'~front':R.get('fc_spot')||'').slice(0,12); };
+async function mark(){ if(marking) return; clearTimeout(markT); if(busyPlaying()){ markT=setTimeout(mark,30000); return; } marking=true; const key=()=>{ const j=joined(); return j&&!(window.FCStaff&&FCStaff.on)?spotKey():''; }, was=key();
+  try{ const j=joined(), s=was; let m=rj('fc_mark'); if(m&&(!s||m.code!==j.code)){ await SRV.unmark(m.code,m.id); R.del('fc_mark'); m=null; }
+    if(s&&!(m&&m.s===s&&m.n===j.n)){ if(!m){ m={code:j.code,id:[...crypto.getRandomValues(new Uint8Array(20))].map(x=>(x%36).toString(36)).join('')}; wj('fc_mark',m); } await SRV.mark(j.code,m.id,s); wj('fc_mark',{...m,s,n:j.n}); } }
+  catch(e){ if(!e.net) console.warn('mark',e.message); } finally{ marking=false; } if(key()!==was) mark(); }
+// the director's side of it: {t,all,on:[spots],cats:{dm:2}}, kept on the device so the last list is there with no signal
+async function people(){ const p=pub(); if(!p) return null; const l=await SRV.phones(p.code), on=new Set(), cats={}; l.forEach(([,s])=>{ if(s[0]==='~') cats[s.slice(1)]=(cats[s.slice(1)]||0)+1; else if(s) on.add(s); }); wj('fc_people',{uid:p.uid,code:p.code,t:Date.now(),all:l.length,on:[...on],cats}); return people.last; }
+Object.defineProperty(people,'last',{get(){ const p=pub(), x=rj('fc_people'); return p&&x&&x.uid===p.uid&&x.code===p.code?x:null; }});
+async function clearPeople(){ const p=pub(); if(!p) return; await SRV.wipe(p.code,(await SRV.phones(p.code)).map(x=>x[0])); await people(); }
+function leave(){ if(!rj('fc_join')) return; setTimeout(mark,0); ['fc_join','fc_show','fc_showprev','fc_spot','fc_front','fc_cat','fc_mpart','fc_pgs',...OWN].forEach(k=>R.del(k)); }
 let last=0, opened=Date.now(), touched=false, working=false;
 // is there a newer show? It opens by itself when the app is opened or unlocked, never while the met plays and never under someone's fingers. No signal: the one on the phone stays
 async function check(o){ o=o||{}; const j=joined(); if(!j||working||busyPlaying()) return false; if(!o.now&&Date.now()-last<60000) return false; last=Date.now(); working=true;
@@ -130,6 +147,6 @@ async function check(o){ o=o||{}; const j=joined(); if(!j||working||busyPlaying(
     if(same){ wj('fc_join',{...j,n:h.n,t:h.cur.t,ids:h.cur.ids}); pages(); return false; } put(j.code,h,t); location.reload(); return true; }
   catch(e){ if(!e.net) console.warn(e); last=0; return false; } finally{ working=false; } }
 function start(){ if(joined()&&window.FCPages) FCPages.source=source; ['pointerdown','keydown'].forEach(n=>addEventListener(n,()=>touched=true,{capture:true,passive:true}));
-  const begin=()=>setTimeout(()=>{ if(joined()&&window.fcMuSpot){ const a=fcMuSpot.ask; fcMuSpot.ask=()=>{ a(); pages(); }; } pages(); check(); look().then(flush); },700); document.readyState==='complete'?begin():addEventListener('load',begin);
-  document.addEventListener('visibilitychange',()=>{ if(document.hidden) return; opened=Date.now(); touched=false; pages(); check(); look().then(flush); }); addEventListener('online',()=>{ check(); flush(); }); }
-return {start,pages,press,stat,takeBack,share,join,leave,check,look,payload,code6,nice,clock, onChange:f=>tell=f, onSent:f=>markSent=f, get joined(){ return !!joined(); },get band(){ return (joined()||{}).band||''; },get t(){ return (joined()||{}).t||0; },get code(){ return ((joined()||pub())||{}).code||''; },get n(){ return ((joined()||pub())||{}).n||0; },get canBack(){ const p=pub(); return !!(p&&p.back&&!busy&&!queued()); }}; })();
+  const begin=()=>setTimeout(()=>{ if(joined()&&window.fcMuSpot){ const a=fcMuSpot.ask; fcMuSpot.ask=()=>{ a(); pages(); }; } pages(); check().then(mark); look().then(flush); },700); document.readyState==='complete'?begin():addEventListener('load',begin);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) return; opened=Date.now(); touched=false; pages(); check().then(mark); look().then(flush); }); addEventListener('online',()=>{ check().then(mark); flush(); }); }
+return {mark,people,clearPeople,start,pages,press,stat,takeBack,share,join,leave,check,look,payload,code6,nice,clock, onChange:f=>tell=f, onSent:f=>markSent=f, get joined(){ return !!joined(); },get band(){ return (joined()||{}).band||''; },get t(){ return (joined()||{}).t||0; },get code(){ return ((joined()||pub())||{}).code||''; },get n(){ return ((joined()||pub())||{}).n||0; },get canBack(){ const p=pub(); return !!(p&&p.back&&!busy&&!queued()); }}; })();
