@@ -2063,7 +2063,7 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
  </div>
 </div>
 <dialog id="settings">
-  <div class="dhead bandhead"><img id="bhLogo" alt=""><div class="bht"><b id="bhName"></b><small id="setVer">SETTINGS · VERSION</small></div><button id="sClose" aria-label="Close">✕ Close</button></div>
+  <div class="dhead bandhead"><img id="bhLogo" alt=""><div class="bht"><b id="bhName"></b><small id="setVer">SETTINGS · VERSION</small></div><button id="rehBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4.5l2 2M20 3.500v5h-5M20 13a8 8 0 0 1-14 4.500l-2-2M4 20.500v-5h5"/><circle cx="12" cy="12" r="1.900" fill="currentColor" stroke="none"/></svg><span>REHEARSAL</span><i></i></button><button id="sClose" aria-label="Close">✕</button></div>
   <div class="srow" id="verRow"><div class="sl">Version <b id="verNum"></b> <small id="verMsg"></small></div><button id="verBtn">⟳ Update</button></div>
   <div class="srow">
     <div class="sl">Field view</div>
@@ -7079,6 +7079,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
   window.fcSpot={at:spot,pick:pickSec,nice,ui}; setTab('field'); })();
 </script>
 <script src="/fc-music.js?v=133"></script>
+<script src="/fc-rehearse.js?v=133"></script>
 <script>
 // a director signed in on this device: keep the setup and the show the same as on their other devices (fc-save.js). Everyone else never loads it
 if(!METONLY&&!STU&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=133'; document.head.appendChild(s); }

@@ -557,7 +557,24 @@ body.fc-prog #stage{margin-top:4px!important}
 #settings .bandhead small{font-weight:500!important;letter-spacing:.08em!important;font-size:10.5px!important}
 #settings button:not(.sslink),#settings .filebtn{${box('ch')}${HEAD}color:var(--k-main)!important;height:38px!important;min-height:0!important;font-size:17px!important;letter-spacing:.3px!important;padding:0 13px 4px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important}
 #settings button::after{content:none!important}
-#settings .bandhead #sClose{${box('ch')}height:38px!important;font-size:17px!important}
+#settings .bandhead #sClose{${box('ch')}width:44px!important;height:44px!important;font-size:17px!important;margin:0!important;flex:none!important;padding:0 0 4px!important}
+/* REHEARSAL in the blue bar (fc-rehearse.js): the icon over the word on a phone, beside it on wider screens. On = the second color and a green dot */
+#settings .bandhead{gap:10px!important}
+#settings .bandhead .bht{flex:1 1 0!important;min-width:0!important}
+#settings #bhName{white-space:nowrap!important;overflow:hidden!important;padding-right:3px!important}
+#settings #bhName.two{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;white-space:normal!important}
+#settings .bandhead .bht small{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#settings #rehBtn{position:relative!important;flex:none!important;flex-direction:column!important;gap:2px!important;height:46px!important;padding:2px 9px 5px!important}
+#settings #rehBtn[hidden]{display:none!important}
+#settings #rehBtn svg{width:19px!important;height:19px!important;flex:none!important}
+#settings #rehBtn span{${HEAD}font-size:14px!important;line-height:1!important;letter-spacing:.2px!important;color:inherit!important}
+#settings #rehBtn i{display:none!important}
+#settings #rehBtn.on{${box('sec')}color:#fff!important}
+#settings #rehBtn.on i{display:block!important;position:absolute!important;right:7px!important;top:7px!important;width:8px!important;height:8px!important;border-radius:50%!important;background:#6fd39a!important}
+#settings #rehBtn.wide{flex-direction:row!important;gap:7px!important;height:38px!important;padding:0 13px 4px!important}
+#settings #rehBtn.wide svg{width:21px!important;height:21px!important}
+#settings #rehBtn.wide span{font-size:17px!important}
+#settings #rehBtn.on.wide i{position:static!important}
 #settings .act,#settings .filebtn,#settings #verBtn,#settings #hapTest,#settings #recClear,#settings .sybtn,#settings .sfoot button{${box('act')}color:#fff!important}
 #settings .seg{gap:6px!important;border:0!important;border-radius:0!important;overflow:visible!important;box-shadow:none!important;background:none!important}
 #settings .seg button.sel{${box('act')}color:#fff!important}
