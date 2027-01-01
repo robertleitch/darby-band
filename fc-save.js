@@ -5,7 +5,7 @@
 window.FCSave=(()=>{
 const KEY=FCK, CID='415613880947-j5kevutqhu88ujobbrfn6fhc1lsactka.apps.googleusercontent.com', APPID='415613880947';
 const DOCS='projects/field-commander-caddf/databases/(default)/documents', FS='https://firestore.googleapis.com/v1/';
-const PARTS={setup:['fcSetupTest','rm_brand','rm_gdrive','rm_yt','fc_sbdone'], show:['fc_show','fc_showans','rm_showed','rm_score','rm_rits','rm_added','rm_sections']};
+const PARTS={setup:['fcSetupTest','rm_brand','rm_gdrive','rm_yt','fc_sbdone'], show:['fc_show','fc_showans','fc_showsrc','rm_showed','rm_score','rm_rits','rm_added','rm_sections']};
 const PNAMES=Object.keys(PARTS), PRE={std:'',sb:'sb:'}, MODE=SBX.on?'sb':'std', OF={};
 for(const m in PRE) for(const p of PNAMES) PARTS[p].forEach(k=>OF[PRE[m]+k]=[m,p]);
 const R=SBX.raw, rj=k=>{ try{ return JSON.parse(R.get(k)||'null'); }catch(e){ return null; } }, wj=(k,v)=>v?R.set(k,JSON.stringify(v)):R.del(k);
@@ -21,8 +21,10 @@ const playingNow=()=>{ try{ return !!(playing||(typeof C2!=='undefined'&&C2.on))
 function snap(m,p){ const o={}; PARTS[p].forEach(k=>{ let v=R.get(PRE[m]+k); if(v!==null&&k==='fcSetupTest') try{ const s=JSON.parse(v); delete s.screen; v=JSON.stringify(s); }catch(e){} if(v!==null) o[k]=v; }); return o; }
 const txt=o=>Object.keys(o).length?JSON.stringify(o):'';
 function hash(s){ let a=0xdeadbeef, b=0x41c6ce57; for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); a=Math.imul(a^c,2654435761); b=Math.imul(b^c,1597334677); } return s?(b>>>0).toString(36)+(a>>>0).toString(36)+s.length.toString(36):'0'; }
-function put(m,p,s){ const o=s?JSON.parse(s):{}; PARTS[p].forEach(k=>{ const n=PRE[m]+k; let v=o[k]; if(v===undefined){ R.del(n); return; }
-    if(k==='fcSetupTest'){ const was=rj(n); v=JSON.stringify({...JSON.parse(v),screen:was&&was.screen||'p_welcome'}); } if(k==='fc_show'&&v!==R.get(n)) R.set(PRE[m]+'fc_showopen','1'); R.set(n,v); }); }
+function put(m,p,s){ const o=s?JSON.parse(s):{}; PARTS[p].forEach(k=>{ const n=PRE[m]+k; let v=o[k]; if(v===undefined){ if(k==='fc_show'&&R.get(n)) moved(m,n,''); R.del(n); return; }
+    if(k==='fcSetupTest'){ const was=rj(n); v=JSON.stringify({...JSON.parse(v),screen:was&&was.screen||'p_welcome'}); } if(k==='fc_show'&&v!==R.get(n)) moved(m,n,v); R.set(n,v); }); }
+// another show is about to take this one's place: what stays on this device (the rehearsal's list, the to-dos) moves over at the next open (showCarry in Rehearsal.html). A show the device never had opens the first-time way
+function moved(m,n,v){ const D=rj(n); R.set(PRE[m]+'fc_showprev','!'+(D&&D.beats?JSON.stringify({title:D.title,files:1,sets:D.sets.map(s=>({l:s.l,s:s.s,c:s.c,...(s.mus?{mus:1}:{})})),beats:D.beats.map(b=>b.slice(0,4)),rits:D.rits.map(r=>r.a)}):'app')); if(v&&!D) R.set(PRE[m]+'fc_showopen','1'); }
 // every save the app makes goes through here, so a change is noticed when it happens
 { const P=Storage.prototype, s=P.setItem, d=P.removeItem, pre=SBX.on?'sb:':''; const note=(st,k)=>{ const w=st===localStorage&&OF[pre+k]; if(w&&A&&A.ready) changed(w[0],w[1]); };
   P.setItem=function(k,v){ s.call(this,k,v); note(this,k); }; P.removeItem=function(k){ d.call(this,k); note(this,k); }; }
