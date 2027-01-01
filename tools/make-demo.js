@@ -1,4 +1,4 @@
-// Makes demo.js, the finished show the Demo opens. Run it again after the analysis, the chains or PLAN change how they save:
+// Makes demo.js and demo-music/, the finished show the Demo opens. Takes about 5 minutes. Run it again after the analysis, the chains or PLAN change how they save:
 //   node tools/make-demo.js "https://drive.google.com/drive/folders/..."
 // It opens this copy of the app in a throwaway browser, RUNs the band's files the way a director does, answers most of the debrief, and adds sample chains, a rehearsal and to-dos through the app itself.
 // Nothing that points back to the folder, its files or a person's email goes into demo.js.
@@ -6,6 +6,9 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),zli
 const R=path.join(__dirname,'..'),LINK=process.argv[2]||'',SITE='https://darbybandscores.org',ANSWERED=21;   // the key that reads Drive only answers on the real address, so this copy is served under it
 const T={html:'text/html',js:'text/javascript',mjs:'text/javascript',json:'application/json',woff2:'font/woff2',png:'image/png',webmanifest:'application/json'};
 if(!/folders\//.test(LINK)){console.error('Give the link to the Google Drive folder.');process.exit(1)}
+// demo-music/<page width>.bin and notes.bin: fc-music.js reads them
+function writePages(P){const dir=path.join(R,'demo-music'),by={};for(const k in P)(by[k.split('|')[2]||'notes']=by[k.split('|')[2]||'notes']||[]).push(k);fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir);
+ for(const w in by){const at={},bs=[];let n=0;for(const k of by[w]){const b=Buffer.from(P[k],'base64');at[k]=[n,b.length];n+=b.length;bs.push(b)}const h=Buffer.from(JSON.stringify(at)),l=Buffer.alloc(4);l.writeUInt32BE(h.length);fs.writeFileSync(path.join(dir,w+'.bin'),Buffer.concat([l,h,...bs]));console.log(`demo-music/${w}.bin: ${by[w].length} pieces, ${Math.round((n+h.length)/1024)} KB`)}}
 (async()=>{const b=await chromium.launch();try{const c=await b.newContext({viewport:{width:1280,height:860},serviceWorkers:'block'});
 await c.route(SITE+'/**',r=>{let p=new URL(r.request().url()).pathname;if(p.endsWith('/'))p+='index.html';const f=path.join(R,p);return fs.existsSync(f)?r.fulfill({path:f,contentType:T[f.split('.').pop()]||'application/octet-stream'}):r.fulfill({status:404,body:''})});
 const p=await c.newPage();p.setDefaultTimeout(60000);p.on('pageerror',e=>console.log('PAGE ERROR',e.message));
@@ -16,6 +19,10 @@ for(let n=0;n<ANSWERED;){const q=await p.evaluate(()=>({h:document.querySelector
  const m=/^My guess: (.*)/.exec(q.g),k=Math.max(0,q.o.findIndex(x=>m&&x[1].startsWith(m[1].slice(0,20))));if(!/^[*#?]$/.test(q.o[k][0]))await p.locator('#fcShow .o').nth(k).click();n++;await p.locator('#fcShow .ft button').first().click()}
 if(await p.locator('#fcShow button',{hasText:'See the whole list'}).count())await B('See the whole list');
 await B('Open the show');await p.waitForURL('**/Rehearsal.html*');await p.waitForFunction(()=>!document.getElementById('splash'));await p.waitForTimeout(2500);
+// every page of the show's music, drawn by the app
+const pg=await p.evaluate(async()=>{for(;;){const bad=await FCPages.ready(D.mus);if(bad.length)throw new Error('music pages: '+JSON.stringify(bad).slice(0,300));const l=await FCPages.list(D.mus);if(l.every(x=>x.here))return l.map(x=>x.id);await new Promise(r=>setTimeout(r,500))}});
+const pages={};for(let i=0;i<pg.length;i+=40)Object.assign(pages,await p.evaluate(async l=>{const o={};for(const id of l){const b=await FCPages.zip(id);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));o[id]=btoa(s)}return o},pg.slice(i,i+40)));
+writePages(pages);
 const o=await p.evaluate(()=>{
  const K=(id,name,n,d,a,b,bars,x)=>({id,name,ts:[n,d],a,b,bars,chg:'smooth',crv:'lin',...x}),ref=id=>({t:'ref',id}),C=(id,name,items)=>({id,name,items,v2:1});
  LIB.blocks.splice(0,999,K('b1','Breathing',4,4,72,72,8),K('b2','Long tones',4,4,84,84,8),K('b3','Scales up',4,4,96,120,8),K('b4','8 to 5s',4,4,120,120,8),K('b5','Box drill',4,4,132,132,4),K('b6','6/8 groove',6,8,112,112,8),K('b7','Push to 160',4,4,128,160,8,{crv:'late'}),K('b8','Settle',4,4,144,110,4,{crv:'s'}));
