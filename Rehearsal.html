@@ -1824,7 +1824,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=154" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=155" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2162,8 +2162,8 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-drive.js?v=154"></script><script src="/fc-look.js?v=154"></script><script src="/fc-publish.js?v=154"></script><script src="/fc-carry.js?v=154"></script><script src="/fc-staff.js?v=154"></script>
-<script>if(!SBX.demo&&!SBX.zero&&!JOINED) try{ const p=localStorage.getItem('fc_showprev'); if(!localStorage.getItem('fc_show')||p==='app'||p==='!app') document.write('<script src="/old-show.js?v=154"><\/script>'); }catch(e){}</script>
+<script src="/fc-drive.js?v=155"></script><script src="/fc-look.js?v=155"></script><script src="/fc-publish.js?v=155"></script><script src="/fc-carry.js?v=155"></script><script src="/fc-staff.js?v=155"></script>
+<script>if(!SBX.demo&&!SBX.zero&&!JOINED) try{ const p=localStorage.getItem('fc_showprev'); if(!localStorage.getItem('fc_show')||p==='app'||p==='!app') document.write('<script src="/old-show.js?v=155"><\/script>'); }catch(e){}</script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const SONGI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/></svg>';
@@ -6152,7 +6152,7 @@ async function chkNew(only){ if(CHK_BUSY) return; CHK_BUSY=true; CHK_MSG=''; aps
   apsRender();
   if(ZERO&&!D.fromFiles&&APS&&!GD.asked&&GD.id&&!GD_MSG&&((GD.files.Drill||[]).length||(GD.files['Show Music']||[]).length)){ GD.asked=true; gdSave(); anaOpen(); } }
 // the show analysis (fc-show.js): loaded the first time it is needed. A new band's first files open it by themselves
-let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=154'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
+let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=155'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
 async function anaOpen(mode){ try{ await anaLib(); }catch(e){ FCLook.tell('The show analysis needs the internet. Check the connection and try again.'); return; } if(playing) stop(); const use=k=>(GD.files[k]||[]).filter(f=>GD.sel[f.id]);
   FCShow.open({mode:mode||'show',files:{Drill:use('Drill'),'Show Music':use('Show Music')},band:BR.name,logo:BR.logo||SCH_LOGO,end:{say:'This takes the place of the show in the app now. Your chains, plans and recordings stay.',label:'Open the show',go:(D,src)=>{ FCShow.save(D,'',src); FCShow.open1(); location.reload(); }}}); }
 /* a show made before the debrief was there: made again on this device from what the analysis kept, so nobody has to press RUN again. Only answers the director really gave go along (FCShow.oldAns). Then the debrief opens by itself, once */
@@ -6165,7 +6165,9 @@ addEventListener('load',()=>setTimeout(()=>{ if(!D.fromFiles||!localStorage.getI
   if(up){ const turn=()=>setTimeout(()=>{ if(innerWidth<=innerHeight) return; removeEventListener('resize',turn); if(!playing&&!testing&&FC.mode==='field'&&RUN.id==='show'){ fcGo('drill'); goSet(0); } },250); addEventListener('resize',turn); } }catch(e){ console.warn(e); } },0));
 async function gdLink(){ const v=await FCLook.ask('Paste the link to your Google Drive folder',GD.url||''); if(v==null||!v.trim()) return; const id=gdLinkId(v);
   if(!id){ await FCLook.tell('That isn’t a Google Drive folder link. In Drive, open the folder’s menu, tap Share, then Copy link.'); return; }
-  if(id!==GD.id) GD={sel:{},files:{},seen:{}}; GD.id=id; GD.url=v.trim(); BR.drive=GD.url; try{ brSave(); }catch(e){} gdSave(); GD_MSG=''; await chkNew('gd'); }
+  // another folder is another show: this one is backed up first, and a show that is in the new folder can come back (fc-save.js change)
+  if(GD.id!==id&&!METONLY){ if(window.FCSave){ if(await FCSave.change(id,v.trim())!=='link') return; } else if(GD.id&&D.fromFiles){ await FCLook.tell('The folder wasn’t changed. Sign in first. Then this show can be backed up before the folder changes.'); return; } }
+  if(id!==GD.id) GD={sel:{},files:{},seen:{}}; try{ const s=JSON.parse(localStorage.getItem('fcSetupTest')||'null'); if(s&&s.folder&&s.folder.id!==id){ s.folder={id,url:v.trim(),name:''}; s.files=[]; localStorage.setItem('fcSetupTest',JSON.stringify(s)); } }catch(e){} GD.id=id; GD.url=v.trim(); BR.drive=GD.url; try{ brSave(); }catch(e){} gdSave(); GD_MSG=''; await chkNew('gd'); }
 async function ytLink(k){ const nm=YTP.find(p=>p[0]===k)[1], had=YT[k], v=await FCLook.ask('Paste the YouTube playlist link for '+nm,had?had.url:'',had?{del:'Remove'}:{}); if(v==null) return;
   if(!v.trim()){ if(had){ delete YT[k]; delete YT_MSG[k]; ytSave(); apsRender(); } return; } const id=ytLinkId(v);
   if(!id){ await FCLook.tell('That isn’t a YouTube playlist link. Open the playlist on YouTube, tap Share, then Copy link.'); return; }
@@ -6177,7 +6179,7 @@ function apsRender(){ const c=$('chkCard'), w=$('gdCard'), y=$('ytCard'); if(!c|
   c.innerHTML=`<button data-a="chk" ${CHK_BUSY?'disabled':''}>${CHK_BUSY?'Checking…':'CHECK FOR NEW'}</button><small role="status">${gdEsc(CHK_MSG||'Google Drive and YouTube'+(GD.scanned?' · last checked '+day(GD.scanned):''))}</small>`;
   c.querySelector('button').onclick=()=>chkNew();
   const F=k=>GD.files[k]||[], inUse=fs=>fs.filter(f=>GD.sel[f.id]).length, n=GD_KEEP.reduce((s,k)=>s+F(k).length,0), read=GD.first===false&&GD.id;
-  let h='<div class="sl">Google Drive</div>'+lkRow('Band folder',GD.id?gdEsc(GD.name||'Drive folder')+(read&&!GD_MSG?' · '+nOf(n,'file')+' found':''):'No folder yet',GD.id?'CHANGE':'ADD LINK','gdl',GD_MSG,CHK_BUSY);
+  let h='<div class="sl">Google Drive</div>'+lkRow('Band folder',GD.id?gdEsc(GD.name||'Drive folder')+(read&&!GD_MSG?' · '+nOf(n,'file')+' found':''):'No folder yet',GD.id?'CHANGE':'ADD LINK','gdl',GD_MSG,CHK_BUSY)+'<div id="bkRow"></div>';
   if(read){ const fh=(key,name,fs,lv)=>{ const op=!!GD_SUBOPEN[key], nw=fs.filter(f=>f.nw).length;
       return `<button class="gdfh lv${lv}" data-s="${gdEsc(key)}" aria-expanded="${op}"><span class="ch">${op?'▾':'▸'}</span>${FOLDI}<span class="fn">${gdEsc(name)}</span>${nw?`<span class="nw">${nw} NEW</span>`:''}<span class="cnt">${nOf(fs.length,'file')}${lv<2&&inUse(fs)?' · '+inUse(fs)+' in use':''}</span></button>`; };
     const fi=(fs,lv,where)=>fs.length?fs.map(f=>{ const sib=/\.sibz?$/i.test(f.n);
@@ -6192,7 +6194,7 @@ function apsRender(){ const c=$('chkCard'), w=$('gdCard'), y=$('ytCard'); if(!c|
     if(F('Drill').length||F('Show Music').length) h+=lkRow('Show analysis',D.fromFiles?'The app plays the show built from these files':'Reads the drill and scores and sets up the show','ANALYZE','ana','',CHK_BUSY); if(F('Show Music').length) h+=lkRow('Tempos and holds','Score tempos and drill counts, set by set','CHECK','anat','',CHK_BUSY)+lkRow('One part or section','Range, busy spots, rests and where they move','LOOK','anap','',CHK_BUSY);
   }
   else if(!GD.id) h+='<small class="gdnote">Share the folder as “Anyone with the link” in Google Drive, then paste its link here.</small>';
-  w.innerHTML=h; w.querySelector('[data-a=gdl]').onclick=gdLink; const an=w.querySelector('[data-a=ana]'); if(an) an.onclick=()=>anaOpen(); [['anat','tempo'],['anap','part']].forEach(([a,m])=>{ const b=w.querySelector(`[data-a=${a}]`); if(b) b.onclick=()=>anaOpen(m); });
+  w.innerHTML=h; bkRender(); w.querySelector('[data-a=gdl]').onclick=gdLink; const an=w.querySelector('[data-a=ana]'); if(an) an.onclick=()=>anaOpen(); [['anat','tempo'],['anap','part']].forEach(([a,m])=>{ const b=w.querySelector(`[data-a=${a}]`); if(b) b.onclick=()=>anaOpen(m); });
   w.querySelectorAll('.gdfh').forEach(b=>b.onclick=()=>{ const s=b.dataset.s; GD_SUBOPEN[s]=!GD_SUBOPEN[s]; apsRender(); });
   w.querySelectorAll('input[data-f]').forEach(i=>i.onchange=()=>{ GD.sel[i.dataset.f]=i.checked; gdSave(); apsRender(); if(window.FCSongs&&FCSongs.sync) FCSongs.sync(); });
   y.innerHTML='<div class="sl">YouTube Playlists</div>'+YTP.map(([k,nm])=>{ const p=YT[k]; return lkRow(nm,!p?'No playlist yet':p.vids?nOf(p.vids.length,'video')+(p.nw?` · <b class="ynw">${p.nw} NEW</b>`:'')+(p.hid?` · ${p.hid} private, can’t be shown`:''):'youtube.com/playlist?list='+gdEsc(p.id.slice(0,4))+'…',p?'CHANGE':'ADD LINK',k,YT_MSG[k],CHK_BUSY); }).join('');
@@ -6205,8 +6207,13 @@ function acRender(){ const c=$('acCard'); if(!c) return; const F=window.FCSave, 
     else if(s.busy||n||!s.t) nm='Saving…'; else { nm='✓ Saved '+acAt(s.t); col='good'; } }
   c.innerHTML='<div class="sl">Your account</div>'+lkRow(nm,sub,btn,'ac','',false); const b=c.querySelector('.lkr b'); if(col) b.style.setProperty('color',col==='good'?'#2b7a3b':'#9a5b00','important');
   c.querySelector('button').onclick=async()=>{ if(btn==='SIGN IN'){ location.href='/admin/#signin'; return; } const n=F.waiting(); if(!await FCLook.yes(`Sign out on this ${F.dev}? What you made stays here.`+(n?` ${n} change${n===1?' isn’t':'s aren’t'} in your account yet.`:''),'Yes, sign out')) return; F.signOut(); acRender(); recLine(); }; }
+// the line under the band folder: when this show was last backed up to it
+function bkRender(){ const e=$('bkRow'); if(!e) return; const F=window.FCSave; if(!F||!F.ready||!GD.id||!F.local()){ e.innerHTML=''; return; } const s=F.state, nm=gdEsc(D.name||D.title||'This show'); let t, sub, col='#9a5b00', btn='BACK UP NOW';
+  if(s.drvBusy){ t='Backing up…'; sub=`${nm} is on its way to this folder.`; col=''; } else if(s.drvErr){ t='Not backed up'; sub=gdEsc(s.drvErr); } else if(!s.drvKnown&&s.drive){ t='Checking the backup…'; sub=''; col=''; } else if(!s.drvAt){ t='Not backed up yet'; sub=`${nm} isn’t in this folder yet.`; }
+  else if(s.drvMiss.length){ t='Backed up '+acAt(s.drvAt)+', but not all'; sub='Not in it: '+gdEsc(s.drvMiss.join(', ')); } else if(s.drvDue){ t='Changed since '+acAt(s.drvAt); sub=`The newest changes to ${nm} aren’t backed up yet.`; } else { t='✓ Backed up '+acAt(s.drvAt); sub=`All of ${nm} is in this folder.`; col='#2b7a3b'; }
+  e.innerHTML=lkRow(t,sub,btn,'bk','',s.drvBusy); if(col) e.querySelector('b').style.setProperty('color',col,'important'); e.querySelector('button').onclick=()=>FCSave.backup(); }
 function recLine(){ const m=$('recCopy'), b=$('recTap'); if(!m||!b) return; const s=window.FCSave?FCSave.recState():null; m.textContent=s?s[0]:''; m.style.setProperty('color',s&&s[1]==='good'?'#2b7a3b':s&&s[1]==='bad'?'#a3261c':'','important'); m.style.fontWeight=s&&s[1]?600:''; b.hidden=!(s&&s[2]); if(s&&s[2]) b.textContent=s[2]; b.onclick=()=>FCSave.recTap(); }
-function acWatch(){ if(!window.FCSave) return; FCSave.watch(()=>{ if($('settings').open){ acRender(); recLine(); } }); const o=openSettings; openSettings=function(){ o(); recLine(); }; $('bGear').onclick=openSettings; acRender(); recLine(); }
+function acWatch(){ if(!window.FCSave) return; FCSave.watch(()=>{ if($('settings').open){ acRender(); recLine(); bkRender(); } }); FCSave.drvLib().catch(()=>{}); const o=openSettings; openSettings=function(){ o(); recLine(); }; $('bGear').onclick=openSettings; acRender(); recLine(); }
 // APP SETUP is its own page inside Settings; SHOW SETUP stays what it was
 let APS=false; const APSET=new Set(); let apsBack=()=>{};
 (function(){ const d=$('settings'); if(!d) return; const st=document.createElement('style'), S='html body dialog#settings .apc:not(#zz#yy#xx)'; st.textContent=`${S}{padding:14px 14px 16px!important;display:flex;flex-direction:column;align-items:stretch!important;gap:0!important}${S}[hidden]{display:none!important}html body dialog#settings.aps>:not(.dhead):not(.sfoot):not(.acard):not(#zz#yy#xx#ww){display:none!important}
@@ -6657,7 +6664,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=154;
+const APP_V=155;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6696,8 +6703,8 @@ async function fcSetupPick(v){ if(v===fcShowNow()) return;
 async function fcDemoClean(){ try{ await new Promise(ok=>{ const r=indexedDB.deleteDatabase('demo_rm_audio'); r.onsuccess=r.onerror=r.onblocked=ok; }); }catch(e){} SBX.fresh(); }
 async function fcFresh(){ fcHalt(); await fcDemoClean(); location.replace(location.pathname); }
 const fcAskFresh=async()=>{ if(await FCLook.yes('Put the Demo back to the way it started? Your own band isn’t touched.','Yes, start fresh')) fcFresh(); };
-const fcAskOver=async()=>{ if(fcRemote.isRemote()) return FCLook.tell('This phone is a remote right now. Turn the remote off first.');
-  const on=!!(window.FCSave&&FCSave.ready); if(await FCLook.yes(`Start over? This erases your show, chains, to-dos and recording on ${on?'all your devices':'this device'}. Your files in Google Drive stay.${on&&FCPub.code?' Your band keeps the last show you published.':''}`,'Yes, erase it')) fcStartOver(); };
+const fcAskOver=async()=>{ if(fcRemote.isRemote()) return FCLook.tell('This phone is a remote right now. Turn the remote off first.'); const F=window.FCSave, bk=!!(F&&F.ready&&F.local()&&F.folder());
+  const on=!!(window.FCSave&&FCSave.ready); if(await FCLook.yes(`Start over? This erases your show, chains, to-dos and recording on ${on?'all your devices':'this device'}. ${bk?'It’s backed up to its Google folder first, and you can get it back from there.':'Your files in Google Drive stay.'+(F&&F.ready&&F.local()?' It has no Google folder, so it can’t be backed up.':'')}${on&&FCPub.code?' Your band keeps the last show you published.':''}`,'Yes, erase it')){ if(bk){ fcHalt(); if(!await F.before({ask:'Start over?',no:'Not started over'},'Start over without a backup')) return; } fcStartOver(); } };
 // START OVER: My band goes back to zero, here and in the account. What was published and the join code aren't touched (fc-publish.js keeps them apart)
 async function fcStartOver(){ fcHalt(); FCLook.popup('<p role="status">Starting over…</p>',()=>{}); if(window.FCReh&&FCReh.on) FCReh.end(); if(window.FCSave) try{ await FCSave.over(); }catch(e){} try{ const db=await idb(); await new Promise(ok=>{ const x=db.transaction('f','readwrite'); x.objectStore('f').clear(); x.oncomplete=x.onerror=x.onabort=ok; }); }catch(e){} SBX.wipe(); try{ await FCPages.tidyUp(); }catch(e){} location.replace('/admin/'); }
 let TSET_OPEN=false;
@@ -7162,16 +7169,16 @@ function spotSecs(){ const ORD=['Flute','Clarinet','Sax','Tenor Sax','Bari Sax',
     const l=localStorage.getItem('fc_spot'); pickSec(l?`${l} isn’t in the new drill.`:''); }; setTimeout(ask,300); });
   window.fcSpot={at:spot,pick:()=>pickSec(),nice,ui}; setTab('field'); })();
 </script>
-<script src="/fc-pages.js?v=154"></script>
-<script src="/fc-people.js?v=154"></script>
+<script src="/fc-pages.js?v=155"></script>
+<script src="/fc-people.js?v=155"></script>
 <script>FCPub.start(); FCStaff.start(); FCPub.onSent(()=>ssuPublish()); FCPub.onChange(()=>{ if(!$('ssu').hidden) ssuRender(); });</script>
-<script src="/fc-songs.js?v=154"></script>
+<script src="/fc-songs.js?v=155"></script>
 <script>if(FCSongs.sync) FCSongs.paint=()=>{ if(window.moSheetPaint) moSheetPaint(); };</script>
-<script src="/fc-music.js?v=154"></script>
-<script src="/fc-rehearse.js?v=154"></script>
+<script src="/fc-music.js?v=155"></script>
+<script src="/fc-rehearse.js?v=155"></script>
 <script>
 // a director signed in on this device: keep the setup and the show the same as on their other devices (fc-save.js). Everyone else never loads it
-if(!METONLY&&!STU&&!SBX.demo&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=154'; s.onload=acWatch; document.head.appendChild(s); }
+if(!METONLY&&!STU&&!SBX.demo&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=155'; s.onload=acWatch; document.head.appendChild(s); }
 </script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================

@@ -10,7 +10,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #6fa3dc;outline-offse
 <div id="lk" hidden><label for="link">Link to your band’s Google Drive folder</label><input id="link" autocomplete="off"></div>
 <button id="go">Read the movie</button>
 <p id="say" role="status"></p><progress id="bar" max="1" value="0" hidden aria-label="How much of the movie is read"></progress><div id="out" hidden></div><div id="pics"></div></main>
-<script src="/fc-drive.js?v=154"></script><script src="/fc-movie.js?v=154"></script>
+<script src="/fc-drive.js?v=155"></script><script src="/fc-movie.js?v=155"></script>
 <script>
 const $=i=>document.getElementById(i), T=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 let gd=null; try{ gd=JSON.parse(localStorage.getItem('rm_gdrive')); }catch(e){} if(!gd||!gd.id) $('lk').hidden=false;
