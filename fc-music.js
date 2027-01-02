@@ -39,7 +39,8 @@ function where(){ const a=posBuild(); let live=false, c=count, ci=false, gap=!me
     else ci=true, c=C2.startP!=null?C2.startP:SETS[RUN.a].s; }
   else if(playing) live=true;
   let i; if(live){ i=Math.max(0,lastPos(c)); if(!gap) while(i>0&&a[i].j==null) i--; } else { i=a.findIndex(q=>q.j!=null&&q.p>c+1e-6); if(i<0) i=a.length-1; }
-  return {q:a[i],live,ci}; }
+  return {q:a[i],live,ci,c}; }
+window.fcWhere=where;
 const runId=()=>FC.metChain&&RUN.id?RUN.id:prefs.run||'show';
 function span(q){ const f=id=>{ const r=rangeOf(id), A=SETS[r[0]].s, B=SETS[r[1]].s; return posBuild().filter(btIn(A,B)); }; let l=[]; try{ l=f(runId()); }catch(e){} if(!l.length||(q&&!l.includes(q))) l=f('show'); return l; }
 
@@ -398,7 +399,7 @@ function slide(k){ const dir=k==='met'?1:-1, met=k==='met', keep={p:fPage,m:fMix
 
 let loadErr=false, retry=0; const trouble=()=>{ loadErr=true; page.want=full.want=''; };
 function numbers(w,l){ const q=w.q, k=IN.children, own=dlState()!=='show', set=(i,v)=>tx(k[i].lastChild,own?'–':v), mm=INFO&&HAS?INFO[q.mv].marks:[], past=mm.filter(m=>m<=q.n), nx=mm.find(m=>m>q.n), n=+q.bar||4;
-  set(0,past.length?String(past[past.length-1]):'–'); set(1,q.n%1?`+${Math.round(q.n%1*100)}/${window.addBars(q.mv,q.n)}`:INFO?`${q.n}/${INFO[q.mv].last}`:String(q.n)); set(2,(w.live?q.b:'–')+'/'+(q.ts?q.ts.split('/')[0]:n)); set(3,q.ts||'–');
+  set(0,past.length?String(past[past.length-1]):'–'); set(1,q.n%1?`+${Math.round(q.n%1*100)}/${window.addBars(q.mv,q.n)}`:INFO?`${q.n}/${INFO[q.mv].last}`:String(q.n)); const k2=q.j==null?null:w.live?cnt(w.c)||cnt(0,q.j):cnt(0,q.j); if(k2){ set(2,(w.live?k2.col+1:'–')+'/'+k2.n); set(3,k2.pr); } else { set(2,(w.live?q.b:'–')+'/'+(q.ts?q.ts.split('/')[0]:n)); set(3,q.ts||'–'); }
   let v=0; try{ const n=q.j!=null&&BT[q.j+1], d=n?T(n.p)-T(q.p):beatAt(q.p); v=Math.round(60/d*(metLive()?CHF:speed())); }catch(e){} set(4,v>0&&v<400?String(v):'–'); set(5,String((SETS[Math.min(NS-1,targetIdx(q.p))]||{}).p||'–').replace(/^Part\s*/i,'')); set(6,nx&&l.some(x=>x.mv===q.mv&&x.n>=nx)?String(nx):'–'); }
 let spKey='', lastSys=-1, lastLive=false;
 // the Met and Music always have the same chain: what Music shows is loaded, so the Met has it too (v117; before, Music showed the last chain by name with nothing loaded)
