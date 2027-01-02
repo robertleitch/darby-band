@@ -14,13 +14,14 @@ function hash(s){ let a=0xdeadbeef, b=0x41c6ce57; for(let i=0;i<s.length;i++){ c
 const SRV=(()=>{ const FS='https://firestore.googleapis.com/v1/', DOCS='projects/field-commander-caddf/databases/(default)/documents';
   const pipe=async(b,T)=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(T)).arrayBuffer());
   const b64=b=>{ let s=''; for(let i=0;i<b.length;i+=32768) s+=String.fromCharCode.apply(null,b.subarray(i,i+32768)); return btoa(s); }, un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-  async function call(u,o){ let r; try{ r=await fetch(u,o); }catch(e){ throw Object.assign(new Error('No internet right now.'),{net:true}); } const j=await r.json().catch(()=>({})); if(!r.ok){ const e=(Array.isArray(j)?j[0]:j).error||{}; throw Object.assign(new Error((e.message||'The server said no')+' ('+r.status+')'),{code:r.status}); } return j; }
-  const doc=async p=>{ try{ return await call(FS+DOCS+'/'+p,{cache:'no-store'}); }catch(e){ if(e.code===404) return null; throw e; } };
+  // ms: a weak signal can take a question and never answer. Then it counts as no internet, and whoever asked can ask again
+  async function call(u,o,ms){ const a=new AbortController(), t=setTimeout(()=>a.abort(),ms||(o&&o.method==='POST'?120000:15000)); let r, j; try{ r=await fetch(u,{...o,signal:a.signal}); j=await r.json().catch(e=>{ if(a.signal.aborted||e.name!=='SyntaxError') throw e; return {}; }); }catch(e){ throw Object.assign(new Error('No internet right now.'),{net:true}); }finally{ clearTimeout(t); } if(!r.ok){ const e=(Array.isArray(j)?j[0]:j).error||{}; throw Object.assign(new Error((e.message||'The server said no')+' ('+r.status+')'),{code:r.status}); } return j; }
+  const doc=async(p,ms)=>{ try{ return await call(FS+DOCS+'/'+p,{cache:'no-store'},ms); }catch(e){ if(e.code===404) return null; throw e; } };
   const mine=async o=>({...o,headers:{'content-type':'application/json',authorization:'Bearer '+await FCSave.auth.pass()}});
   return {
     zip:async s=>b64(await pipe(new TextEncoder().encode(s),new CompressionStream('gzip'))),
     async head(code){ const d=await doc('pub/'+code); return d?{n:+d.fields.n.integerValue,owner:d.fields.owner.stringValue,u:d.updateTime,...JSON.parse(d.fields.j.stringValue)}:null; },
-    b64, async raw(code,id){ const d=await doc(`pub/${code}/files/${id}`); if(!d) throw new Error('A part of the show is missing. Try again in a minute.'); return un64(d.fields.z.bytesValue); },
+    b64, async raw(code,id){ const d=await doc(`pub/${code}/files/${id}`,60000); if(!d) throw new Error('A part of the show is missing. Try again in a minute.'); return un64(d.fields.z.bytesValue); },
     async file(code,id){ return new TextDecoder().decode(await pipe(await this.raw(code,id),new DecompressionStream('gzip'))); },
     // the code this account already has, from any device
     async code(){ const n=`directors/${FCSave.auth.uid}/private/publish`; try{ return (await call(FS+DOCS+'/'+n,await mine({cache:'no-store'}))).fields.code.stringValue; }catch(e){ if(e.code===404) return ''; throw e; } },
@@ -115,14 +116,19 @@ function put(code,h,txt){ const x=JSON.parse(txt.replace(/</g,'‹')); if(!x.sho
     R.set('fc_show',JSON.stringify(x.show)); for(const k of ['rm_showed','rm_added','rm_rits','rm_score']) R.set(k,JSON.stringify(x.keep[k])); const b=x.brand||{}; R.set('rm_brand',JSON.stringify({...b,logo:/^data:image\//.test(b.logo||'')?b.logo:'',drive:''}));
     wj('fc_join',{code,n:h.n,t:h.cur.t,ids:h.cur.ids,band:b.short||b.name||''}); }
   catch(e){ old.forEach(([k,v])=>{ if(v===null) R.del(k); else try{ R.set(k,v); }catch(x){} }); throw e.name==='QuotaExceededError'?new Error('This phone has no room left for the show.'):e; } }
-/* sheet music: a phone fetches its own line as soon as it joins or the band gets a new one, so it is there with no signal. Another line comes when somebody opens it. fc_pgs = {line: the file it has} */
+/* sheet music: a phone fetches its own line as soon as it joins or the band gets a new one, so it is there with no signal: the section it plays in, or every line for somebody with no spot on the field (drum major, volunteer) and for an instructor. Another line comes when somebody opens it. fc_pgs = {line: the file it has} */
 const getting={}; let soon=0;
 function fetchLine(k){ const j=joined(), h=j&&j.ids['pg:'+k]; if(!h) return Promise.resolve(null); return getting[h]=getting[h]||(async()=>{ const o=unpack(await SRV.raw(j.code,h)); for(const id in o) await FCPages.keep(id,o[id]); wj('fc_pgs',{...(rj('fc_pgs')||{}),[k]:h}); return o; })().finally(()=>{ delete getting[h]; }); }
 const source=async id=>{ const x=(await FCPages.list()).find(x=>x.id===id); if(!x||!x.part) return null; const o=await fetchLine(x.part); clearTimeout(soon); soon=setTimeout(pages,1500); return o&&o[id]||null; };
-async function pages(){ const G=window.FCPages, j=joined(); if(!G||!j||!G.show||busyPlaying()) return;
-  try{ const l=await G.list(), has=rj('fc_pgs')||{}, old=Object.keys(has).filter(k=>has[k]!==j.ids['pg:'+k]); if(old.length){ await G.drop(l.filter(x=>old.includes(x.part)).map(x=>x.id)); old.forEach(k=>delete has[k]); wj('fc_pgs',has); }
-    const w=new Set(await G.want()), need=new Set(l.filter(x=>w.has(x.id)).map(x=>x.part)); if(!need.size){ const i=P.findIndex(p=>p.l===R.get('fc_spot')), c=i>=0&&G.show.who[P[i].n]; if(c) G.show.lines.flat().forEach(x=>{ if(x[2]===c) need.add(x[0]); }); }   // spot picked, line not yet: every line of that section
-    for(const k of need){ if(busyPlaying()) return; if(!has[k]) await fetchLine(k); } }catch(e){ if(!e.net) console.warn(e); } }
+let paging=false, retry=0, wait=0; const again=()=>{ clearTimeout(retry); wait=Math.min(wait?wait*2:20000,300000); retry=setTimeout(()=>{ if(!document.hidden) pages(); },wait); };
+async function pages(){ const G=window.FCPages, j=joined(); if(!G||!j||!G.show||paging) return; if(busyPlaying()) return again(); paging=true; clearTimeout(retry);
+  try{ const l=await G.list(), here=new Set(l.filter(x=>x.here).map(x=>x.part)), has=rj('fc_pgs')||{}, all=Object.keys(j.ids).filter(k=>k.startsWith('pg:')).map(k=>k.slice(3)), need=new Set();
+    // the band's music changed: the new one comes in over the old one, so there is never a moment without. A line that isn't in the show any more goes
+    for(const k of Object.keys(has)) if(!all.includes(k)){ await G.drop(l.filter(x=>x.part===k).map(x=>x.id)); delete has[k]; wj('fc_pgs',has); } else if(has[k]!==j.ids['pg:'+k]) need.add(k);
+    const w=new Set(await G.want()); l.forEach(x=>{ if(w.has(x.id)) need.add(x.part); });
+    const cat=R.get('fc_cat'), i=P.findIndex(p=>p.l===R.get('fc_spot')), c=R.get('fc_front')||cat==='front'?'front':i>=0&&G.show.who[P[i].n]; if(window.FCStaff&&FCStaff.on||cat&&cat!=='front') all.forEach(k=>need.add(k)); else if(c) G.show.lines.flat().forEach(x=>{ if(x[2]===c) need.add(x[0]); });
+    for(const k of need){ if(!all.includes(k)||has[k]===j.ids['pg:'+k]&&here.has(k)) continue; if(busyPlaying()) return again(); await fetchLine(k); } wait=0; }   // here: what the phone threw away to make room is fetched again
+  catch(e){ if(!e.net) console.warn(e); again(); } finally{ paging=false; } }
 async function join(s){ const c=code6(s); if(!c) throw new Error('A code is 3 letters and 3 numbers, like KMT-482.'); if(signed()) throw new Error('This device is signed in as a director. Its own show is already here.');
   const h=await SRV.head(c); if(!h||!h.cur.ids.show) throw new Error('No band has that code. Check it with your director.'); const t=await SRV.file(c,h.cur.ids.show);
   if(!rj('fc_join')&&R.get('fc_show')&&!await FCLook.yes('This device has a show of its own. Joining the band takes it off this device.','Join the band')) return false;
@@ -140,13 +146,17 @@ async function people(){ const p=pub(); if(!p) return null; const l=await SRV.ph
 Object.defineProperty(people,'last',{get(){ const p=pub(), x=rj('fc_people'); return p&&x&&x.uid===p.uid&&x.code===p.code?x:null; }});
 async function clearPeople(){ const p=pub(); if(!p) return; await SRV.wipe(p.code,(await SRV.phones(p.code)).map(x=>x[0])); await people(); }
 function leave(){ if(!rj('fc_join')) return; setTimeout(mark,0); ['fc_join','fc_staff','fc_show','fc_showprev','fc_spot','fc_front','fc_cat','fc_mpart','fc_pgs',...OWN].forEach(k=>R.del(k)); }
+/* the music of a newer show comes first and the show after it, so a signal that goes away halfway leaves the old show whole instead of a new one without its music. A phone with no room for both gets the show, and its music after */
+const early={}; async function musicFirst(code,ids){ const now=(joined()||{}).ids||{}, got={}; for(const k of Object.keys(rj('fc_pgs')||{})){ const id=ids['pg:'+k]; if(!id||id===now['pg:'+k]) continue;
+    if(!early[id]||!await FCPages.zip(early[id])){ const o=unpack(await SRV.raw(code,id)); try{ for(const p in o) await FCPages.keep(p,o[p]); }catch(e){ console.warn(e); return got; } early[id]=Object.keys(o)[0]; } got[k]=id; } return got; }
 let last=0, opened=Date.now(), touched=false, working=false;
 // is there a newer show? It opens by itself when the app is opened or unlocked, never while the met plays and never under someone's fingers. No signal: the one on the phone stays
 async function check(o){ o=o||{}; const j=joined(); if(!j||working||busyPlaying()) return false; if(!o.now&&Date.now()-last<60000) return false; last=Date.now(); working=true;
-  try{ const h=await SRV.head(j.code); if(!h||h.n===j.n) return false; const same=h.cur.ids.show===j.ids.show, t=same?'':await SRV.file(j.code,h.cur.ids.show); if(!same&&(busyPlaying()||!o.now&&touched&&Date.now()-opened>8000)){ last=0; return false; }
-    if(same){ wj('fc_join',{...j,n:h.n,t:h.cur.t,ids:h.cur.ids}); pages(); return false; } put(j.code,h,t); location.reload(); return true; }
+  try{ const h=await SRV.head(j.code); if(!h||h.n===j.n) return false; const same=h.cur.ids.show===j.ids.show, t=same?'':await SRV.file(j.code,h.cur.ids.show), mu=same||!window.FCPages?{}:await musicFirst(j.code,h.cur.ids); if(!same&&(busyPlaying()||!o.now&&touched&&Date.now()-opened>8000)){ last=0; return false; }
+    if(same){ wj('fc_join',{...j,n:h.n,t:h.cur.t,ids:h.cur.ids}); pages(); return false; } put(j.code,h,t); wj('fc_pgs',{...(rj('fc_pgs')||{}),...mu}); location.reload(); return true; }
   catch(e){ if(!e.net) console.warn(e); last=0; return false; } finally{ working=false; } }
 function start(){ if(joined()&&window.FCPages) FCPages.source=source; ['pointerdown','keydown'].forEach(n=>addEventListener(n,()=>touched=true,{capture:true,passive:true}));
   const begin=()=>setTimeout(()=>{ if(joined()&&window.fcMuSpot){ const a=fcMuSpot.ask; fcMuSpot.ask=()=>{ a(); pages(); }; } pages(); check().then(mark); look().then(flush); },700); document.readyState==='complete'?begin():addEventListener('load',begin);
-  document.addEventListener('visibilitychange',()=>{ if(document.hidden) return; opened=Date.now(); touched=false; pages(); check().then(mark); look().then(flush); }); addEventListener('online',()=>{ check().then(mark); flush(); }); }
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) return; opened=Date.now(); touched=false; pages(); check().then(mark); look().then(flush); }); addEventListener('online',()=>{ wait=0; pages(); check().then(mark); flush(); });
+  if((joined()||signed())&&navigator.storage&&navigator.storage.persist&&!/Firefox/.test(navigator.userAgent)) navigator.storage.persist().catch(()=>{}); }   // ask the phone not to clear the show when it is short of room (Firefox would put up a question)
 return {qrOf,mark,people,clearPeople,start,pages,press,stat,takeBack,share,join,leave,check,look,payload,code6,nice,clock, onChange:f=>tell=f, onSent:f=>markSent=f, get joined(){ return !!joined(); },get band(){ return (joined()||{}).band||''; },get t(){ return (joined()||{}).t||0; },get code(){ return ((joined()||pub())||{}).code||''; },get n(){ return ((joined()||pub())||{}).n||0; },get canBack(){ const p=pub(); return !!(p&&p.back&&!busy&&!queued()); }}; })();

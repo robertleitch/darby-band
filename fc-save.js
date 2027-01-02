@@ -37,7 +37,8 @@ const b64=b=>{ let s=''; for(let i=0;i<b.length;i+=32768) s+=String.fromCharCode
 const rnd=n=>b64(crypto.getRandomValues(new Uint8Array(n))).replace(/[^\w]/g,'');
 
 /* ---------------- who it is: a whole-page Google sign-in (a pop-up doesn't work in an app on the iPhone's home screen) ---------------- */
-async function call(u,o){ let r; try{ r=await fetch(u,o); }catch(e){ throw Object.assign(new Error('No internet right now.'),{net:true}); } const t=await r.text(); let j={}; try{ j=JSON.parse(t); }catch(e){}
+async function call(u,o){ const a=new AbortController(), q=/www\.googleapis\.com/.test(u)?0:setTimeout(()=>a.abort(),60000); let r, t; try{ r=await fetch(u,{...o,signal:a.signal}); t=await r.text(); }catch(e){ throw Object.assign(new Error('No internet right now.'),{net:true}); }finally{ clearTimeout(q); }   // a weak signal that never answers counts as none (not for Drive: a recording can take long)
+  let j={}; try{ j=JSON.parse(t); }catch(e){}
   if(!r.ok){ const e=(Array.isArray(j)?j[0]:j).error||{}; throw Object.assign(new Error((e.message||'The server said no')+' ('+r.status+')'),{code:r.status,why:String(e.message||e||'')}); } return j; }
 const J=b=>({method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});
 async function signIn(){ const n=rnd(24), st=rnd(18); wj('fc_signin',{n,st,t:Date.now()}); const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(n)))].map(x=>x.toString(16).padStart(2,'0')).join('');

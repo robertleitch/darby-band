@@ -13,7 +13,8 @@ const SECS=['Brass','Woodwinds','Percussion','Color Guard'], ALL='Whole band', H
 
 /* ================= THE SERVER: the only part that knows which one it is ================= */
 const SRV=(()=>{ const FS='https://firestore.googleapis.com/v1/', DOCS='projects/field-commander-caddf/databases/(default)/documents', ID='https://identitytoolkit.googleapis.com/v1/accounts:';
-  async function call(u,o){ let r; try{ r=await fetch(u,o); }catch(e){ throw Object.assign(new Error('No internet right now.'),{net:true}); } const j=await r.json().catch(()=>({})); if(!r.ok){ const e=(Array.isArray(j)?j[0]:j).error||{}; throw Object.assign(new Error((e.message||'The server said no')+' ('+r.status+')'),{code:r.status,why:String(e.message||'')}); } return j; }
+  async function call(u,o){ const a=new AbortController(), t=setTimeout(()=>a.abort(),20000); let r, j; try{ r=await fetch(u,{...o,signal:a.signal}); j=await r.json().catch(e=>{ if(a.signal.aborted||e.name!=='SyntaxError') throw e; return {}; }); }catch(e){ throw Object.assign(new Error('No internet right now.'),{net:true}); }finally{ clearTimeout(t); }   // a weak signal that never answers counts as none
+    if(!r.ok){ const e=(Array.isArray(j)?j[0]:j).error||{}; throw Object.assign(new Error((e.message||'The server said no')+' ('+r.status+')'),{code:r.status,why:String(e.message||'')}); } return j; }
   const J=(b,t)=>({method:'POST',headers:{'content-type':'application/json',...(t?{authorization:'Bearer '+t}:{})},body:JSON.stringify(b)});
   const val=v=>typeof v==='boolean'?{booleanValue:v}:{stringValue:String(v)}, get=d=>{ const o={id:d.name.split('/').pop()}; for(const k in d.fields||{}){ const v=d.fields[k]; o[k]=v.booleanValue!==undefined?v.booleanValue:v.stringValue||''; } return o; };
   const at=(c,id)=>`${DOCS}/pub/${c}/staff/${id}`;
