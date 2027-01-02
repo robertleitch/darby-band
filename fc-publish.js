@@ -46,7 +46,7 @@ function payload(){ const raw=localStorage.getItem('fc_show'); if(!raw) return n
   if(P.mus){ const {pdf,...m}=P.mus; if(m.mv.some(Boolean)) P.mus=m; else delete P.mus; }   // music that is only a PDF stays with the director
   // where people and props meet: only what the director confirmed, without the reasons and guesses
   const v=s=>(E.spots||{})[s.id]||(S.deb?s.v:'')||''; P.spots=(S.spots||[]).filter(v).map(({why,g,src,own,...s})=>({...s,v:v(s)}));
-  const a=S.ans||{}; P.ans={}; ['hold','six3'].forEach(k=>{ if(a[k]&&a[k].v) P.ans[k]={v:a[k].v}; });   // two yes/no answers the field and the met play by
+  const a=S.ans||{}; P.ans={}; ['hold','six3','six2'].forEach(k=>{ if(a[k]&&a[k].v) P.ans[k]={v:a[k].v}; });   // the answers the field and the met play by
   const b={name:BR.name,short:BR.short,color:BR.color,sh:BR.sh,logo:BR.logo||SCH_LOGO};
   const show=JSON.stringify({v:1,show:P,brand:b,keep:{rm_showed:{ov:E.ov||{},hist:[],vers:[],pub:0,...(E.sp||!Object.keys(E.ov||{}).length?{sp:E.sp||1}:{}),spots:Object.fromEntries(P.spots.map(s=>[s.id,s.v]))},rm_added:J('rm_added')||[],rm_rits:J('rm_rits')||{},rm_score:{ch:C.ch||{},chk:{},unit:null,unitMoves:null}}});
   memo=[sig,{show}]; return memo[1]; }

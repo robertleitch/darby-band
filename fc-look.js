@@ -148,6 +148,17 @@ const POPCSS=`
 #fcPop .nfs{max-height:min(56vh,420px)!important;overflow-y:auto!important;text-align:left!important;margin:2px 0 12px!important}
 #fcPop p.nf{margin:0!important;padding:5px 0!important;text-align:left!important;font-size:17px!important;font-weight:500!important;border:0!important}
 #fcPop p.nh{${HEAD}font-size:16px!important;color:#b3261e!important;padding-top:10px!important}
+/* choices with a line under each (.mo), two buttons side by side (.two) */
+#fcPop p.wq{margin:0 0 4px!important;text-align:left!important}
+#fcPop .mo{display:flex!important;flex-direction:column!important;gap:8px!important;overflow-y:auto!important;min-height:0!important}
+#fcPop .mo>button{height:auto!important;min-height:58px!important;padding:8px 14px 11px!important;display:block!important;text-align:left!important}
+#fcPop .mo>button span{display:block!important;font-size:22px!important;line-height:1.1!important}
+#fcPop .mo>button small{${TEXT}display:block!important;font-size:14px!important;line-height:1.3!important;font-weight:500!important;font-style:normal!important;letter-spacing:0!important;text-transform:none!important;opacity:.85!important}
+#fcPop.low .cd{max-width:520px!important;padding-top:12px!important;padding-bottom:14px!important}
+#fcPop.low .mo>button{display:flex!important;align-items:baseline!important;gap:12px!important;min-height:46px!important;padding:9px 14px 11px!important}
+#fcPop.low .mo>button span{flex:none!important;font-size:19px!important}
+#fcPop .mo>button.on.on.on.on.on{${box('act')}color:#fff!important}
+#fcPop .two{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin-top:8px!important;flex:none!important}
 #fcPop p.sub{margin:-4px 0 4px!important;font-size:15px!important;font-weight:500!important;color:#5d6773!important;text-align:left!important}
 #fcPop .gr{display:grid!important;grid-template-columns:repeat(var(--n),minmax(0,1fr))!important;gap:8px!important;overflow-y:auto!important;min-height:0!important}
 #fcPop#fcPop .gr.gr.gr button{height:52px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:0 2px 4px!important;font-size:20px!important;letter-spacing:0!important;white-space:nowrap!important}
@@ -231,6 +242,11 @@ body::after{${STRIPE('var(--k-main)','var(--k-second)')}}
 #c2Beats>i.on{background:var(--k-second-deep)!important;color:#fff!important}
 #c2Beats>i.on::before,#c2Beats>i.on::after{background:var(--k-second)}
 #c2Beats.many>i{font-size:20px!important}
+/* 6/8 clicked on its big beats: 1 and 4 stand out, the counts between them light up softer (no click) */
+#c2Beats>i.big:not(.on){color:var(--k-main)!important}
+#c2Beats>i.q:not(.on){color:#b4c0ce!important}
+#c2Beats>i.q:not(.on)::after{background:#f3f6fa}
+#c2Beats>i.q.on,#c2Beats>i.q.on::before,#c2Beats>i.q.on::after{background:#9fb4cb!important;background:color-mix(in srgb,var(--k-second) 52%,#fff)!important}
 
 /* PLAY / STOP / GO */
 #fGo2,.fx-go{${box('go')}color:#fff!important;font-size:27px!important;letter-spacing:1.5px!important}
