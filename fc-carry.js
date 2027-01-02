@@ -22,6 +22,20 @@ function sixRuns(D){ const B=D.beats||[], st=D.steady||[], out=[], A=D.ans||{}, 
   B.forEach((b,i)=>{ const w=b[7]||(sixBeat(b)?b[5]:''); if(!w) return; const l=out[out.length-1]; if(l&&l.i1===i-1&&l.ts===w&&l.mv===b[1]&&!l.in3===!b[7]&&b[0]-B[i-1][0]<1.01){ l.i1=i; l.b=b[2]; } else out.push({i0:i,i1:i,f:b[2],b:b[2],ts:w,mv:b[1],in3:!!b[7]}); });
   out.forEach(r=>{ const n=B[r.i0][4], bar=(i,k)=>{ const l=B.slice(i,i+k); return i>=0&&l.length===k&&l[0][3]===1&&l.every(b=>b[5]==='3/4'&&b[1]===r.mv)?t(B[i+k]?B[i+k][0]:l[k-1][0]+1)-t(l[0][0]):0; }, d=B[r.i0+n]?t(B[r.i0+n][0])-t(B[r.i0][0]):0, like=x=>x>0&&d>0&&Math.abs(x/d-1)<.02;
     r.three=r.in3||r.ts==='6/8'&&(like(bar(r.i0-3,3))||like(bar(r.i1+1,3))); r.id=r.three?'six3':'six2'; const v=(A[r.id]||{}).v; r.v=r.in3?'3':v==='6'?'6':'2'; }); return out; }
+// how many quarter notes each count lasts: 1 in 4/4, 1½ in 6/8 marched in two
+const clenOf=D=>{ const m=new Map(); (D.beats||[]).forEach(b=>{ const [n,d]=(b[5]||b[4]+'/4').split('/').map(Number); m.set(b[0],n&&d&&b[4]?n*4/d/b[4]:1); }); return c=>m.get(c)||1; };
+/* WHERE THE DRILL SLOWS AND WHERE THE SCORE DOES: the drill writer's taps next to the score's rits. The debrief asks with it and the met plays by it, so both always mean the same places.
+   own/nw: a count of this show without the director's added measures, and back. Gives rits: [[the rit, how much the drill slows there in percent]], add: where only the drill slows {c, a, mv, m, set, d}. r5: how much, the way it is played */
+const r5=v=>Math.max(5,Math.min(40,Math.round(v/5)*5)), slowId=(set,m)=>`slow:${set}:${m}`;
+function slowSpots(D,own=c=>c,nw=c=>c){ const files=!!(D.fromFiles||D.built), none={rits:[],add:[]}; if(!D.sync||!D.steady||!D.rits||files&&D.sync.length===D.steady.length&&D.sync.every((v,i)=>Math.abs(v-D.steady[i])<1e-3)) return none;   // no taps in the drill: nothing to learn from
+  const sy=D.sync0||D.sync, N=sy.length, S=D.sets, B=D.beats||[], len=clenOf(D), q=c=>files?len(nw(c)):1,   // a count that is longer because of its meter (6/8, 3/8) isn't the drill slowing down
+    b=c=>60/(sy[c]-sy[c-1])*q(c), med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1], before=a=>med([0,1,2,3,4,5,6,7].map(k=>b(a-8+k))), pctAt=a=>(a<9||a+4>=N)?null:100*(1-((b(a+2)+b(a+3))/2)/before(a)),
+    setOf=c=>{ const p=nw(c); for(let i=1;i<S.length;i++) if(S[i].s>=p-1e-6) return S[i].l; return S[S.length-1].l; }, btAt=c=>{ const p=nw(c); return B.find(x=>Math.abs(x[0]-p)<1e-6); },
+    busy=p=>D.rits.some(r=>Math.abs(own(r.a)-p)<8)||(D.score||[]).some(y=>y.ctl&&/tempo|freely|m17|rit\+atempo|missing/.test(y.ctl.t)&&Math.abs(own(y.p)-p)<8), add=[]; let last=-99;
+  for(let a=9;a<N-12;a++){ const bf=before(a), end=(b(a+2)+b(a+3))/2, af=med([0,1,2,3,4,5,6,7].map(k=>b(a+4+k))); if(!(end<0.85*bf&&af>0.92*bf&&af<1.12*bf&&b(a+3)<b(a)*0.97)) continue;
+    if(a-last<=6){ last=a; continue; } last=a; let s0=a; for(const k of [0,-1,1,-2,2]){ const t=btAt(a+k); if(t&&t[3]===1){ s0=a+k; break; } }
+    const t=btAt(s0); if(!t||busy(s0)) continue; add.push({c:s0,a:nw(s0),mv:t[1],m:t[2],set:setOf(s0),d:pctAt(s0)??pctAt(a)}); }
+  return {rits:D.rits.map(r=>[r,pctAt(own(r.a))]),add}; }
 // the choices for a bar of n eighths, in words (the debrief and the METER box in the Drill): which ones click, and the line under each choice
 const sixSay=n=>{ const l=[1,4,7,10,13].slice(0,n/3), c=n===6?'Shows 1 2 3 4 5 6':`Shows 1 to ${n}`; return [l.length>1?l.slice(0,-1).join(', ')+' and '+l[l.length-1]:'1',l.length>1?`${c}. Clicks the ${l.length} big beats`:`${c}. Clicks the first one`,`${c}. Clicks every eighth note`]; };
 function evenKeep(D){ if(D.ev) return; const L=localStorage, was=JSON.stringify({title:D.title,files:1,sets:D.sets.map(s=>({l:s.l,s:s.s,c:s.c,...(s.mus?{mus:1}:{})})),beats:D.beats.map(b=>b.slice(0,4)),rits:D.rits.map(r=>r.a)}), had=L.getItem('fc_showprev'); evenBeats(D);
@@ -40,7 +54,7 @@ function showCarry(N){ const L=localStorage, raw=L.getItem('fc_showprev'); if(!r
   const beat=k=>{ k=+k; const b=O.beats[k]; if(!b) return k; if(nt&&nt.has(ot[k])) return nt.get(ot[k]); const p=at(b[0]); let j=N.beats.findIndex(x=>x[0]>=p-1e-6); return j<0?N.beats.length-1:j; }, key=k=>{ const m=/^(k|hL|h)(\d+)$/.exec(k); return m?m[1]+beat(m[2]):k; }, ov=o=>{ const x={}; for(const k in o) x[key(k)]=o[k]; return x; };
   if(!lone){ const s=J('rm_sections'); if(Array.isArray(s)&&!eq) W('rm_sections',s.map(x=>({...x,a:set(x.a),b:set(x.b)})).filter(x=>x.a!==x.b));
     const e=J('rm_showed'); if(e&&e.ov){ e.ov=ov(e.ov); (e.hist||[]).forEach(h=>{ if(h.key) h.key=key(h.key); if(!h.key&&h.before&&!h.add) h.before=ov(h.before); }); (e.vers||[]).forEach(v=>{ if(v.ov) v.ov=ov(v.ov); }); W('rm_showed',e); }
-    const r=J('rm_rits'); if(r){ const x={}; for(const k in r){ const q=at(+k); x[q]=r[k]; } W('rm_rits',x); } }
+    const r=J('rm_rits'); if(r){ const x={}; for(const k in r){ const q=k[0]==='d'?'d'+at(+k.slice(1)):at(+k); x[q]=r[k]; } W('rm_rits',x); } }
   const pr=J('rm_prefs'); if(pr&&pr.run&&!eq){ pr.run=id(pr.run); W('rm_prefs',pr); } const run=L.getItem('rm_run'); if(run&&!eq) L.setItem('rm_run',id(run)); const h=J('fc_reh'); if(h&&h.shows&&!eq){ h.shows.forEach(x=>x.s=id(x.s)); W('fc_reh',h); }
   const pl=J('fc_plan'); if(Array.isArray(pl)){ pl.forEach(x=>{ if(x.tie&&x.tie.s===(O.title||'')){ x.tie.s=N.title||''; if(typeof x.tie.k==='number') x.tie.k=beat(x.tie.k); } }); W('fc_plan',pl); } }
 // the setup's side: does both to the show that was just saved

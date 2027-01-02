@@ -726,7 +726,7 @@ body.met.freem #hud,body.met.freem #infoRow{display:none!important}
 #settings .gdbox{${box('panel')}}
 #settings .checks input[type=checkbox]{-webkit-appearance:none!important;appearance:none!important;width:22px!important;height:22px!important;flex:none!important;vertical-align:-6px!important;margin:0 4px 0 0!important;${box('chs')}border-image-width:8px!important}
 #settings .checks input[type=checkbox]:checked{border-image:none!important;border:0!important;clip-path:${CUT(4)};background:var(--k-main) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5l5 5.5L19.5 6.5'/%3E%3C/svg%3E") center/16px no-repeat!important}
-.c2sq .cfb,#sideHide,#dLtab{border-radius:0!important}
+#sideHide,#dLtab{border-radius:0!important}
 .dhdr .blogo{border-radius:0!important}
 /* sideways phone, Drill */
 #dL,#dL *{${TEXT}}
