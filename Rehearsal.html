@@ -1824,7 +1824,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=152" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=153" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -1861,7 +1861,7 @@ const SBX=(()=>{ const P=Storage.prototype, get=P.getItem, set=P.setItem, del=P.
     P.getItem=function(k){ const v=get.call(this,DP+k); return v===GONE?null:v!==null?v:inB(this,k)?base[k]:null; }; P.setItem=function(k,v){ if(!off) set.call(this,DP+k,v); }; P.removeItem=function(k){ if(off) return; if(inB(this,k)) set.call(this,DP+k,GONE); else del.call(this,DP+k); }; }
   const clear=p=>[localStorage,sessionStorage].forEach(s=>Object.keys(s).filter(k=>k.startsWith(p)).forEach(k=>del.call(s,k)));
   // what START OVER takes off this device
-  const MINE='fcSetupTest rm_brand rm_gdrive rm_yt fc_show fc_showans fc_ai fc_showsrc rm_showed rm_score rm_rits rm_added rm_sections rm_lib rm_lib_ids rm_lib_bad rm_chains rm_metchain fc_plan fc_plan_deb fc_reh rm_anchors fc_rec fc_rec_have fc_rec_own fc_showopen fc_showprev rm_run rm_testshow rm_goto rm_debat rm_debnew rm_ssu rm_ssuch rm_ssuin rm_ssurun rm_vsync fc_base:std fc_pend:std'.split(' ');
+  const MINE='fcSetupTest rm_brand rm_gdrive rm_yt fc_om fc_show fc_showans fc_ai fc_showsrc rm_showed rm_score rm_rits rm_added rm_sections rm_lib rm_lib_ids rm_lib_bad rm_chains rm_metchain fc_plan fc_plan_deb fc_reh rm_anchors fc_rec fc_rec_have fc_rec_own fc_showopen fc_showprev rm_run rm_testshow rm_goto rm_debat rm_debnew rm_ssu rm_ssuch rm_ssuin rm_ssurun rm_vsync fc_base:std fc_pend:std'.split(' ');
   return {demo,zero,   // zero: a new device, or this band was started over: nothing of another band shows, and a name or a logo that isn't typed in yet stays blank
     std:k=>{ try{ return get.call(localStorage,k); }catch(e){ return null; } },          // reads My band's own copy, also in the Demo (never writes it)
     raw:{get:(k,s)=>get.call(s||localStorage,k), set:(k,v,s)=>set.call(s||localStorage,k,v), del:(k,s)=>del.call(s||localStorage,k)},   // the names exactly as they are kept, for fc-save.js
@@ -2162,8 +2162,8 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-drive.js?v=152"></script><script src="/fc-look.js?v=152"></script><script src="/fc-publish.js?v=152"></script><script src="/fc-carry.js?v=152"></script><script src="/fc-staff.js?v=152"></script>
-<script>if(!SBX.demo&&!SBX.zero&&!JOINED) try{ const p=localStorage.getItem('fc_showprev'); if(!localStorage.getItem('fc_show')||p==='app'||p==='!app') document.write('<script src="/old-show.js?v=152"><\/script>'); }catch(e){}</script>
+<script src="/fc-drive.js?v=153"></script><script src="/fc-look.js?v=153"></script><script src="/fc-publish.js?v=153"></script><script src="/fc-carry.js?v=153"></script><script src="/fc-staff.js?v=153"></script>
+<script>if(!SBX.demo&&!SBX.zero&&!JOINED) try{ const p=localStorage.getItem('fc_showprev'); if(!localStorage.getItem('fc_show')||p==='app'||p==='!app') document.write('<script src="/old-show.js?v=153"><\/script>'); }catch(e){}</script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const SONGI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/></svg>';
@@ -4516,7 +4516,7 @@ const rehShowOk=id=>{ if(id==='show') return true; if(id.startsWith('p:')) retur
 // the day's list in the order it was put together: {k,c} is a copy of a saved chain, {k,s} one from the show
 const rehList=()=>CHS.list.filter(c=>c.reh).map(c=>({k:c.reh,c})).concat(METONLY?[]:REH.shows.filter(x=>rehShowOk(x.s)).map(x=>({k:x.k,s:x.s}))).sort((a,b)=>a.k-b.k);
 // call just before chain i leaves the list: unload it if it's on the metronome, and keep the loaded chain pointing at the same one
-function chLeaves(i){ if(i===CHS.sel){ if(FC.metChain&&!RUN.id) metUnload(); C2.resume=null; CHS.sel=0; } else if(i<CHS.sel){ CHS.sel--; if(C2.chain>i) C2.chain--; } }
+function chLeaves(i){ if(i===CHS.sel){ if(FC.metChain&&!RUN.id&&!(window.FCSongs&&FCSongs.on())) metUnload(); C2.resume=null; CHS.sel=0; } else if(i<CHS.sel){ CHS.sel--; if(C2.chain>i) C2.chain--; } }
 // hidden copies nothing uses any more
 function rehTidy(){ for(let again=true;again;){ again=false; const used=new Set(); CHS.list.forEach(c=>c.items.forEach(it=>{ if(it.id) used.add(it.id); }));
     for(let i=CHS.list.length-1;i>=0;i--) if(CHS.list[i].sub&&!used.has(CHS.list[i].id)){ chLeaves(i); CHS.list.splice(i,1); again=true; }
@@ -4526,8 +4526,8 @@ function rehPurge(){ if(rehRemote()) return; if(!REH.shows.length&&!CHS.list.som
   if(REH.day>=rehDay(0,Date.now()-4*3600e3)||C2.on||playing||testing) return;
   for(let i=CHS.list.length-1;i>=0;i--) if(CHS.list[i].reh){ chLeaves(i); CHS.list.splice(i,1); }
   REH.day=''; REH.shows.length=0; rehTidy(); rehSave(); libSave(); }
-const c2Cur=()=>(typeof RUN!=='undefined'&&RUN.id&&RUN.chain&&FC.mode==='field'&&FC.metChain)?RUN.chain:CHS.list[Math.min(CHS.sel,CHS.list.length-1)];
-const libGet=id=>(typeof RUN!=='undefined'&&RUN.blocks&&RUN.blocks[id])||LIB.blocks.find(b=>b.id===id);
+const c2Cur=()=>(typeof RUN!=='undefined'&&RUN.id&&RUN.chain&&FC.mode==='field'&&FC.metChain)?RUN.chain:window.FCSongs&&FCSongs.on()?FCSongs.cur.chain:CHS.list[Math.min(CHS.sel,CHS.list.length-1)];
+const libGet=id=>(typeof RUN!=='undefined'&&RUN.blocks&&RUN.blocks[id])||LIB.blocks.find(b=>b.id===id)||(window.FCSongs&&FCSongs.blocks[id]);
 const chGet=id=>CHS.list.find(c=>c.id===id);
 /* chains inside chains: open every chain down to its blocks (top = index in the outer chain, tag = chain name on its first block) */
 function c2Flat(items,seen){ seen=seen||new Set(); const out=[];
@@ -4544,7 +4544,7 @@ const CRVN={lin:'Straight',late:'Late',early:'Early',s:'S-curve'};
 
 /* turn a chain's items into playable segments (follow / loop / count-in pick up their neighbours) */
 function c2Resolve(items){ let prev={bpm:prefs.own||prefs.testBpm||120,ts:[4,4]}; const segs=items.map(it=>{
-    if(it.t==='ref'){ const b=libGet(it.id); if(!b) return {k:'skip'}; prev={bpm:b.b,ts:[...b.ts]}; return {k:'play',ts:[...b.ts],a:b.a,b:b.b,bars:b.bars,chg:b.chg||'smooth',crv:b.crv||'lin',...(b.run&&b.big?{big:1}:{})}; }
+    if(it.t==='ref'){ const b=libGet(it.id); if(!b) return {k:'skip'}; prev={bpm:b.b,ts:[...b.ts]}; return {k:'play',ts:[...b.ts],a:b.a,b:b.b,bars:b.bars,chg:b.chg||'smooth',crv:b.crv||'lin',...(b.run&&b.big?{big:1}:{}),...(b.sh?{sh:b.sh,off:b.off}:{})}; /* sh, off: a pickup, the last beats of a bar of sh */ }
     if(it.t==='follow') return {k:'play',ts:[...prev.ts],a:prev.bpm,b:prev.bpm,bars:it.bars||1,chg:'smooth',crv:'lin',fol:1};
     if(it.t==='loop') return {k:'loop',ts:[...prev.ts],a:prev.bpm,b:prev.bpm};
     if(it.t==='hold') return {k:'wait',n:it.n||0,hold:1,sec:it.sec||0};
@@ -4582,9 +4582,9 @@ function c2Schedule(){ const segs=C2.segs, horizon=ac.currentTime+HORIZON; let g
       C2.i++; C2.bar=C2.beat=0; continue; }
     const [n,d]=s.ts;
     if(C2.beat===0){ if(s.k==='play'&&C2.bar>=s.bars){ C2.i++; C2.bar=0; C2.tap=false; continue; } if(C2.tap&&C2.bar>0&&(s.k==='loop'||s.k==='play')){ C2.tap=false; if(typeof c2CheatTap==='function') c2CheatTap(s); C2.i++; C2.bar=0; continue; } }
-    if(C2.ci>0&&C2.bar===0&&C2.beat===0){ const w=s.big?3:1, cb=Math.max(20,s.a+C2.nudge), sp=c2Span(cb,s.ts)*w, N=w===3&&prefs.ciMode==='score'?Math.max(1,Math.round(C2.ci/3)):C2.ci; C2.ci=0;   // big: the count-in is on the big beats too
+    if(C2.ci>0&&C2.bar===0&&C2.beat===0){ const n=(s.sh||s.ts)[0], w=s.big?3:1, cb=Math.max(20,s.a+C2.nudge), sp=c2Span(cb,s.ts)*w, N=w===3&&prefs.ciMode==='score'?Math.max(1,Math.round(C2.ci/3)):C2.ci; C2.ci=0;   // big: the count-in is on the big beats too
       for(let k=0;k<N;k++){ click(tNext,k===0?'start':(k*w%n===0?'bar':'off'),'ci'); tLog.push({t:tNext,col:k*w%n,it:C2.i,ci:1,prog:0,lab:`${k+1} of ${N}`,bpm:cb,ts:s.ts}); if(tLog.length>64) tLog.shift(); tNext+=sp; } continue; }
-    const bpm=Math.max(20,Math.min(400,c2Tempo(s,C2.bar,C2.beat)+C2.nudge)), span=c2Span(bpm,s.ts), P=patFor(`${n}/${d}`), col=C2.beat%12, t=tNext;
+    const bpm=Math.max(20,Math.min(400,c2Tempo(s,C2.bar,C2.beat)+C2.nudge)), span=c2Span(bpm,s.ts), P=patFor(s.sh?s.sh.join('/'):`${n}/${d}`), col=(C2.beat+(s.off||0))%12, t=tNext;
     if(!(s.big&&C2.beat%3)){   // the show's own 6/8 clicks its big beats (the debrief asks how)
     if(P.acc[col]) click(t,'bar','acc'); else if(P.q[col]) click(t,'beat','q');
     if(P.e[col]) click(t+span/2,'sub','e');
@@ -4593,17 +4593,19 @@ function c2Schedule(){ const segs=C2.segs, horizon=ac.currentTime+HORIZON; let g
     if(P.f&&P.f[col]){ for(let k=1;k<5;k++) click(t+k*span/5,'trip','f'); }
     }
     if(typeof c2Cheat==='function') c2Cheat(s,t,span);
-    tLog.push({t,col:C2.beat,it:C2.i,prog:s.k==='loop'?(C2.beat+1)/n:(C2.bar*n+C2.beat+1)/(s.bars*n),lab:s.k==='loop'?'LOOP':`${C2.bar+1} OF ${s.bars}`,bpm,ts:s.ts,loop:s.k==='loop'});
+    tLog.push({t,col:C2.beat+(s.off||0),it:C2.i,prog:s.k==='loop'?(C2.beat+1)/n:(C2.bar*n+C2.beat+1)/(s.bars*n),lab:s.k==='loop'?'LOOP':`${C2.bar+1} OF ${s.bars}`,bpm,ts:s.ts,loop:s.k==='loop'});
     if(tLog.length>64) tLog.shift(); tNext+=span; tIdx++; C2.beat++; if(C2.beat>=n){ C2.beat=0; C2.bar++; } } }
 const _testSchedule1=testSchedule; testSchedule=function(){ if(C2.on) return c2Schedule(); return _testSchedule1(); };
 function c2Start(from){ const c=c2Cur(); if(!c||!c.items.length) return; C2.cueI=null; document.querySelectorAll('.c2sq.cued').forEach(x=>x.classList.remove('cued')); C2UI.unl=false; if(testing) testStop(); if(CH.on) CH.on=false;
-  const flat=c2Flat(c.items); if(!flat.length) return; from=Math.max(0,Math.min(flat.length-1,from||0)); const items=flat.map(x=>x.it); const segs=c2Resolve(items); Object.assign(C2,{flat,items,waitEnd:0,on:true,held:false,ci:(segs[from||0]&&segs[from||0].k==='wait')?0:ciN((segs[from||0]||{}).ts),i:from||0,bar:0,beat:0,end:0,tap:false,nudge:0,segs,resume:null,chain:CHS.sel,cur:-1,lastTs:''});
+  const flat=c2Flat(c.items); if(!flat.length) return; from=Math.max(0,Math.min(flat.length-1,from||0)); const items=flat.map(x=>x.it); const segs=c2Resolve(items); Object.assign(C2,{flat,items,waitEnd:0,on:true,held:false,ci:(segs[from||0]&&segs[from||0].k==='wait')?0:ciOf(segs[from||0]),i:from||0,bar:0,beat:0,end:0,tap:false,nudge:0,segs,resume:null,chain:CHS.sel,cur:-1,lastTs:''});
   C2.durs=segs.map(c2Dur);
   if(C2UI.sub!=='quick'&&!(typeof FC!=='undefined'&&FC.mode==='prog')){ C2UI.sub='run'; c2Save(); c2Pages(); }
   testStart(); playLabel(); fGoUI(); }
 function c2Stop(keep){ const r=C2.resume; C2.on=false; C2.end=0; if(testing) testStop(); if(!keep) C2.resume=null; else C2.resume=r; playLabel(); fGoUI(); c2Progress(true); }
 function c2Next(){ if(!C2.on||C2.inCi) return; const s=C2.segs[C2.cur]; if(!s) return; C2.tap=true; if(s.k==='wait'){ try{ testSchedule(); }catch(e){} } c2Progress(true); fGoUI(); }
 function c2Jump(i){ const c=c2Cur(); if(!c) return; c2Start(i); }
+// a pickup comes in on the last beats of the count-in
+const ciOf=s=>{ const n=ciN(s&&(s.sh||s.ts)); return s&&s.off&&n>s.ts[0]?n-s.ts[0]:n; };
 const c2FlatOf=top=>{ const c=c2Cur(); const f=c?c2Flat(c.items):[]; const k=f.findIndex(x=>x.top===top); return k<0?0:k; };
 // keep the clock honest: tempo changes during a chain (±1, dial, "faster") nudge the whole chain
 const _setTestBpm2=setTestBpm; setTestBpm=function(v){ if(C2.on){ C2.nudge+=Math.round(v)-prefs.testBpm; prefs.testBpm=Math.round(v); try{ $('tBpm').textContent=prefs.testBpm; }catch(e){} return; } return _setTestBpm2(v); };
@@ -4636,7 +4638,7 @@ function c2Progress(force){ const grid=$('c2Grid'), strip=$('c2Strip');
     [...dots.children].forEach((d,k)=>d.classList.toggle('on',!!(cur&&!cur.hold&&cur.col===k)));
     const tb=$('fGo2'); if(tb&&C2.on) tb.classList.toggle('armed',!!C2.tap);
     if(C2.on&&c2Waiting()!==!!C2.waitUI) fGoUI();
-    c2BeatUI(s&&s.ts?s.ts[0]:0, cur&&!cur.hold&&C2.on?cur.col:-1, s&&s.big); } }
+    c2BeatUI(s&&s.ts?(s.sh||s.ts)[0]:0, cur&&!cur.hold&&C2.on?cur.col:-1, s&&s.big); } }
 function c2Num(i,L){ L=L||(c2Cur()||{items:[]}).items; let n=0; for(let j=0;j<=i&&j<L.length;j++) if(L[j].t!=='div') n++; return n; }
 (function c2Tick(){ requestAnimationFrame(c2Tick); if(!C2.on){ return; } if(!testing){ C2.on=false; c2Progress(true); fGoUI(); return; }
   if(C2.end&&vNow()>=C2.end){ c2Stop(true); return; } c2Progress(); })();
@@ -4666,7 +4668,7 @@ function c2RenderGrid(){ const c=c2Cur(); const g=$('c2Grid'); if(!g||!c) return
   const segs=c2TopSegs(c);
   c.items.forEach((it,i)=>{ const el=c2Square(it,segs[i],i); if(i===C2UI.sel) el.classList.add('sel'); { const x=document.createElement('button'); x.className='c2x'; x.textContent='✕'; x.setAttribute('aria-label','Remove'); x.onclick=e=>{ e.stopPropagation(); c.items.splice(i,1); C2UI.sel=-1; c2Save(); c2RenderGrid(); }; el.appendChild(x); } el.onclick=e=>{ if(c2Drag.moved) return; c2ItemSheet(i); }; c2DragHook(el,i); g.appendChild(el); });
   const add=document.createElement('div'); add.className='c2sq add'; add.textContent='＋'; add.onclick=()=>c2AddSheet(c.items.length); g.appendChild(add);
-  if(s){ s.classList.toggle('bks',!!RUN.id&&c===RUN.chain); s.innerHTML=''; const live=C2.on&&C2.chain===CHS.sel&&C2.flat; const f=live?C2.flat:c2Flat(c.items), L=f.map(x=>x.it), fs=live?C2.segs:c2Resolve(L);
+  if(s){ s.classList.toggle('bks',!!RUN.id&&c===RUN.chain||c.om!=null); s.innerHTML=''; const live=C2.on&&C2.chain===CHS.sel&&C2.flat; const f=live?C2.flat:c2Flat(c.items), L=f.map(x=>x.it), fs=live?C2.segs:c2Resolve(L);
     f.forEach((x,i)=>{ const el=c2Square(x.it,fs[i],i,false,L); if(x.tag&&x.it.t!=='div'){ const t=document.createElement('span'); t.className='c2tag'; t.innerHTML=CHAINI+' '+c2Esc(x.tag.join(' › ')); el.appendChild(t); el.classList.add('tagged'); }
       if(c.items[x.top]&&c.items[x.top].t==='chain'&&x.it.t!=='div') el.classList.add('inch');
       if(i===C2.cueI&&!RUN.id) el.classList.add('cued');
@@ -4948,7 +4950,7 @@ function c2Bars(){ const tb=$('c2TopBar'), bb=$('c2BotBar'), bt=$('c2Beats'); if
   if(!C2.on) c2BeatUI(); }
 // big beat sections above the bottom bar
 let c2BeatKey='';
-function c2BeatUI(n,col,big){ const bt=$('c2Beats'); if(!bt) return; if(!n){ const c=c2Cur(); let ts=[4,4]; if(c&&!C2UI.unl){ const f=c2Flat(c.items), s=c2Resolve(f.map(x=>x.it)); const w=trMet()&&trAt(), m=w&&RUN.btMap[w.j], p=m&&s[m.it]&&s[m.it].ts?s[m.it]:s.find(x=>x.ts); if(p){ ts=p.ts; big=p.big; } } n=ts[0]; }
+function c2BeatUI(n,col,big){ const bt=$('c2Beats'); if(!bt) return; if(!n){ const c=c2Cur(); let ts=[4,4]; if(c&&!C2UI.unl){ const f=c2Flat(c.items), s=c2Resolve(f.map(x=>x.it)); const w=trMet()&&trAt(), m=w&&RUN.btMap[w.j], p=m&&s[m.it]&&s[m.it].ts?s[m.it]:s.find(x=>x.ts); if(p){ ts=p.sh||p.ts; big=p.big; } } n=ts[0]; }
   if(col==null) col=-1; const key=n+'|'+col+'|'+(big?1:0); if(key===c2BeatKey&&bt.children.length===n) return; c2BeatKey=key;
   if(bt.children.length!==n){ bt.innerHTML=''; for(let k=0;k<n;k++){ const i=document.createElement('i'); i.textContent=k+1; bt.appendChild(i); } bt.classList.toggle('many',n>6); }
   [...bt.children].forEach((d,k)=>{ d.classList.toggle('on',k===col); d.classList.toggle('big',!!big&&k%3===0); d.classList.toggle('q',!!big&&k%3>0); }); }   // q: shown, no click
@@ -5036,7 +5038,7 @@ const _metDrawer6=metDrawer; metDrawer=function(){ _metDrawer6(); const b=$('met
 // chain name near the top of the Met when a chain is loaded
 function metTitle(){ const run=$('c2Run'); if(!run) return; let t=$('metTitle'); if(!t){ t=document.createElement('div'); t.id='metTitle'; run.insertBefore(t,run.firstChild); }
   const c=c2Cur(); const show=FC.mode==='field'&&FC.metChain&&c&&!C2UI.unl; t.hidden=!show; if(!show) return;
-  const inf=c2Info(c); const k=c.name+'|'+inf.n; if(t.dataset.k===k) return; t.dataset.k=k; t.innerHTML=`${CHAINI} <span class="nm">${c2Esc(c.name)}</span> <small>· ${inf.n} block${inf.n===1?'':'s'} · ${c2Tm(inf.t)}</small>`; }
+  const inf=c2Info(c); const k=c.name+'|'+inf.n+(c.om!=null?c.id:''); if(t.dataset.k===k) return; t.dataset.k=k; t.innerHTML=`${CHAINI} <span class="nm">${c2Esc(c.name)}</span> <small>· ${c.om?c2Esc(c.om)+' · ':''}${inf.n} block${inf.n===1?'':'s'} · ${c2Tm(inf.t)}</small>`; }
 // drill pull tabs (Hide info · Subsets · Run): read their chevron and show two arrows
 (function htabTick(){ requestAnimationFrame(htabTick); document.querySelectorAll('button.htab').forEach(b=>{ const c=b.querySelector('.chev'); if(!c) return; const d=/[⌄▾v]/.test(c.textContent)?'down':'up'; if(b.dataset.dir!==d) b.dataset.dir=d; if(!b.classList.contains('dar')) b.classList.add('dar'); }); })();
 // SETS side tab: letters stacked top to bottom
@@ -5212,7 +5214,7 @@ function ownBack(){ SONG=null; if(prefs.own==null) return; prefs.testBpm=prefs.o
 // where PLAY starts: the cued set, the block to continue from, or the top
 function songAt(){ const segs=_c2Resolve31(c2Flat(c2Cur().items).map(x=>x.it)), ok=s=>s.k==='play'||s.k==='loop'; let i=0, bar=0, beat=0;
   const w=RUN.id&&trAt(), m=w&&RUN.btMap[w.j]; if(m){ i=m.it; bar=m.bar; beat=m.beat; } else if(C2.resume!=null&&C2.chain===CHS.sel) i=C2.resume;
-  let k=i; while(segs[k]&&!ok(segs[k])) k++; const s=segs[k]||segs.find(ok); return s?{bpm:(k===i?c2Tempo(s,bar,beat):s.a)*CHF,ts:s.ts,big:s.big}:{bpm:(prefs.own||120)*CHF,ts:[4,4]}; }
+  let k=i; while(segs[k]&&!ok(segs[k])) k++; const s=segs[k]||segs.find(ok); return s?{bpm:(k===i?c2Tempo(s,bar,beat):s.a)*CHF,ts:s.sh||s.ts,big:s.big}:{bpm:(prefs.own||120)*CHF,ts:[4,4]}; }
 function songUI(){ if(C2.on||!songOn()) return; if(prefs.own==null) prefs.own=prefs.testBpm; SONG=songAt(); if(songAway()) return; const b=Math.round(SONG.bpm);
   if(prefs.testBpm!==b||$('dVal').textContent!==String(b)){ prefs.testBpm=b; $('tBpm').textContent=b; setDial(b,false); } }
 // the shown tempo b0 (at the change f0) becomes v: everything else moves by the same percentage
@@ -5365,7 +5367,7 @@ setTimeout(()=>mcUI(),0);
 /* ================= v67: the Met side keeps a playing chain going ================= */
 // The meter the screen should show: the playing block's while a chain runs, otherwise the wheel's own.
 function metBig(){ try{ if(C2.on){ const s=C2.segs&&C2.segs[Math.max(0,C2.cur)]; return !!(s&&s.big); } return !!(SONG&&songOn()&&SONG.big); }catch(e){ return false; } }
-function metTs(){ try{ if(C2.on){ const s=C2.segs&&C2.segs[Math.max(0,C2.cur)]; if(s&&s.ts) return [s.ts[0],s.ts[1]]; } else if(SONG&&songOn()) return [SONG.ts[0],SONG.ts[1]]; }catch(e){} return freeTs(); }
+function metTs(){ try{ if(C2.on){ const s=C2.segs&&C2.segs[Math.max(0,C2.cur)]; if(s&&s.ts) return [...(s.sh||s.ts)]; } else if(SONG&&songOn()) return [SONG.ts[0],SONG.ts[1]]; }catch(e){} return freeTs(); }
 // Flipping the switch while a chain plays only changes the view; the chain keeps running (same engine, nothing restarts).
 const _mcGo67=mcGo; mcGo=function(v){ if(!(C2.on&&testing)||RUN.id) return _mcGo67(v);
   if(v==='met'){ FC.side='met'; FC.drawer=false; fPage='tempo'; fMix=false; freePages(); }
@@ -5726,7 +5728,7 @@ try{ const pr=JSON.parse(localStorage.getItem('rm_prefs')||'{}'); for(const k of
 // end of a chain or run: loop back (with or without a count-in), or play one last downbeat
 function c2EndHook(){ if(C2.fdbDone) return false;
   if(prefs.mloop&&FC.mode==='field'&&FC.metChain){ let i0=0; while(C2.segs[i0]&&(C2.segs[i0].k==='div'||C2.segs[i0].k==='skip'||(C2.segs[i0].k==='wait'&&C2.segs[i0].hold))) i0++;
-    if(!C2.segs[i0]) return false; const s=C2.segs[i0]; C2.i=i0; C2.bar=C2.beat=0; C2.held=false; C2.startP=SETS[RUN.a].s; C2.ci=prefs.loopCi?(ciN(s.ts)||4):0; return true; }
+    if(!C2.segs[i0]) return false; const s=C2.segs[i0]; C2.i=i0; C2.bar=C2.beat=0; C2.held=false; C2.startP=SETS[RUN.a].s; C2.ci=prefs.loopCi?(ciOf(s)||4):0; return true; }
   if(prefs.fdb){ let ls=null; for(let k=C2.segs.length-1;k>=0;k--){ const x=C2.segs[k]; if(x.k==='play'||x.k==='loop'){ ls=x; break; } }
     if(ls){ click(tNext,'start','acc'); tLog.push({t:tNext,col:0,it:C2.segs.length-1,prog:1,lab:'END',bpm:ls.b,ts:ls.ts,fdb:1}); if(tLog.length>64) tLog.shift(); tNext+=c2Span(Math.max(20,ls.b),ls.ts); } }
   C2.fdbDone=true; return false; }
@@ -5738,7 +5740,7 @@ const _chainAt48=chainAt; chainAt=function(p){ C2.fdbDone=false; return _chainAt
 // Each click (beat) of the last measure uses its own group of 4; beats past the 4th add nothing. Every beat stays on time.
 let CHEAT16=(()=>{ try{ const m=JSON.parse(localStorage.getItem('fc_cheat16')||'null'); if(Array.isArray(m)&&m.length===16) return m; }catch(e){} const d=Array(16).fill(0); d[1]=1; return d; })();
 function c2Cheat(s,t,span){ if(!prefs.cheat||s.k!=='play'||C2.bar!==s.bars-1||C2.beat>3) return;
-  const P=patFor(`${s.ts[0]}/${s.ts[1]}`), col=C2.beat%12;
+  const P=patFor((s.sh||s.ts).join('/')), col=(C2.beat+(s.off||0))%12;
   for(let k=1;k<4;k++){ if(!CHEAT16[C2.beat*4+k]) continue; if(P.s[col]||(k===2&&P.e[col])) continue;   // the pattern already plays that 16th
     click(t+k*span/4,'wood','s'); } }   // v55: the Cheater's notes are a woodblock at half the 16ths' volume
 function c2NextPlay(i){ for(let k=i+1;k<C2.segs.length;k++){ const x=C2.segs[k]; if(x.k==='play'||x.k==='loop') return x; } return null; }
@@ -6134,7 +6136,7 @@ const gdUsable=n=>!/\.(sib|sibz|tmp|ds_store)$/i.test(n)&&!/^\./.test(n);
 async function gdCheck(){ if(!GD.id) return 0; const id=GD.id, r=await gdRead(id); if(GD.id!==id) return 0; const first=GD.first!==false; let nw=0, off=[]; try{ off=JSON.parse(localStorage.getItem('fcSetupTest')).off||[]; }catch(e){}   // off: the other version of a file, when the director picked one in the setup
   GD.name=r.name; GD.miss=r.miss; GD.subs=r.subs; const seen={};
   for(const k of GD_KEEP){ GD.files[k]=r.got[k].map(f=>{ const was=GD.seen[f.id], n=!first&&(was===undefined||(was!==''&&was!==f.t)); if(n) nw++; if(!(f.id in GD.sel)) GD.sel[f.id]=first&&gdUsable(f.n)&&!off.includes(f.id); seen[f.id]=f.t; return n?{...f,nw:true,up:was!==undefined}:f; }); }
-  GD.seen=seen; GD.first=false; gdSave(); return nw; }
+  GD.seen=seen; GD.first=false; gdSave(); if(window.FCSongs&&FCSongs.sync) FCSongs.sync(); return nw; }
 async function ytCheck(k){ const p=YT[k]; if(!p||!p.id) return 0; const id=p.id;
   const inf=await gGet('youtube/v3/playlists',{part:'snippet',id,fields:'items(snippet(title))'}); if(!(inf.items||[]).length) throw Object.assign(new Error('nope'),{code:404});
   const it=await gAll('youtube/v3/playlistItems',{part:'snippet,status',playlistId:id,maxResults:'50',fields:'nextPageToken,items(snippet(title,resourceId(videoId)),status(privacyStatus))'},10);
@@ -6150,7 +6152,7 @@ async function chkNew(only){ if(CHK_BUSY) return; CHK_BUSY=true; CHK_MSG=''; aps
   apsRender();
   if(ZERO&&!D.fromFiles&&APS&&!GD.asked&&GD.id&&!GD_MSG&&((GD.files.Drill||[]).length||(GD.files['Show Music']||[]).length)){ GD.asked=true; gdSave(); anaOpen(); } }
 // the show analysis (fc-show.js): loaded the first time it is needed. A new band's first files open it by themselves
-let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=152'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
+let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=153'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
 async function anaOpen(mode){ try{ await anaLib(); }catch(e){ FCLook.tell('The show analysis needs the internet. Check the connection and try again.'); return; } if(playing) stop(); const use=k=>(GD.files[k]||[]).filter(f=>GD.sel[f.id]);
   FCShow.open({mode:mode||'show',files:{Drill:use('Drill'),'Show Music':use('Show Music')},band:BR.name,logo:BR.logo||SCH_LOGO,end:{say:'This takes the place of the show in the app now. Your chains, plans and recordings stay.',label:'Open the show',go:(D,src)=>{ FCShow.save(D,'',src); FCShow.open1(); location.reload(); }}}); }
 /* a show made before the debrief was there: made again on this device from what the analysis kept, so nobody has to press RUN again. Only answers the director really gave go along (FCShow.oldAns). Then the debrief opens by itself, once */
@@ -6192,7 +6194,7 @@ function apsRender(){ const c=$('chkCard'), w=$('gdCard'), y=$('ytCard'); if(!c|
   else if(!GD.id) h+='<small class="gdnote">Share the folder as “Anyone with the link” in Google Drive, then paste its link here.</small>';
   w.innerHTML=h; w.querySelector('[data-a=gdl]').onclick=gdLink; const an=w.querySelector('[data-a=ana]'); if(an) an.onclick=()=>anaOpen(); [['anat','tempo'],['anap','part']].forEach(([a,m])=>{ const b=w.querySelector(`[data-a=${a}]`); if(b) b.onclick=()=>anaOpen(m); });
   w.querySelectorAll('.gdfh').forEach(b=>b.onclick=()=>{ const s=b.dataset.s; GD_SUBOPEN[s]=!GD_SUBOPEN[s]; apsRender(); });
-  w.querySelectorAll('input[data-f]').forEach(i=>i.onchange=()=>{ GD.sel[i.dataset.f]=i.checked; gdSave(); apsRender(); });
+  w.querySelectorAll('input[data-f]').forEach(i=>i.onchange=()=>{ GD.sel[i.dataset.f]=i.checked; gdSave(); apsRender(); if(window.FCSongs&&FCSongs.sync) FCSongs.sync(); });
   y.innerHTML='<div class="sl">YouTube Playlists</div>'+YTP.map(([k,nm])=>{ const p=YT[k]; return lkRow(nm,!p?'No playlist yet':p.vids?nOf(p.vids.length,'video')+(p.nw?` · <b class="ynw">${p.nw} NEW</b>`:'')+(p.hid?` · ${p.hid} private, can’t be shown`:''):'youtube.com/playlist?list='+gdEsc(p.id.slice(0,4))+'…',p?'CHANGE':'ADD LINK',k,YT_MSG[k],CHK_BUSY); }).join('');
   y.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>ytLink(b.dataset.a)); }
 // the account everything is saved to (fc-save.js), and the recording's line in Settings > Music
@@ -6542,7 +6544,7 @@ html body.turnPhone #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k1
   let up=nIH()>nIW(), due=!up, turned=0, ready=false; setTimeout(()=>{ ready=true; },150);
   const covered=()=>document.body.classList.contains('mobuild')||document.body.classList.contains('mufull')||!!document.querySelector('dialog[open]')||(window.moSheetBusy&&moSheetBusy())||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
   (function tick(){ requestAnimationFrame(tick);
-    const b=document.body, st=dlState(); b.classList.toggle('dLnone',st==='none'); b.classList.toggle('dLown',st==='own');
+    const b=document.body, st=dlState(); b.classList.toggle('dLnone',st==='none'); b.classList.toggle('dLown',st==='own'&&!(MU.on&&window.FCSongs&&FCSongs.on()));
     if(DL.on){ const t=st==='none'?'':fcChainName(); if(nm.dataset.t!==t){ nm.dataset.t=t; nm.innerHTML=t?songIcon(st==='own'?'':prefs.run)+'<span>'+c2Esc(t)+'</span>':''; } }
     if(!ready||!turnPhone()) return;
     const u=nIH()>nIW(); if(u!==up){ up=u; due=!u; turned=Date.now(); if(!u&&$('vHeard').textContent===TURN) $('vBan').hidden=true; }
@@ -6655,7 +6657,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=152;
+const APP_V=153;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6846,7 +6848,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
      html body #metDrPan:not(#zz#yy#xx){display:none!important}`;
     document.head.appendChild(css);
     const sh=document.createElement('div'); sh.id='moSheet';
-    sh.innerHTML='<div class="dim"></div><div class="sh"><div class="grab"></div><button id="moShBar"></button><div class="list" id="moShList"></div><div class="hint">Swipe down or tap the bar to close</div></div>';
+    sh.innerHTML='<div class="dim"></div><div class="sh"><div class="grab"></div><button id="moShBar"></button><div class="fx-seg omsw" id="moShSw" hidden><button data-v="s">SHOW</button><button data-v="o">OTHER MUSIC</button></div><div class="list" id="moShList"></div><div class="hint">Swipe down or tap the bar to close</div></div>';
     document.body.appendChild(sh);
     const dim=sh.querySelector('.dim'), pan=sh.querySelector('.sh'), sbar=$('moShBar'), list=$('moShList');
     let isOpen=false, y=0;
@@ -6867,22 +6869,28 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     const secs=id=>{ const [a,z]=rangeOf(id); return T(SETS[z].s)-T(SETS[a].s); };
     function runLook(id){ try{ const made=songMade(id); return {sub:c2Tm(secs(id)),made,where:id==='show'||songAuto(id)?'':songWhere(id),parts:id==='show'&&PARTS.length>1?PARTS.map(p=>[p.replace(/^Part\s*/i,''),Math.max(1,Math.round(secs('p:'+p)))]):null}; }
       catch(e){ console.warn(e); return {sub:''}; } }
-    const card=(attr,sel,name,o)=>'<div class="cc'+(sel?' sel':'')+'" '+attr+'><div class="r"><b>'+c2Esc(name)+'</b><span>'+c2Esc(o.sub)+'</span></div><div class="cs">'+(o.strip||'<i></i>')+'</div></div>';
+    const card=(attr,sel,name,o)=>'<div class="cc'+(o.cls||'')+(sel?' sel':'')+'" '+attr+'><div class="r"><b>'+c2Esc(name)+'</b><span>'+c2Esc(o.sub)+'</span></div>'+(o.d?'<div class="d">'+c2Esc(o.d)+'</div>':'')+(o.strip===' '?'':'<div class="cs">'+(o.strip||'<i></i>')+'</div>')+'</div>';
+    const songCard=(attr,sel,name,o)=>card(attr,sel,name,o.ch?{...look(o.ch),...o,...(o.tempo?{sub:c2Info(o.ch).n+' blocks · needs a tempo'}:{})}:o), SW=$('moShSw');
+    const side=()=>{ const F=window.FCSongs, h=!!(F&&F.has&&F.has()), o=h&&F.now(); SW.hidden=!h; SW.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='o')===o)); return o; };
+    SW.querySelectorAll('button').forEach(b=>b.onclick=()=>{ FCSongs.side=b.dataset.v; list.scrollTop=0; render(); });
+    window.moSheetPaint=()=>{ if(isOpen) render(); };
     window.showChains=runs; window.showLook=runLook;   // BUILD lists them too
     const song=(attr,sel,name,o,kid)=>'<div class="cc sg'+(kid?' kid':'')+(sel?' sel':'')+'" '+attr+'><div class="r">'+(o.made?CHAINI:'')+'<b>'+c2Esc(name)+'</b><span>'+c2Esc(o.sub)+'</span></div>'+(o.where?'<div class="d">'+c2Esc(o.where)+'</div>':'')+(o.parts?'<div class="pl">'+o.parts.map(([n,t])=>'<i style="flex:'+t+'"><em>'+c2Esc(n)+'</em></i>').join('')+'</div>':'')+'</div>';
     const gl=(t,x)=>'<div class="gl"><span>'+t+'</span>'+(x?'<small>'+x+'</small>':'')+'</div>';
     function render(){ rehPurge(); sbar.innerHTML='<i>'+DDN+'</i> '+LISTW+' <i>'+DDN+'</i>';
       const show=(id,kid)=>song('data-r="'+c2Esc(id)+'"',FC.metChain&&RUN.id===id,songName(id),runLook(id),kid),
-        own=(ch,kid)=>{ const i=CHS.list.indexOf(ch), o=look(ch), at='data-i="'+i+'"', on=FC.metChain&&!RUN.id&&i===CHS.sel; return METONLY?card(at,on,ch.name,o):song(at,on,ch.name,{made:1,sub:o.sub.split(' · ').pop()},kid); };
+        own=(ch,kid)=>{ const i=CHS.list.indexOf(ch), o=look(ch), at='data-i="'+i+'"', on=FC.metChain&&!RUN.id&&i===CHS.sel&&!(window.FCSongs&&FCSongs.on()); return METONLY?card(at,on,ch.name,o):song(at,on,ch.name,{made:1,sub:o.sub.split(' · ').pop()},kid); };
+      if(side()){ list.innerHTML=FCSongs.html(songCard)+(FC.metChain?'<button id="moUnl">⏏ Unload</button>':''); wire(); return; }
       const day=rehList(), all=CHS.list.filter(c=>!c.reh&&!c.sub), t=METONLY?{top:[],rest:all}:songTree(all), mine=t.rest.length>0;
       list.innerHTML=(day.length?gl('REHEARSAL',rehLabel(REH.day))+day.map(x=>x.s?show(x.s):own(x.c)).join(''):'')
         +(METONLY?'':gl(c2Esc(songShow().toUpperCase()))+t.top.map(x=>show(x.id)+x.kids.map(k=>k.c?own(k.c,1):show(k.id,1)).join('')).join(''))
         +(mine&&(!METONLY||day.length)?gl('PRACTICE'):'')+t.rest.map(c=>own(c)).join('')
         +(METONLY&&!mine&&!day.length?'<div class="none">No chains yet. Make one in BUILD.</div>':'')
         +(FC.metChain?'<button id="moUnl">⏏ Unload</button>':'');
-      list.querySelectorAll('.cc').forEach(r=>r.onclick=()=>{ if(r.dataset.r) metLoadRun(r.dataset.r); else metLoadChain(+r.dataset.i); close(); });
+      wire(); }
+    function wire(){ list.querySelectorAll('.cc').forEach(r=>r.onclick=()=>{ if(r.dataset.x) return; if(r.dataset.fo!=null){ FCSongs.flip(r.dataset.fo); render(); return; } if(r.dataset.o) FCSongs.load(r.dataset.o); else if(r.dataset.r) metLoadRun(r.dataset.r); else metLoadChain(+r.dataset.i); close(); });
       if($('moUnl')) $('moUnl').onclick=()=>{ metUnload(); close(); }; }
-    function open(){ render(); isOpen=true; sh.classList.add('open'); put(0,true); }
+    function open(){ if(window.FCSongs) FCSongs.side=null; render(); isOpen=true; sh.classList.add('open'); put(0,true); }
     function close(){ isOpen=false; sh.classList.remove('open'); put(full(),true); }
     window.moSheetOpen=open; window.moSheetClose=close; window.moSheetBusy=()=>isOpen;
     dim.onclick=close;
@@ -7154,14 +7162,16 @@ function spotSecs(){ const ORD=['Flute','Clarinet','Sax','Tenor Sax','Bari Sax',
     const l=localStorage.getItem('fc_spot'); pickSec(l?`${l} isn’t in the new drill.`:''); }; setTimeout(ask,300); });
   window.fcSpot={at:spot,pick:()=>pickSec(),nice,ui}; setTab('field'); })();
 </script>
-<script src="/fc-pages.js?v=152"></script>
-<script src="/fc-people.js?v=152"></script>
+<script src="/fc-pages.js?v=153"></script>
+<script src="/fc-people.js?v=153"></script>
 <script>FCPub.start(); FCStaff.start(); FCPub.onSent(()=>ssuPublish()); FCPub.onChange(()=>{ if(!$('ssu').hidden) ssuRender(); });</script>
-<script src="/fc-music.js?v=152"></script>
-<script src="/fc-rehearse.js?v=152"></script>
+<script src="/fc-songs.js?v=153"></script>
+<script>if(FCSongs.sync) FCSongs.paint=()=>{ if(window.moSheetPaint) moSheetPaint(); };</script>
+<script src="/fc-music.js?v=153"></script>
+<script src="/fc-rehearse.js?v=153"></script>
 <script>
 // a director signed in on this device: keep the setup and the show the same as on their other devices (fc-save.js). Everyone else never loads it
-if(!METONLY&&!STU&&!SBX.demo&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=152'; s.onload=acWatch; document.head.appendChild(s); }
+if(!METONLY&&!STU&&!SBX.demo&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=153'; s.onload=acWatch; document.head.appendChild(s); }
 </script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================
@@ -7271,9 +7281,9 @@ function strip(){ let s=document.getElementById('rmStrip');
   s.querySelector('button').onclick=()=>end(true); }
 // ---------- MAIN: publish what the remote needs to show, and press its own buttons for the remote ----------
 function pubState(){ if(RM.role!=='main'||!RM.linked) return;
-  const g=document.getElementById('fGo2'), st={bpm:(document.getElementById('dVal')||{}).textContent||'',go:g?g.textContent.trim():'',gc:g?g.className:'',ts:freeTs(),mc:!!FC.metChain,run:METONLY?'':runId(RUN.id),ad:METONLY?'':JSON.stringify(loadAdds()),chf:CHF,sel:CHS.sel,on:!!C2.on,cur:C2.on?C2.cur:-1,cue:C2.cueI==null?-1:C2.cueI,ttl:trTtl(),p:!METONLY&&RUN.id?(metLive()?PEND:Math.round(count*1000)/1000):null};
+  const g=document.getElementById('fGo2'), st={bpm:(document.getElementById('dVal')||{}).textContent||'',go:g?g.textContent.trim():'',gc:g?g.className:'',ts:freeTs(),mc:!!FC.metChain,run:METONLY?'':runId(RUN.id),ad:METONLY?'':JSON.stringify(loadAdds()),chf:CHF,sel:CHS.sel,om:!METONLY&&window.FCSongs&&FCSongs.on()?FCSongs.cur.id:null,on:!!C2.on,cur:C2.on?C2.cur:-1,cue:C2.cueI==null?-1:C2.cueI,ttl:trTtl(),p:!METONLY&&RUN.id?(metLive()?PEND:Math.round(count*1000)/1000):null};
   const j=JSON.stringify(st); if(j!==RM.last){ RM.last=j; api(RM.code,'/state','PUT',st).catch(()=>{}); }
-  const lj=JSON.stringify({blocks:LIB.blocks,chains:CHS.list,reh:REH}); if(lj!==RM.lib){ RM.lib=lj; api(RM.code,'/lib','PUT',{j:lj}).catch(()=>{}); } }
+  const lj=JSON.stringify({blocks:LIB.blocks,chains:CHS.list,reh:REH,...(st.om&&FCSongs.spec()?{om:FCSongs.spec()}:{})}); if(lj!==RM.lib){ RM.lib=lj; api(RM.code,'/lib','PUT',{j:lj}).catch(()=>{}); } }
 const q=s=>document.querySelector(s);
 function press(el){ if(el) el.click(); }
 function runCmd(c){ if(!c||!c.k) return; const v=c.v;
@@ -7294,13 +7304,14 @@ function runCmd(c){ if(!c||!c.k) return; const v=c.v;
   pubState(); }
 // ---------- REMOTE: show the main phone, send presses instead of playing ----------
 function applyLib(l){ let d; try{ d=JSON.parse(l.j); }catch(e){ return; } if(!d||!Array.isArray(d.chains)) return;
-  LIB.blocks.splice(0,LIB.blocks.length,...d.blocks); CHS.list.splice(0,CHS.list.length,...d.chains); REH.day=d.reh&&d.reh.day||''; REH.shows=d.reh&&Array.isArray(d.reh.shows)?d.reh.shows:[]; try{ c2RenderGrid(); }catch(e){} }
+  LIB.blocks.splice(0,LIB.blocks.length,...d.blocks); CHS.list.splice(0,CHS.list.length,...d.chains); RM.om=d.om||null; REH.day=d.reh&&d.reh.day||''; REH.shows=d.reh&&Array.isArray(d.reh.shows)?d.reh.shows:[]; try{ c2RenderGrid(); }catch(e){} }
 function applyState(st){
   // the main phone's added measures: load the show with the same ones, or a set picked here would be a different set there. end() puts this phone's own back
   if(!METONLY&&RM.borrowed&&st.ad&&st.ad!==JSON.stringify(loadAdds())) try{ sessionStorage.setItem('fc_rmadds',st.ad); if(JSON.stringify(loadAdds())===st.ad){ location.reload(); return; } }catch(e){}
   RM.st=st;
   if(st.mc&&st.run&&!METONLY){ if(runId(RUN.id)!==st.run||!FC.metChain) try{ metLoadRun(st.run,true); }catch(e){} }
-  else if(st.mc&&(!FC.metChain||RUN.id||CHS.sel!==st.sel)&&CHS.list[st.sel]) metLoadChain(st.sel);
+  else if(st.mc&&st.om&&!METONLY){ if(RM.om&&RM.om.id===st.om) FCSongs.guest(RM.om); }
+  else if(st.mc&&(!FC.metChain||RUN.id||CHS.sel!==st.sel||window.FCSongs&&FCSongs.on())&&CHS.list[st.sel]) metLoadChain(st.sel);
   else if(!st.mc&&FC.metChain) metUnload();
   if(st.mc&&st.chf) setCHF(st.chf);
   if(!METONLY&&st.p!=null&&RUN.id&&Math.abs(count-st.p)>1e-6) trTo(st.p);
