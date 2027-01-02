@@ -1,0 +1,37 @@
+/* What a new show needs before anyone uses it: its beats evened out, and the director's own work moved over from the show before it.
+   Rehearsal.html runs this when it opens a show, the setup (admin/index.html) right before it publishes one, so what is sent out is what the app itself would play. */
+/* THE MET STAYS EVEN: a show read from the files gets its beats evened out once, the first time it is opened (also one that was already on the device), and is kept that way (D.ev).
+   6/8 bars next to 3/4 bars of the same length are counted in 3 like them: the quarter note goes on, where the Met would click eighths (twice as fast).
+   Counts of the drill with no music of their own get a beat too (b[6]=1), where the Met would be silent. Nothing moves in time: every count stays where it is. */
+function evenBeats(D){ D.ev=1; const B=D.beats, st=D.steady; if(!B||!B.length) return; const t=c=>{ const i=Math.floor(c)-1, f=c-Math.floor(c), g=k=>k<0?st[0]+k*(st[1]-st[0]):k<st.length?st[k]:st[st.length-1]+(k-st.length+1)*(st[st.length-1]-st[st.length-2]); return g(i)+(g(i+1)-g(i))*f; };
+  const bars=[]; B.forEach(b=>{ const l=bars[bars.length-1]; if(l&&b[3]===l.n+1&&b[1]===l.mv&&b[2]===l.m&&Math.abs(b[0]-l.p-l.n)<1e-6) l.n++; else bars.push({p:b[0],n:b[3]===1?1:-99,mv:b[1],m:b[2],full:b[4],ts:b[5]}); });
+  bars.forEach(x=>{ x.ok=x.n===x.full; x.d=x.ok?t(x.p+x.n)-t(x.p):0; }); const six=x=>x.ok&&x.ts==='6/8'&&x.n===2, like=(x,y)=>y&&y.ok&&y.ts==='3/4'&&y.n===3&&y.mv===x.mv&&Math.abs(y.d/x.d-1)<.02;
+  for(let i=0;i<bars.length;i++) if(six(bars[i])){ let z=i; while(z+1<bars.length&&six(bars[z+1])&&bars[z+1].mv===bars[i].mv) z++; if(like(bars[i],bars[i-1])||like(bars[z],bars[z+1])) if(((D.ans||{}).six3||{}).v!=='2') for(let k=i;k<=z;k++) bars[k].in3=1; i=z; }
+  const in3=new Map(bars.filter(x=>x.in3).map(x=>[x.p,x])), has=new Set(B.map(b=>b[0])), out=[]; let skip=-1;
+  B.forEach(b=>{ if(in3.has(b[0])){ for(let k=0;k<3;k++) out.push([+(b[0]+k*2/3).toFixed(4),b[1],b[2],k+1,3,'3/4']); skip=b[0]+1; } else if(b[0]!==skip) out.push(b); });
+  const last=D.sets[D.sets.length-1].s, fill=[]; for(let c=D.sets[0].s+1;c<=last;c++) if(!has.has(c)){ const g=fill[fill.length-1]; if(g&&g.z===c-1) g.z=c; else fill.push({a:c,z:c}); }
+  fill.forEach(g=>{ const o=[...out].reverse().find(b=>b[0]<g.a), w=o||out.find(b=>b[0]>g.z), N=g.z-g.a+1, two3=o&&in3.has(Math.round(o[0]-(o[3]-1)*2/3))&&N%2===0, n=two3?N*1.5:N; g.b=[]; for(let k=0;k<n;k++) g.b.push([two3?+(g.a+k*2/3).toFixed(4):g.a+k,w[1],w[2],o?(o[3]+k)%w[4]+1:((k-n)%w[4]+w[4])%w[4]+1,w[4],w[5],1]); });
+  D.beats=out.concat(...fill.map(g=>g.b)).sort((a,b)=>a[0]-b[0]);
+  (D.mm||[]).forEach((m,i)=>{ if(!m||!i) return; const A=D.sets[i-1].s, Z=D.sets[i].s, l=bars.filter(x=>x.in3&&x.p+x.n>A+1&&x.p<=Z); if(!l.length) return; m.cv=1; const M=new Set(l.filter(x=>x.mv===m.mv).map(x=>x.m)); (m.ts||[]).forEach(q=>{ if(q[0]==='6/8'&&M.has(q[1])) q[0]='3/4'; }); if(m.bar===2){ m.bar=3; m.nb=Math.round(m.nb*1.5); } }); }
+function evenKeep(D){ if(D.ev) return; const L=localStorage, was=JSON.stringify({title:D.title,files:1,sets:D.sets.map(s=>({l:s.l,s:s.s,c:s.c,...(s.mus?{mus:1}:{})})),beats:D.beats.map(b=>b.slice(0,4)),rits:D.rits.map(r=>r.a)}), had=L.getItem('fc_showprev'); evenBeats(D);
+  // Show Setup's edits and the to-dos hold beat numbers: showCarry moves them over
+  try{ if(!had) L.setItem('fc_showprev',was); L.setItem('fc_show',JSON.stringify(D)); }catch(e){ if(!had) L.removeItem('fc_showprev'); console.warn(e); } }
+/* A new show in the place of the old one (fc-show.js save, a choice changed in Show Setup, or PUT IT BACK): the director's work moves over by the sets' names. Runs once, before anything reads that work.
+   fc_showprev = the show it was made on ('app': the one built in). Chains, the loaded run and the rehearsal's list hold set numbers; Show Setup's edits and the to-dos hold beat numbers; the rits hold counts. */
+function showCarry(N){ const L=localStorage, raw=L.getItem('fc_showprev'); if(!raw) return; L.removeItem('fc_showprev'); const J=k=>{ try{ return JSON.parse(L.getItem(k)||'null'); }catch(e){ return null; } }, W=(k,v)=>L.setItem(k,JSON.stringify(v)), lone=raw[0]==='!';   // '!': came with a save from another device, which already moved what goes along with the show
+  const O=raw.replace('!','')==='app'?(SBX.zero?null:window.FC_OLD_SHOW):JSON.parse(raw.replace('!','')); if(!O||!N) return; const own=D=>D.sets.filter(s=>!s.mus).map(s=>s.l).join();
+  if(own(O)!==own(N)){ if(!lone) ['rm_showed','rm_score','rm_rits','rm_added','rm_sections','rm_run','rm_anchors'].forEach(k=>L.removeItem(k)); return; }
+  const adds=(J('rm_added')||[]), names=D=>{ const l=D.sets.map(s=>s.l); adds.forEach(a=>{ const i=a.first?-1:l.indexOf(a.after); if(a.first||i>=0) l.splice(a.first?1:i+1,0,a.l); }); return l; }, on=names(O), nn=names(N), set=i=>{ for(let k=i;k>=0;k--){ const j=nn.indexOf(on[k]); if(j>=0) return j; } return 0; };
+  const id=v=>{ const m=/^v:(\d+):(\d+)$/.exec(v); return m?`v:${set(+m[1])}:${set(+m[2])}`:v; }, eq=on.join()===nn.join();
+  // a count of the old show in the new one: the same set, the same way into it
+  const at=p=>{ let i=O.sets.findIndex(s=>s.s>=p-1e-6); if(i<0) i=O.sets.length-1; let j=N.sets.findIndex(s=>s.l===O.sets[i].l); if(j<0) j=Math.max(0,N.sets.findIndex(s=>s.l===O.sets[Math.max(0,i-1)].l)); const a=i?O.sets[i-1].s:0, b=j?N.sets[j-1].s:0; return Math.min(N.sets[j].s,b+(p-a)); };
+  const tag=D=>{ const c={}; return D.beats.map(b=>{ const k=b[1]+'|'+b[2]+'|'+b[3]; c[k]=(c[k]||0)+1; return k+'|'+c[k]; }); }, both=O.files&&(N.fromFiles||N.files), nt=both?new Map(tag(N).map((k,i)=>[k,i])):null, ot=both?tag(O):null;
+  const beat=k=>{ k=+k; const b=O.beats[k]; if(!b) return k; if(nt&&nt.has(ot[k])) return nt.get(ot[k]); const p=at(b[0]); let j=N.beats.findIndex(x=>x[0]>=p-1e-6); return j<0?N.beats.length-1:j; }, key=k=>{ const m=/^(k|hL|h)(\d+)$/.exec(k); return m?m[1]+beat(m[2]):k; }, ov=o=>{ const x={}; for(const k in o) x[key(k)]=o[k]; return x; };
+  if(!lone){ const s=J('rm_sections'); if(Array.isArray(s)&&!eq) W('rm_sections',s.map(x=>({...x,a:set(x.a),b:set(x.b)})).filter(x=>x.a!==x.b));
+    const e=J('rm_showed'); if(e&&e.ov){ e.ov=ov(e.ov); (e.hist||[]).forEach(h=>{ if(h.key) h.key=key(h.key); if(!h.key&&h.before&&!h.add) h.before=ov(h.before); }); (e.vers||[]).forEach(v=>{ if(v.ov) v.ov=ov(v.ov); }); W('rm_showed',e); }
+    const r=J('rm_rits'); if(r){ const x={}; for(const k in r){ const q=at(+k); x[q]=r[k]; } W('rm_rits',x); } }
+  const pr=J('rm_prefs'); if(pr&&pr.run&&!eq){ pr.run=id(pr.run); W('rm_prefs',pr); } const run=L.getItem('rm_run'); if(run&&!eq) L.setItem('rm_run',id(run)); const h=J('fc_reh'); if(h&&h.shows&&!eq){ h.shows.forEach(x=>x.s=id(x.s)); W('fc_reh',h); }
+  const pl=J('fc_plan'); if(Array.isArray(pl)){ pl.forEach(x=>{ if(x.tie&&x.tie.s===(O.title||'')){ x.tie.s=N.title||''; if(typeof x.tie.k==='number') x.tie.k=beat(x.tie.k); } }); W('fc_plan',pl); } }
+// the setup's side: does both to the show that was just saved
+async function carryNow(){ const p=localStorage.getItem('fc_showprev'); if(!SBX.zero&&(p==='app'||p==='!app')&&!window.FC_OLD_SHOW) await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/old-show.js'; s.onload=ok; s.onerror=()=>no(new Error('The show before this one couldn’t be loaded. Check your signal and try again.')); document.head.append(s); });
+  const D=JSON.parse(localStorage.getItem('fc_show')); evenKeep(D); D.fromFiles=true; showCarry(D); }

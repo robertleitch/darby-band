@@ -1824,7 +1824,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=148" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=149" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -1869,7 +1869,7 @@ const SBX=(()=>{ const P=Storage.prototype, get=P.getItem, set=P.setItem, del=P.
     // START FRESH: only names that start with "demo:" go; in the Demo this page saves nothing more after that
     fresh(){ if(demo) off=true; clear(DP); },
     // START OVER: only the names in MINE go, and this page saves nothing more after that
-    wipe(){ if(demo) return; P.setItem=P.removeItem=function(){}; [localStorage,sessionStorage].forEach(s=>MINE.forEach(k=>del.call(s,k))); set.call(localStorage,'fc_zero','1'); try{ caches.delete('fc-ai'); }catch(e){}
+    wipe(){ if(demo) return; P.setItem=P.removeItem=function(){}; [localStorage,sessionStorage].forEach(s=>MINE.forEach(k=>del.call(s,k))); set.call(localStorage,'fc_zero','1'); try{ caches.delete('fc-ai'); caches.delete('fc-next'); }catch(e){}
       try{ const p=JSON.parse(get.call(localStorage,'rm_prefs')||'null'); if(p){ ['run','loop','show'].forEach(k=>delete p[k]); set.call(localStorage,'rm_prefs',JSON.stringify(p)); } }catch(e){} }}; })();
 // settings changed on the director's other device (fc-save.js): they go in here, before anything reads them, unless they were changed here since
 if(!SBX.demo) try{ const n='fc_pend:std', W=JSON.parse(SBX.raw.get(n)||'null'); if(W&&SBX.std('fc_acct')){ const P=JSON.parse(localStorage.getItem('rm_prefs')||'{}'), eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b); let p=0;
@@ -2162,8 +2162,8 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-drive.js?v=148"></script><script src="/fc-look.js?v=148"></script><script src="/fc-publish.js?v=148"></script><script src="/fc-staff.js?v=148"></script>
-<script>if(!SBX.demo&&!SBX.zero&&!JOINED) try{ const p=localStorage.getItem('fc_showprev'); if(!localStorage.getItem('fc_show')||p==='app'||p==='!app') document.write('<script src="/old-show.js?v=148"><\/script>'); }catch(e){}</script>
+<script src="/fc-drive.js?v=149"></script><script src="/fc-look.js?v=149"></script><script src="/fc-publish.js?v=149"></script><script src="/fc-carry.js?v=149"></script><script src="/fc-staff.js?v=149"></script>
+<script>if(!SBX.demo&&!SBX.zero&&!JOINED) try{ const p=localStorage.getItem('fc_showprev'); if(!localStorage.getItem('fc_show')||p==='app'||p==='!app') document.write('<script src="/old-show.js?v=149"><\/script>'); }catch(e){}</script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const SONGI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/></svg>';
@@ -2210,38 +2210,6 @@ const ZERO=SBX.zero||JOINED||!SBX.demo&&!EMBED||!SBX.demo&&!STU&&(()=>{ const j=
 function blankShow(){ const D=buildTestShow('120b:4@4/4'); D.title='No drill yet'; D.credit=''; D.perf=[]; D.mv=[{score:'',reh:[]}]; D.sets.forEach(s=>{ s.p='No drill'; s.m=s.i=s.n=''; }); return D; }
 // the show the analysis built from the band's own files (fc-show.js)
 function builtShow(){ try{ const D=JSON.parse(localStorage.getItem('fc_show')||'null'); if(!D||!D.sets||D.sets.length<2||!D.steady) return null; evenKeep(D); D.perf.forEach(p=>p.t=p.t.map(i=>D.tt[i]||'')); D.fromFiles=true; return D; }catch(e){ return null; } }
-/* THE MET STAYS EVEN: a show read from the files gets its beats evened out once, the first time it is opened (also one that was already on the device), and is kept that way (D.ev).
-   6/8 bars next to 3/4 bars of the same length are counted in 3 like them: the quarter note goes on, where the Met would click eighths (twice as fast).
-   Counts of the drill with no music of their own get a beat too (b[6]=1), where the Met would be silent. Nothing moves in time: every count stays where it is. */
-function evenBeats(D){ D.ev=1; const B=D.beats, st=D.steady; if(!B||!B.length) return; const t=c=>{ const i=Math.floor(c)-1, f=c-Math.floor(c), g=k=>k<0?st[0]+k*(st[1]-st[0]):k<st.length?st[k]:st[st.length-1]+(k-st.length+1)*(st[st.length-1]-st[st.length-2]); return g(i)+(g(i+1)-g(i))*f; };
-  const bars=[]; B.forEach(b=>{ const l=bars[bars.length-1]; if(l&&b[3]===l.n+1&&b[1]===l.mv&&b[2]===l.m&&Math.abs(b[0]-l.p-l.n)<1e-6) l.n++; else bars.push({p:b[0],n:b[3]===1?1:-99,mv:b[1],m:b[2],full:b[4],ts:b[5]}); });
-  bars.forEach(x=>{ x.ok=x.n===x.full; x.d=x.ok?t(x.p+x.n)-t(x.p):0; }); const six=x=>x.ok&&x.ts==='6/8'&&x.n===2, like=(x,y)=>y&&y.ok&&y.ts==='3/4'&&y.n===3&&y.mv===x.mv&&Math.abs(y.d/x.d-1)<.02;
-  for(let i=0;i<bars.length;i++) if(six(bars[i])){ let z=i; while(z+1<bars.length&&six(bars[z+1])&&bars[z+1].mv===bars[i].mv) z++; if(like(bars[i],bars[i-1])||like(bars[z],bars[z+1])) if(((D.ans||{}).six3||{}).v!=='2') for(let k=i;k<=z;k++) bars[k].in3=1; i=z; }
-  const in3=new Map(bars.filter(x=>x.in3).map(x=>[x.p,x])), has=new Set(B.map(b=>b[0])), out=[]; let skip=-1;
-  B.forEach(b=>{ if(in3.has(b[0])){ for(let k=0;k<3;k++) out.push([+(b[0]+k*2/3).toFixed(4),b[1],b[2],k+1,3,'3/4']); skip=b[0]+1; } else if(b[0]!==skip) out.push(b); });
-  const last=D.sets[D.sets.length-1].s, fill=[]; for(let c=D.sets[0].s+1;c<=last;c++) if(!has.has(c)){ const g=fill[fill.length-1]; if(g&&g.z===c-1) g.z=c; else fill.push({a:c,z:c}); }
-  fill.forEach(g=>{ const o=[...out].reverse().find(b=>b[0]<g.a), w=o||out.find(b=>b[0]>g.z), N=g.z-g.a+1, two3=o&&in3.has(Math.round(o[0]-(o[3]-1)*2/3))&&N%2===0, n=two3?N*1.5:N; g.b=[]; for(let k=0;k<n;k++) g.b.push([two3?+(g.a+k*2/3).toFixed(4):g.a+k,w[1],w[2],o?(o[3]+k)%w[4]+1:((k-n)%w[4]+w[4])%w[4]+1,w[4],w[5],1]); });
-  D.beats=out.concat(...fill.map(g=>g.b)).sort((a,b)=>a[0]-b[0]);
-  (D.mm||[]).forEach((m,i)=>{ if(!m||!i) return; const A=D.sets[i-1].s, Z=D.sets[i].s, l=bars.filter(x=>x.in3&&x.p+x.n>A+1&&x.p<=Z); if(!l.length) return; m.cv=1; const M=new Set(l.filter(x=>x.mv===m.mv).map(x=>x.m)); (m.ts||[]).forEach(q=>{ if(q[0]==='6/8'&&M.has(q[1])) q[0]='3/4'; }); if(m.bar===2){ m.bar=3; m.nb=Math.round(m.nb*1.5); } }); }
-function evenKeep(D){ if(D.ev) return; const L=localStorage, was=JSON.stringify({title:D.title,files:1,sets:D.sets.map(s=>({l:s.l,s:s.s,c:s.c,...(s.mus?{mus:1}:{})})),beats:D.beats.map(b=>b.slice(0,4)),rits:D.rits.map(r=>r.a)}), had=L.getItem('fc_showprev'); evenBeats(D);
-  // Show Setup's edits and the to-dos hold beat numbers: showCarry moves them over
-  try{ if(!had) L.setItem('fc_showprev',was); L.setItem('fc_show',JSON.stringify(D)); }catch(e){ if(!had) L.removeItem('fc_showprev'); console.warn(e); } }
-/* A new show in the place of the old one (fc-show.js save, a choice changed in Show Setup, or PUT IT BACK): the director's work moves over by the sets' names. Runs once, before anything reads that work.
-   fc_showprev = the show it was made on ('app': the one built in). Chains, the loaded run and the rehearsal's list hold set numbers; Show Setup's edits and the to-dos hold beat numbers; the rits hold counts. */
-function showCarry(N){ const L=localStorage, raw=L.getItem('fc_showprev'); if(!raw) return; L.removeItem('fc_showprev'); const J=k=>{ try{ return JSON.parse(L.getItem(k)||'null'); }catch(e){ return null; } }, W=(k,v)=>L.setItem(k,JSON.stringify(v)), lone=raw[0]==='!';   // '!': came with a save from another device, which already moved what goes along with the show
-  const O=raw.replace('!','')==='app'?(SBX.zero?null:EMBED):JSON.parse(raw.replace('!','')); if(!O||!N) return; const own=D=>D.sets.filter(s=>!s.mus).map(s=>s.l).join();
-  if(own(O)!==own(N)){ if(!lone) ['rm_showed','rm_score','rm_rits','rm_added','rm_sections','rm_run','rm_anchors'].forEach(k=>L.removeItem(k)); return; }
-  const adds=(J('rm_added')||[]), names=D=>{ const l=D.sets.map(s=>s.l); adds.forEach(a=>{ const i=a.first?-1:l.indexOf(a.after); if(a.first||i>=0) l.splice(a.first?1:i+1,0,a.l); }); return l; }, on=names(O), nn=names(N), set=i=>{ for(let k=i;k>=0;k--){ const j=nn.indexOf(on[k]); if(j>=0) return j; } return 0; };
-  const id=v=>{ const m=/^v:(\d+):(\d+)$/.exec(v); return m?`v:${set(+m[1])}:${set(+m[2])}`:v; }, eq=on.join()===nn.join();
-  // a count of the old show in the new one: the same set, the same way into it
-  const at=p=>{ let i=O.sets.findIndex(s=>s.s>=p-1e-6); if(i<0) i=O.sets.length-1; let j=N.sets.findIndex(s=>s.l===O.sets[i].l); if(j<0) j=Math.max(0,N.sets.findIndex(s=>s.l===O.sets[Math.max(0,i-1)].l)); const a=i?O.sets[i-1].s:0, b=j?N.sets[j-1].s:0; return Math.min(N.sets[j].s,b+(p-a)); };
-  const tag=D=>{ const c={}; return D.beats.map(b=>{ const k=b[1]+'|'+b[2]+'|'+b[3]; c[k]=(c[k]||0)+1; return k+'|'+c[k]; }); }, both=O.files&&(N.fromFiles||N.files), nt=both?new Map(tag(N).map((k,i)=>[k,i])):null, ot=both?tag(O):null;
-  const beat=k=>{ k=+k; const b=O.beats[k]; if(!b) return k; if(nt&&nt.has(ot[k])) return nt.get(ot[k]); const p=at(b[0]); let j=N.beats.findIndex(x=>x[0]>=p-1e-6); return j<0?N.beats.length-1:j; }, key=k=>{ const m=/^(k|hL|h)(\d+)$/.exec(k); return m?m[1]+beat(m[2]):k; }, ov=o=>{ const x={}; for(const k in o) x[key(k)]=o[k]; return x; };
-  if(!lone){ const s=J('rm_sections'); if(Array.isArray(s)&&!eq) W('rm_sections',s.map(x=>({...x,a:set(x.a),b:set(x.b)})).filter(x=>x.a!==x.b));
-    const e=J('rm_showed'); if(e&&e.ov){ e.ov=ov(e.ov); (e.hist||[]).forEach(h=>{ if(h.key) h.key=key(h.key); if(!h.key&&h.before&&!h.add) h.before=ov(h.before); }); (e.vers||[]).forEach(v=>{ if(v.ov) v.ov=ov(v.ov); }); W('rm_showed',e); }
-    const r=J('rm_rits'); if(r){ const x={}; for(const k in r){ const q=at(+k); x[q]=r[k]; } W('rm_rits',x); } }
-  const pr=J('rm_prefs'); if(pr&&pr.run&&!eq){ pr.run=id(pr.run); W('rm_prefs',pr); } const run=L.getItem('rm_run'); if(run&&!eq) L.setItem('rm_run',id(run)); const h=J('fc_reh'); if(h&&h.shows&&!eq){ h.shows.forEach(x=>x.s=id(x.s)); W('fc_reh',h); }
-  const pl=J('fc_plan'); if(Array.isArray(pl)){ pl.forEach(x=>{ if(x.tie&&x.tie.s===(O.title||'')){ x.tie.s=N.title||''; if(typeof x.tie.k==='number') x.tie.k=beat(x.tie.k); } }); W('fc_plan',pl); } }
 const D=(()=>{ try{ if(TEST_SRC) return buildTestShow(TEST_SRC); const b=builtShow(); try{ showCarry(b||EMBED); }catch(e){ console.warn(e); } if(b) return applyAdds(b); if(ZERO||!EMBED) return blankShow(); }catch(e){ try{localStorage.removeItem('rm_testshow');}catch(_){} }
   return ZERO||!EMBED?blankShow():applyAdds(EMBED); })();
 /* ADD MEASURES (Show Setup): extra measures the director adds, kept on the device as a list and applied to the show before anything else is built.
@@ -4075,6 +4043,13 @@ noteFlag=function(i){ const txt=noteText(i); $('edge').classList.toggle('note',!
 noteChip.onclick=e=>{ e.stopPropagation(); if(e.target.closest('.nc')){ debriefOpen(SETS[chipSet].l); return; } $('notePeek').hidden?peekOpen(chipSet):peekClose(); };
 $('notePeek').onclick=()=>{ peekClose(); setUI('side',true); };
 document.addEventListener('pointerdown',e=>{ if(!$('notePeek').hidden&&!e.target.closest('#notePeek,#noteChip')) peekClose(); },true);
+// a move or a note that is cut off on the screen says MORE, and a tap opens all of it. Students too
+function noteFull(i){ const s=SETS[i], e=x=>String(x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]), P=(x,c)=>x.split(/\n| · /).map(l=>l.trim().replace(/^\*/,'')).filter(Boolean).map(l=>`<p class="nf${c}">${e(l)}</p>`).join(''), n=noteText(i);
+  const o=FCLook.popup(`<div class="lb">${e($('moveHead').textContent)}</div><div class="nfs">${P(s.i||'','')}${n?`<p class="nf nh">Notes</p>${P(n,'')}`:''}</div><button class="go">OK</button>`,()=>{}); o.querySelector('.go').onclick=()=>o.fcEnd(null); }
+(function cutTick(){ const big=e=>e&&e.getClientRects().length>0&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+4), d=$('dLnx'), u=$('upCard');
+  if(d&&!d.fcN){ d.fcN=1; d.addEventListener('click',e=>{ if(d.classList.contains('cut')){ e.stopPropagation(); noteFull(cur); } }); } if(u&&!u.fcN){ u.fcN=1; u.addEventListener('click',()=>{ if(u.classList.contains('cut')) noteFull(cur); }); }
+  if(d){ const k=d.textContent+d.clientWidth; if(d.fcK!==k){ d.fcK=k; d.classList.remove('cut'); d.classList.toggle('cut',/ · /.test(d.textContent)&&big(d)); } } if(u){ const k=u.textContent+u.clientWidth+u.clientHeight; if(u.fcK!==k){ u.fcK=k; u.classList.remove('cut'); u.classList.toggle('cut',[...u.children].some(big)); } }
+  setTimeout(cutTick,250); })();
 (function chipPlace(){ requestAnimationFrame(chipPlace); if(noteChip.hidden) return;
   const showIt=view==='drill'||(view==='met'&&!freeOn); noteChip.style.display=showIt?'':'none'; if(!showIt) return;
   const st=$('stage').getBoundingClientRect(), fw=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fw'))||st.width, fh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fh'))||st.height;
@@ -6169,9 +6144,9 @@ async function chkNew(only){ if(CHK_BUSY) return; CHK_BUSY=true; CHK_MSG=''; aps
   apsRender();
   if(ZERO&&!D.fromFiles&&APS&&!GD.asked&&GD.id&&!GD_MSG&&((GD.files.Drill||[]).length||(GD.files['Show Music']||[]).length)){ GD.asked=true; gdSave(); anaOpen(); } }
 // the show analysis (fc-show.js): loaded the first time it is needed. A new band's first files open it by themselves
-let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=148'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
-async function anaOpen(){ try{ await anaLib(); }catch(e){ FCLook.tell('The show analysis needs the internet. Check the connection and try again.'); return; } if(playing) stop(); const use=k=>(GD.files[k]||[]).filter(f=>GD.sel[f.id]);
-  FCShow.open({files:{Drill:use('Drill'),'Show Music':use('Show Music')},band:BR.name,logo:BR.logo||SCH_LOGO,end:{say:'This takes the place of the show in the app now. Your chains, plans and recordings stay.',label:'Open the show',go:(D,src)=>{ FCShow.save(D,'',src); FCShow.open1(); location.reload(); }}}); }
+let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=149'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
+async function anaOpen(mode){ try{ await anaLib(); }catch(e){ FCLook.tell('The show analysis needs the internet. Check the connection and try again.'); return; } if(playing) stop(); const use=k=>(GD.files[k]||[]).filter(f=>GD.sel[f.id]);
+  FCShow.open({mode:mode||'show',files:{Drill:use('Drill'),'Show Music':use('Show Music')},band:BR.name,logo:BR.logo||SCH_LOGO,end:{say:'This takes the place of the show in the app now. Your chains, plans and recordings stay.',label:'Open the show',go:(D,src)=>{ FCShow.save(D,'',src); FCShow.open1(); location.reload(); }}}); }
 /* a show made before the debrief was there: made again on this device from what the analysis kept, so nobody has to press RUN again. Only answers the director really gave go along (FCShow.oldAns). Then the debrief opens by itself, once */
 addEventListener('load',()=>setTimeout(async()=>{ const L=localStorage; try{ if(STU||METONLY||!D.fromFiles||rehRemote()) return; if(D.deb&&(SBX.demo||D.dv===3||!L.getItem('fc_showsrc'))){ const at=L.getItem('rm_debat'); L.removeItem('rm_debat'); const k=at?SETS.findIndex(s=>s.l===at):-1; if(k>=0){ if(FC.mode!=='field') fcMode('field'); if(!(isPhoneDev()&&innerHeight>innerWidth)) fcGo('drill'); goSet(k); } if(L.getItem('rm_debnew')){ L.removeItem('rm_debnew'); if(debOpen().length) debriefOpen('',1); } return; }
   const src=L.getItem('fc_showsrc'); if(!src||playing||testing) return; await anaLib(); const had=!!D.deb, a=had?{ans:{...D.ans},hist:SHOWED.hist}:FCShow.oldAns(SHOWED.hist), R=await FCShow.rebuild(src,JSON.parse(L.getItem('fc_show')),a.ans), bad=FCShow.gate(R.D); if(playing||testing) return; if(bad.length){ console.warn('debrief',bad); return; }
@@ -6205,10 +6180,10 @@ function apsRender(){ const c=$('chkCard'), w=$('gdCard'), y=$('ytCard'); if(!c|
       if(GD_SUBOPEN['Other Music']){ h+=fi(o.filter(f=>!f.sub),1,sb.length?'':'Other Music'); sb.forEach(s=>{ const fs=o.filter(f=>f.sub===s), k='o:'+s; h+=fh(k,s,fs,2)+(GD_SUBOPEN[k]?fi(fs,2,gdEsc(s)):''); }); } }
     h+=fh('Audio','Audio',F('Audio'),0)+(GD_SUBOPEN.Audio?fi(F('Audio'),0,'Audio'):'')+'</div>';
     if((GD.miss||[]).length) h+=`<small class="gdnote">No ${GD.miss.join(' or ')} folder in it yet. Make one in Google Drive with that name.</small>`;
-    if(F('Drill').length||F('Show Music').length) h+=lkRow('Show analysis',D.fromFiles?'The app plays the show built from these files':'Reads the drill and scores and sets up the show','ANALYZE','ana','',CHK_BUSY);
+    if(F('Drill').length||F('Show Music').length) h+=lkRow('Show analysis',D.fromFiles?'The app plays the show built from these files':'Reads the drill and scores and sets up the show','ANALYZE','ana','',CHK_BUSY); if(F('Show Music').length) h+=lkRow('Tempos and holds','Score tempos and drill counts, set by set','CHECK','anat','',CHK_BUSY)+lkRow('One part or section','Range, busy spots, rests and where they move','LOOK','anap','',CHK_BUSY);
   }
   else if(!GD.id) h+='<small class="gdnote">Share the folder as “Anyone with the link” in Google Drive, then paste its link here.</small>';
-  w.innerHTML=h; w.querySelector('[data-a=gdl]').onclick=gdLink; const an=w.querySelector('[data-a=ana]'); if(an) an.onclick=()=>anaOpen();
+  w.innerHTML=h; w.querySelector('[data-a=gdl]').onclick=gdLink; const an=w.querySelector('[data-a=ana]'); if(an) an.onclick=()=>anaOpen(); [['anat','tempo'],['anap','part']].forEach(([a,m])=>{ const b=w.querySelector(`[data-a=${a}]`); if(b) b.onclick=()=>anaOpen(m); });
   w.querySelectorAll('.gdfh').forEach(b=>b.onclick=()=>{ const s=b.dataset.s; GD_SUBOPEN[s]=!GD_SUBOPEN[s]; apsRender(); });
   w.querySelectorAll('input[data-f]').forEach(i=>i.onchange=()=>{ GD.sel[i.dataset.f]=i.checked; gdSave(); apsRender(); });
   y.innerHTML='<div class="sl">YouTube Playlists</div>'+YTP.map(([k,nm])=>{ const p=YT[k]; return lkRow(nm,!p?'No playlist yet':p.vids?nOf(p.vids.length,'video')+(p.nw?` · <b class="ynw">${p.nw} NEW</b>`:'')+(p.hid?` · ${p.hid} private, can’t be shown`:''):'youtube.com/playlist?list='+gdEsc(p.id.slice(0,4))+'…',p?'CHANGE':'ADD LINK',k,YT_MSG[k],CHK_BUSY); }).join('');
@@ -6632,7 +6607,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=148;
+const APP_V=149;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -7131,14 +7106,14 @@ function spotSecs(){ const ORD=['Flute','Clarinet','Sax','Tenor Sax','Bari Sax',
     const l=localStorage.getItem('fc_spot'); pickSec(l?`${l} isn’t in the new drill.`:''); }; setTimeout(ask,300); });
   window.fcSpot={at:spot,pick:()=>pickSec(),nice,ui}; setTab('field'); })();
 </script>
-<script src="/fc-pages.js?v=148"></script>
-<script src="/fc-people.js?v=148"></script>
+<script src="/fc-pages.js?v=149"></script>
+<script src="/fc-people.js?v=149"></script>
 <script>FCPub.start(); FCStaff.start(); FCPub.onSent(()=>ssuPublish()); FCPub.onChange(()=>{ if(!$('ssu').hidden) ssuRender(); });</script>
-<script src="/fc-music.js?v=148"></script>
-<script src="/fc-rehearse.js?v=148"></script>
+<script src="/fc-music.js?v=149"></script>
+<script src="/fc-rehearse.js?v=149"></script>
 <script>
 // a director signed in on this device: keep the setup and the show the same as on their other devices (fc-save.js). Everyone else never loads it
-if(!METONLY&&!STU&&!SBX.demo&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=148'; s.onload=acWatch; document.head.appendChild(s); }
+if(!METONLY&&!STU&&!SBX.demo&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=149'; s.onload=acWatch; document.head.appendChild(s); }
 </script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================
