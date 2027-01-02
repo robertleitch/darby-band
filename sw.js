@@ -6,7 +6,7 @@ const CORE=['/','/m/info.json','/m/glyphs.json','/m/notes.json','/pwa.js','/mani
 /* FIELD COMMANDER WITH NO SERVICE. A version is saved whole or not at all, so a page never meets another version's scripts, and it opens from here when the signal is gone or too weak to answer.
    These files come from the saved copy without asking the network. So a change to ANY of them needs the next version number (APP_V and every ?v=), or phones never see it. tools/offline-check.js looks after that and after files missing here. */
 const PAGES=['/Rehearsal.html','/admin/'];
-const FILES=['/fc-met.js','/fc-look.js','/fc-drive.js','/fc-save.js','/fc-publish.js','/fc-carry.js','/fc-staff.js','/fc-people.js','/fc-qr.js','/fc-pages.js','/fc-pages-work.js','/fc-music.js','/fc-rehearse.js','/fc-show.js','/fc-ai.js','/fc-movie.js',
+const FILES=['/fc-met.js','/fc-look.js','/fc-drive.js','/fc-save.js','/fc-publish.js','/fc-carry.js','/fc-staff.js','/fc-people.js','/fc-qr.js','/fc-pages.js','/fc-pages-work.js','/fc-music.js','/fc-songs.js','/fc-rehearse.js','/fc-show.js','/fc-ai.js','/fc-movie.js',
   '/leipzig.woff2','/fc-head.woff2','/fc-text-400.woff2','/fc-text-500.woff2','/fc-text-600.woff2','/c/','/join/','/admin/fc.webmanifest','/admin/fc-join.webmanifest','/admin/fc-icon-180.png','/admin/fc-icon-192.png','/admin/fc-icon-512.png'];
 const PATIENCE=3000;   // how long an opening app waits for a signal that says it is there, before it opens the saved copy
 let weakAt=0;   // it was just too weak: the next page (the opening screen hands over to the show) doesn't wait again
@@ -29,7 +29,7 @@ const save=()=>saving||(saving=(async()=>{ const pg=await Promise.all(PAGES.map(
 const within=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('too slow')),ms))]);
 // the app is opened: the newest version when the signal is good, else the saved one
 async function openPage(e,path){ const [have]=await versions(), saved=async()=>have&&await have.c.match(at(path)); const old=async()=>await saved()||await (await caches.open(CACHE)).match(at(path)), can=!!await old();
-  let x=null; if(!can||navigator.onLine!==false&&Date.now()-weakAt>20000) try{ x=await load(path,can?PATIENCE:60000); }catch(err){ weakAt=Date.now(); }
+  let x=null; const t0=Date.now(); if(!can||navigator.onLine!==false&&Date.now()-weakAt>20000) try{ x=await load(path,can?PATIENCE:60000); }catch(err){ if(Date.now()-t0>2000) weakAt=Date.now(); }
   if(x&&x.redirected) return Response.redirect(x.url,302); const v=x&&x.ok?verOf(textOf(x)):0;
   if(!v){ const r=await old(); if(r) return r; if(x) return new Response(x.body,{status:x.status,headers:{'content-type':x.type}}); throw new Error('no signal'); }
   if(have&&v<have.v) return saved(); if(have&&v===have.v){ await keep(have.c,path,x).catch(()=>{}); return asPage(textOf(x)); }

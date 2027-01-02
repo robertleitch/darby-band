@@ -31,9 +31,11 @@ function posBuild(){ if(POS) return POS; HAS=OWN?!!MUS&&MUS.mv.some(Boolean):!!M
 const spanOf=(l,ends)=>{ const r=[]; l.forEach(q=>{ const x=r[r.length-1]; if(x&&x.mv===q.mv) x.z=q.n; else r.push({mv:q.mv,a:q.n,z:q.n}); }); return r.map(x=>{ const z=ends&&x.mv==='m5'&&x.z>=21?26:x.z; return x.a===z?String(z):x.a+'–'+z; }); };   // the last page goes on to m. 26 after the drill's last beat
 window.fcMuWhere=(a,z,bare)=>{ const l=posBuild(); if(!HAS) return ''; const A=SETS[a].s, B=SETS[z].s, r=spanOf(l.filter(btIn(A,B)),!bare); return bare?r.join(', '):r.map(x=>'m. '+x).join(', then '); };
 window.fcMuBars=(j1,j2)=>{ const l=posBuild(); return HAS?spanOf(l.filter(q=>q.j!=null&&q.j>=j1&&q.j<=j2)).join(', '):''; };
+/* a song from OTHER MUSIC (fc-songs.js) has its own measures and place: isO = this name is a song's score */
+const sgNow=()=>window.FCSongs&&FCSongs.on(), isO=mv=>String(mv).startsWith('om:'), has=()=>HAS||!!sgNow();
 const lastPos=c=>{ const a=posBuild(); let lo=-1, hi=a.length; while(hi-lo>1){ const m=(lo+hi)>>1; if(a[m].p<=c+1e-6) lo=m; else hi=m; } return lo; };
 // where the music is now: the sounding beat while it plays, else the beat PLAY would start on
-function where(){ const a=posBuild(); let live=false, c=count, ci=false, gap=!metLive();
+function where(){ if(sgNow()) return FCSongs.where(); const a=posBuild(); let live=false, c=count, ci=false, gap=!metLive();
   if(metLive()&&ac){ const now=vNow(); let e=null; for(const x of tLog){ if(x.t<=now) e=x; else break; }
     if(e&&!e.ci){ live=true; const r=metPos(); if(r) c=r.p; else if(e.hold){ let i=a.findIndex(q=>q.j!=null&&q.p>count+1e-6); const p1=i<0?LAST:a[i].p; if(i<0) i=a.length; while(i>0&&a[i-1].j==null) i--; const p0=a[i]&&a[i].j==null?a[i].p:Math.min(count,p1); gap=true; c=p0+Math.max(0,Math.min(.999,(now-e.t)/(e.dur||1)))*(p1-p0); } }
     else ci=true, c=C2.startP!=null?C2.startP:SETS[RUN.a].s; }
@@ -42,7 +44,7 @@ function where(){ const a=posBuild(); let live=false, c=count, ci=false, gap=!me
   return {q:a[i],live,ci,c}; }
 window.fcWhere=where;
 const runId=()=>FC.metChain&&RUN.id?RUN.id:prefs.run||'show';
-function span(q){ const f=id=>{ const r=rangeOf(id), A=SETS[r[0]].s, B=SETS[r[1]].s; return posBuild().filter(btIn(A,B)); }; let l=[]; try{ l=f(runId()); }catch(e){} if(!l.length||(q&&!l.includes(q))) l=f('show'); return l; }
+function span(q){ const sg=sgNow(); if(sg) return sg.pos; const f=id=>{ const r=rangeOf(id), A=SETS[r[0]].s, B=SETS[r[1]].s; return posBuild().filter(btIn(A,B)); }; let l=[]; try{ l=f(runId()); }catch(e){} if(!l.length||(q&&!l.includes(q))) l=f('show'); return l; }
 
 /* ---------- the files ---------- */
 const FILES={}, MUV=120; let INFO=null, busyFiles=0;
@@ -50,15 +52,15 @@ function muGet(name){ return FILES[name]||(FILES[name]=fetch(`/m/${name}.json?v=
 const GL={}; let glSvg=null;
 const shapes=g=>{ let h=''; for(const k in g) if(!GL[k]){ GL[k]=g[k]; h+=`<path id="mg${k}" transform="scale(1,-1)" d="${g[k]}"/>`; } if(h) glSvg.querySelector('defs').insertAdjacentHTML('beforeend',h); };
 // one instrument's pages, or the score's, in one part of the show. OWN: kept (or drawn now) by fc-pages.js
-const ownGet=(mv,kind,W)=>{ const n=mv+kind+W; return FILES[n]||(FILES[n]=FCPages.get(MUS.mv[sNo(mv)],kind,W).then(o=>{ shapes(o.g); return o.s; }).catch(e=>{ delete FILES[n]; throw e; })); };
-const scoreOf=(mv,fam,W)=>OWN?MUS.mv[sNo(mv)]?ownGet(mv,fam,W):null:muGet(`score-${mv}-${fam}-${W}`), partOf=async(mv,p,W)=>OWN?ownGet(mv,'p'+p[5],W):(await muGet(`${p[2]}-${W}`))[mv][p[0]];
+const ownGet=(mv,kind,W)=>{ const n=mv+kind+W; return FILES[n]||(FILES[n]=FCPages.get(isO(mv)?sgNow().pg:MUS.mv[sNo(mv)],kind,W).then(o=>{ shapes(o.g); return o.s; }).catch(e=>{ delete FILES[n]; throw e; })); };
+const scoreOf=(mv,fam,W)=>isO(mv)?ownGet(mv,fam,W):OWN?MUS.mv[sNo(mv)]?ownGet(mv,fam,W):null:muGet(`score-${mv}-${fam}-${W}`), partOf=async(mv,p,W)=>OWN||isO(mv)?ownGet(mv,'p'+p[5],W):(await muGet(`${p[2]}-${W}`))[mv][p[0]];
 async function base(){ if(INFO) return; if(OWN){ glSvg=mk('div','muGl','<svg width="0" height="0" aria-hidden="true"><defs></defs></svg>',b); const I={}; MUS.mv.forEach((S,k)=>I['s'+k]=S?{first:S.first,last:S.last,marks:S.marks,parts:MUS.lines[k]}:{first:0,last:0,marks:[],parts:[]}); INFO=I; return; }
   const [i,g]=await Promise.all([muGet('info'),muGet('glyphs')]); Object.assign(GL,g);
   glSvg=mk('div','muGl','<svg width="0" height="0" aria-hidden="true"><defs>'+Object.keys(g).map(k=>`<path id="mg${k}" transform="scale(1,-1)" d="${g[k]}"/>`).join('')+'</defs></svg>',b); INFO=i; }
 const FAMS=[['full','FULL SCORE'],['w','WOODWINDS'],['b','BRASS'],['d','DRUMLINE'],['f','FRONT']], HEADS=[['w','WOODWINDS'],['b','BRASS'],['d','DRUMLINE'],['s','SOLO'],['f','FRONT ENSEMBLE'],['pdf','PDF PAGES']];
 // a line that is not in every part of the show: the one that plays in its place
 const STAND={ts2:'ts',as:'as12',fl:'fl12',cl:'cl12',bcl:'cl12',hn2:'hn1',tps:'tp1',tbs:'tb1'};
-const partIn=(mv,id)=>{ if(OWN) return FCPages.lineIn(MUS,sNo(mv),id); const l=INFO[mv].parts; return l.find(x=>x[0]===id)||l.find(x=>x[0]===STAND[id])||null; };
+const partIn=(mv,id)=>{ if(isO(mv)) return (INFO[mv]?INFO[mv].parts:[]).find(x=>x[0]===id)||null; if(OWN) return FCPages.lineIn(MUS,sNo(mv),id); const l=INFO[mv].parts; return l.find(x=>x[0]===id)||l.find(x=>x[0]===STAND[id])||null; };
 const PW=[950,1700,2150,2550], near=(ws,px,want)=>ws.reduce((x,y)=>Math.abs(72*px/y-want)<Math.abs(72*px/x-want)?y:x);
 
 /* ---------- drawing one line of music ---------- */
@@ -103,7 +105,7 @@ class Sheet{ constructor(host){ this.host=host; this.key=''; this.want=''; this.
   // view: {score:'full'|'w'|... } or {part:id}.  l = the bars to show
   async set(key,view,l,px,small,done){ if(this.want===key) return; this.want=key;
     const r=[]; for(const q of l){ let x=r.find(o=>o.mv===q.mv); if(!x) r.push(x={mv:q.mv,a:q.n,z:q.n}); x.a=Math.min(x.a,q.n); x.z=Math.max(x.z,q.n); }
-    r.forEach(x=>{ if(OWN?x.a===INFO[x.mv].first+1:x.a===1) x.a=OWN?INFO[x.mv].first:0; if(x.z>=INFO[x.mv].last-3||(x.mv==='m5'&&x.z>=21)) x.z=INFO[x.mv].last; });
+    r.forEach(x=>{ const own=OWN||isO(x.mv); if(own?x.a===INFO[x.mv].first+1:x.a===1) x.a=own?INFO[x.mv].first:0; if(x.z>=INFO[x.mv].last-3||(x.mv==='m5'&&x.z>=21)) x.z=INFO[x.mv].last; });
     const got=await Promise.all(r.map(async x=>{ if(view.score){ const ws=view.score==='full'?[5000,6700,8000]:[3000,4200], W=near(ws,px,view.score==='full'?11:20); return [x,W,await scoreOf(x.mv,view.score,W)]; }
       const p=partIn(x.mv,view.part), W=near(PW,px,small?28:33); return [x,W,p?await partOf(x.mv,p,W):null,p]; }));
     if(this.want!==key) return; this.key=key; this.clear(); this.sys=[]; let y=0; const none=[];
@@ -281,10 +283,10 @@ const SEC={Flute:'flute',Clarinet:'clarinet',Sax:'alto','Tenor Sax':'tenorsax','
 const ONE=STU&&!(window.FCStaff&&FCStaff.on);   // a student: only their own section's parts. An instructor picks from all of them
 function mySec(){ const ct=lsGet('fc_cat'); if(ct&&ct!=='front') return 'any'; if(lsGet('fc_front')) return 'front'; const k=window.fcSpot?fcSpot.at():-1; if(OWN) return k<0?null:MUS&&MUS.who[P[k].n]||'none'; return k<0?null:SEC[P[k].n]||'none'; }
 // every line there is (for a student: the section's), named as in the part of the show you are in
-function lines(mv,l){ const sec=ONE?mySec():null, out=[], order=[mv,...KEY.filter(k=>k!==mv&&(!l||l.some(q=>q.mv===k)))]; if(STU) KEY.forEach(k=>{ if(!order.includes(k)) order.push(k); });
+function lines(mv,l){ if(isO(mv)) return INFO[mv]?INFO[mv].parts:[]; const sec=ONE?mySec():null, out=[], order=[mv,...KEY.filter(k=>k!==mv&&(!l||l.some(q=>q.mv===k)))]; if(STU) KEY.forEach(k=>{ if(!order.includes(k)) order.push(k); });
   order.forEach(k=>INFO[k].parts.forEach(p=>{ if((!ONE||sec==='any'||p[2]===sec)&&!out.some(o=>o[0]===p[0])) out.push(p); }));
   const at=p=>{ for(const k of KEY.slice().reverse()){ const i=INFO[k].parts.findIndex(x=>x[0]===p[0]); if(i>=0) return i; } }; return out.sort((x,y)=>at(x)-at(y)); }
-function myPart(mv){ const id=lsGet('fc_mpart'), l=lines(mv); if(l.some(p=>p[0]===id)) return id; return ONE?(l.length===1?l[0][0]:null):OWN?l.length?l[0][0]:null:'tp1'; }
+function myPart(mv){ const id=lsGet('fc_mpart'), l=lines(mv); if(l.some(p=>p[0]===id)) return id; if(isO(mv)){ let s=null; for(const k of KEY){ const q=id&&INFO[k]&&INFO[k].parts.find(x=>x[0]===id); if(q) s=q; } return ((s&&(l.find(p=>p[1]===s[1])||l.find(p=>p[2]===s[2])))||l[0]||[null])[0]; } return ONE?(l.length===1?l[0][0]:null):OWN?l.length?l[0][0]:null:'tp1'; }
 const partName=(mv,id)=>{ const p=partIn(mv,id); if(p) return p[1]; for(const k of KEY){ const q=INFO[k].parts.find(x=>x[0]===id); if(q) return q[1]; } return ''; };
 function pickPart(l,now,done){ if(ONE){ const o=FCLook.popup(`<div class="lb big">${mySec()==='any'?'Which part do you want to see?':'Which part do you play?'}</div><p class="sub">You can change it any time from the button on your music.</p><div class="gr" style="--n:2">${l.map((p,i)=>`<button data-i="${i}" class="${p[0]===now?'go':''}">${c2Esc(p[1])}</button>`).join('')}</div>`,()=>{});
     o.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{ const p=l[+e.dataset.i]; o.fcEnd(null); lsSet('fc_mpart',p[0]); done&&done(p[0]); }); return; }
@@ -296,12 +298,12 @@ function pickPart(l,now,done){ if(ONE){ const o=FCLook.popup(`<div class="lb big
 let mKey='';
 function msg(k,t,p,bt,f){ if(mKey===k) return; mKey=k; M.hidden=!k; S.style.visibility=k?'hidden':''; if(!k) return; M.innerHTML=`<b>${t}</b><p>${p}</p>`; if(bt){ const e=mk('button','',`<span>${bt}</span>`,M); e.className='mubt act'; e.onclick=f; } }
 const EMPTY=['empty','Nothing loaded','Pick a song and its music shows here.','Songs',()=>moSheetOpen()], none=()=>unl()&&!playing&&!metLive()?EMPTY:null;
-function problem(){ if(!HAS) return ['none','No music for this show yet',STU?'Your director hasn’t added the scores yet.':OWN?'Put the scores (MusicXML files) in Show Music, then press RUN.':'This show has no scores.'];
+function problem(){ const sg=sgNow(); if(sg) return sg.pg?null:['none','No music on this phone','The song plays on the Met.']; if(!HAS) return ['none','No music for this show yet',STU?'Your director hasn’t added the scores yet.':OWN?'Put the scores (MusicXML files) in Show Music, then press RUN.':'This show has no scores.'];
   if(!ONE) return none(); const s=mySec(); if(!s) return ['spot','No drill spot picked','Pick yours in Settings and your music shows here.','Pick my spot',()=>fcSpot.pick()];
   if(s==='none') return ['guard',c2Esc(P[fcSpot.at()].n)+' has no music','Switch Rehearsal to Drill in Settings to see the field.']; return none(); }
 
 /* ---------- music that is only a PDF: its pages as they are, one under the other. Nothing follows the met ---------- */
-const PDFS=(MUS&&MUS.pdf||[]).flatMap(f=>f.w.map(w=>({id:`pdf:${f.h}:${w[1]}`,h:f.h,a:w[1],z:w[2],n:w[0]?w[0]+', '+(f.part||f.n):f.n}))), pdfNow=()=>{ if(!PDFS.length||STU) return null; const x=PDFS.find(x=>x.id===lsGet('fc_mpart')); return x&&(!HAS||phone()||V.view==='part')?x:HAS?null:PDFS[0]; };
+const PDFS=(MUS&&MUS.pdf||[]).flatMap(f=>f.w.map(w=>({id:`pdf:${f.h}:${w[1]}`,h:f.h,a:w[1],z:w[2],n:w[0]?w[0]+', '+(f.part||f.n):f.n}))), pdfNow=()=>{ if(!PDFS.length||STU||sgNow()) return null; const x=PDFS.find(x=>x.id===lsGet('fc_mpart')); return x&&(!HAS||phone()||V.view==='part')?x:HAS?null:PDFS[0]; };
 let pdfKey='', pdfBox=null; async function pdfShow(x,px){ const k=x.id+'|'+px; if(pdfKey===k) return; pdfKey=k; page.want=''; page.clear(); page.key=''; page.hl.style.display='none'; page.hl.dataset.st=''; if(!pdfBox) pdfBox=mk('div','muPdf','',C); pdfBox.textContent=''; C.style.height=''; S.scrollTop=0; msg('wait','Opening your music','');
   try{ const b=await FCPages.zip(x.h+'|pdf'); if(!b) throw 0; const lib=await import('/lib/pdf.min.mjs'); lib.GlobalWorkerOptions.workerSrc='/lib/pdf.worker.min.mjs'; const doc=await lib.getDocument({data:b.slice(),verbosity:0}).promise; if(pdfKey===k) msg('');
     for(let i=x.a;i<=x.z&&pdfKey===k;i++){ while((playing||testing||metLive())&&i>x.a) await new Promise(r=>setTimeout(r,700)); const pg=await doc.getPage(i), v=pg.getViewport({scale:px/pg.getViewport({scale:1}).width*Math.min(2,devicePixelRatio||1)}), c=document.createElement('canvas'); c.width=v.width; c.height=v.height; c.style.cssText='display:block;width:100%'; await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise; if(pdfKey===k) pdfBox.appendChild(c); } doc.destroy(); }
@@ -310,9 +312,9 @@ const pdfOff=()=>{ if(pdfKey){ pdfKey=''; pdfBox.textContent=''; } };
 
 /* ---------- moving around: rehearsal marks ---------- */
 function marks(l){ const seen=new Set(), out=[]; l.forEach((q,i)=>{ if(q.j==null) return; if(!out.length&&!seen.size) out.push(q); if(q.b!==1||!INFO||!INFO[q.mv].marks.includes(q.n)||seen.has(q.mv+q.n)) { seen.add(''); return; } seen.add(q.mv+q.n); if(out[0]!==q) out.push(q); }); return out; }
-function goBeat(j){ if(metLive()){ if(RUN.btMap[j]!=null) runFromBeat(j); return; } if(playing) stop();
+function goBeat(j){ const sg=sgNow(); if(sg){ if(sg.pos[j]) FCSongs.go(sg.pos[j].it); return; } if(metLive()){ if(RUN.btMap[j]!=null) runFromBeat(j); return; } if(playing) stop();
   count=Math.max(j>0?BT[j-1].p:SETS[0].s,BT[j].p-1); cur=Math.min(NS-1,setIdxAtCount(count)); lastPanel=-1; try{ render(); infoLine(); }catch(e){} }
-function goMark(d){ if(!INFO) return; const w=where(), l=marks(span(w.q)), at=w.q.p; const t=d<0?l.filter(q=>q.p<at-1e-6).pop():l.find(q=>q.p>at+1e-6); if(t) goBeat(t.j); }
+function goMark(d){ if(!INFO) return; if(sgNow()){ const w=FCSongs.where(), i=w.q.it; FCSongs.go(d<0&&w.live&&w.q.j>sgNow().start[i]+w.q.bar?i:i+d); return; } const w=where(), l=marks(span(w.q)), at=w.q.p; const t=d<0?l.filter(q=>q.p<at-1e-6).pop():l.find(q=>q.p>at+1e-6); if(t) goBeat(t.j); }
 // v118: UNLOAD empties Music like it empties the Drill, and it stays empty (also after the app is closed) until a song is picked
 const unl=()=>!FC.metChain&&lsGet('rm_unl')==='1';
 { const _un=metUnload; metUnload=function(){ if(playing) stop(); lsSet('rm_unl','1'); fsClose(); const r=_un(); try{ fcUI(); }catch(e){} return r; };
@@ -394,7 +396,7 @@ function slide(k){ const dir=k==='met'?1:-1, met=k==='met', keep={p:fPage,m:fMix
     el.addEventListener('touchmove',move,{passive:true}); el.addEventListener('touchend',end,{passive:true}); el.addEventListener('touchcancel',stop,{passive:true}); },{passive:true}); }
 
 let loadErr=false, retry=0; const trouble=()=>{ loadErr=true; page.want=full.want=''; };
-function numbers(w,l){ const q=w.q, k=IN.children, own=dlState()!=='show', set=(i,v)=>tx(k[i].lastChild,own?'–':v), mm=INFO&&HAS?INFO[q.mv].marks:[], past=mm.filter(m=>m<=q.n), nx=mm.find(m=>m>q.n), n=+q.bar||4;
+function numbers(w,l){ const sg=sgNow(); if(sg){ const q=w.q, b=sg.B[q.it], nx=sg.B[q.it+1], it=sg.chain.items[q.it], x=sg.blocks[it.id], v=w.bpm||x.a*(C2.on||!onDrill()?CHF:speed()); [b.nm,q.n+'/'+(sg.pg?sg.pg.last:sg.B[sg.B.length-1].m+sg.B[sg.B.length-1].bars-1),(w.live?q.b:'–')+'/'+q.bar,q.ts,String(Math.round(v)),'–',nx?nx.nm:'–'].forEach((t,i)=>tx(IN.children[i].lastChild,t)); return; } const q=w.q, k=IN.children, own=dlState()!=='show', set=(i,v)=>tx(k[i].lastChild,own?'–':v), mm=INFO&&HAS?INFO[q.mv].marks:[], past=mm.filter(m=>m<=q.n), nx=mm.find(m=>m>q.n), n=+q.bar||4;
   set(0,past.length?String(past[past.length-1]):'–'); set(1,q.n%1?`+${Math.round(q.n%1*100)}/${window.addBars(q.mv,q.n)}`:INFO?`${q.n}/${INFO[q.mv].last}`:String(q.n)); const k2=q.j==null?null:w.live?cnt(w.c)||cnt(0,q.j):cnt(0,q.j); if(k2){ set(2,(w.live?k2.col+1:'–')+'/'+k2.n); set(3,k2.pr); } else { set(2,(w.live?q.b:'–')+'/'+(q.ts?q.ts.split('/')[0]:n)); set(3,q.ts||'–'); }
   let v=0; try{ const n=q.j!=null&&BT[q.j+1], d=n?T(n.p)-T(q.p):beatAt(q.p); v=Math.round(60/d*(metLive()?CHF:speed())); }catch(e){} set(4,v>0&&v<400?String(v):'–'); set(5,String((SETS[Math.min(NS-1,targetIdx(q.p))]||{}).p||'–').replace(/^Part\s*/i,'')); set(6,nx&&l.some(x=>x.mv===q.mv&&x.n>=nx)?String(nx):'–'); }
 let spKey='', lastSys=-1, lastLive=false;
@@ -403,7 +405,8 @@ let sameNo='', onAt=0; function same(){ if(sl||playing||testing||unl()||FC.mode!
   const at=cur; if(!runBuild(id)){ if(id!=='show'&&!FC.metChain) metLoadRun('show',true); else sameNo=id; return; } metLoadRun(id,true); if(at>RUN.a&&at<=RUN.z) goSet(at); }
 (function tick(){ requestAnimationFrame(tick); sideUI(); if(!MU.on) return; if(!DL.on&&!G.on){ onAt=0; return; } if(!INFO){ if(!busyFiles&&Date.now()>retry){ busyFiles=1; base().then(()=>{ loadErr=false; }).catch(()=>{ loadErr=true; retry=Date.now()+4000; }).finally(()=>{ busyFiles=0; }); } }
   posBuild(); const pd=pdfNow(); if(pd){ const cs=getComputedStyle(S), px=S.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight); if(DL.on&&px>50) pdfShow(pd,Math.round(px)); hid(SP,!HAS||phone()); hid(FAM,true); hid(RET,true); hid(FS,true); hid(INS,PDFS.length<2&&!HAS); cls(P0,'fams',false); tx(INS.firstChild,pd.n); SP.querySelectorAll('button').forEach(e=>cls(e,'on',e.dataset.v==='part')); spKey=''; if(!HAS) return; if(HAS){ const w=where(); numbers(w,span(w.q)); } return; } pdfOff();
-  if(!HAS){ msg(...problem()); [SP,FAM,INS,RET,FS].forEach(e=>hid(e,true)); cls(P0,'fams',false); cls(b,'munone',true); return; }   // no scores: none of the music buttons do anything, so none show
+  { const sg=sgNow(); if(sg&&sg.pg&&INFO&&!INFO[sg.mv]) INFO[sg.mv]={first:sg.pg.first,last:sg.pg.last,marks:sg.pg.marks,parts:sg.lines}; }
+  if(!has()){ msg(...problem()); [SP,FAM,INS,RET,FS].forEach(e=>hid(e,true)); cls(P0,'fams',false); cls(b,'munone',true); return; }   // no scores: none of the music buttons do anything, so none show
   if(!DL.on||$id('splash')) onAt=0; else if(!onAt) onAt=Date.now(); else if(Date.now()-onAt>200) same();   // not while the app is still opening: it opens as a plain metronome
   const w=where(), l=span(w.q); numbers(w,l);
   const u=b.classList.contains('pcu')||b.classList.contains('muup'), to=u?P0:$id('dLinfo'); if(IN.parentNode!==to) to.insertBefore(IN,u?null:to.firstChild);
@@ -423,10 +426,10 @@ let sameNo='', onAt=0; function same(){ if(sl||playing||testing||unl()||FC.mode!
         if(!back){ if(view.score){ if(lastSys<0||c!==lastSys) if(!in0||s.y>t+h*.6||lastSys>=0) S.scrollTop=lastSys>=0&&sy[lastSys]?s.y+Math.max(0,Math.min(t-sy[lastSys].y,s.h-h)):Math.max(0,s.y-4); } else if(!in0||!in1||(w.live&&more&&c>0)) S.scrollTop=Math.max(0,s.y-4); }
         lastSys=c; lastLive=w.live; }
       const t2=S.scrollTop; let a=sy.findIndex(s=>s.y+s.h>t2-h*.6); if(a<0) a=0; let z=a; while(z+1<sy.length&&sy[z+1].y<t2+h*1.6) z++; page.show(a,z); page.mark(w.q,a,z); }
-    else if(loadErr){ msg('net',OWN?'The score isn’t on this device':'No signal',OWN?'Your scores haven’t reached this device yet. Open the app with a signal, or press RUN here.':'This music is not saved on this device yet. Open it once with a signal.','Try again',()=>{ loadErr=false; }); } else if(!page.key) msg('wait'+(OWN&&FCPages.hold.f()?1:0),OWN&&FCPages.hold.f()?'Your music isn’t drawn yet':'Opening your music',OWN?FCPages.hold.f()?'It gets drawn as soon as the met stops.':'The first time takes a few seconds.':''); }
+    else if(loadErr){ msg('net',OWN||isO(w.q.mv)?'The score isn’t on this device':'No signal',isO(w.q.mv)?'The app reads it from Google Drive again when there is a signal.':OWN?'Your scores haven’t reached this device yet. Open the app with a signal, or press RUN here.':'This music is not saved on this device yet. Open it once with a signal.','Try again',()=>{ loadErr=false; if(isO(w.q.mv)) FCSongs.redo(FCSongs.cur); }); } else if(!page.key) { const own=OWN||isO(w.q.mv); msg('wait'+(own&&FCPages.hold.f()?1:0),own&&FCPages.hold.f()?'Your music isn’t drawn yet':'Opening your music',own?FCPages.hold.f()?'It gets drawn as soon as the met stops.':'The first time takes a few seconds.':''); } }
   if(G.on){ const px=$id('muFC').clientWidth, h=F.clientHeight, small=h<500, k=JSON.stringify({part:id||myPart(w.q.mv)})+'|'+vk+'|'+px;
     if(full.want!==k&&px>50) full.set(k,{part:id||myPart(w.q.mv)},l,px,small,()=>{ G.last=-1; const i=G.fresh||!G.bar?-1:full.at(G.bar.mv,G.bar.n); G.fresh=false; G.top=0; if(i>=0) fsTurn(i); }).catch(()=>{ trouble(); fsClose(); });
-    tx($id('muFn'),partName(w.q.mv,id||myPart(w.q.mv))); tx($id('muFi').firstChild,$id('muFn').textContent); hid($id('muFi'),one); cls(F,'list',!one); tx($id('muFp'),'PART '+IN.children[5].lastChild.textContent);
+    tx($id('muFn'),partName(w.q.mv,id||myPart(w.q.mv))); tx($id('muFi').firstChild,$id('muFn').textContent); hid($id('muFi'),one); cls(F,'list',!one); tx($id('muFp'),sgNow()?sgNow().name:'PART '+IN.children[5].lastChild.textContent);
     tx($id('muFsp').firstChild,$id('tVal').textContent); { const g=$id('fGo2'), st=/STOP/i.test(g.textContent), e=$id('muFgo'), v=st?'STOP':g.classList.contains('tap')?'GO':(g.textContent.match(/PLAY.*/)||['PLAY'])[0]; if(e.dataset.v!==v){ e.dataset.v=v; e.innerHTML=(st?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5h14v14H5z"/></svg>':RTI)+`<span>${v}</span>`; cls(e,'on',st); } }
     F.style.setProperty('--fb',F.classList.contains('ctl')?$id('muFb').offsetHeight+'px':'0px');
     if(full.key===k){ const c=full.at(w.q.mv,w.q.n), sy=full.sys; let g=pageOf(G.top);
@@ -441,7 +444,7 @@ if(DEMOMU){ const F={}, file=w=>F[w]||(F[w]=fetch(`/demo-music/${w}.bin`).then(a
   setTimeout(()=>['notes',...(isPhoneDev()?[950,2150]:[1700,2150])].forEach(w=>file(w).catch(()=>{})),4000); }
 function ownAhead(id){ if(!MUS||DEMOMU||(STU&&FCPages.source)) return; const mine=(S,k)=>{ const l=id&&partIn('s'+MUS.mv.indexOf(S),id); return l&&k==='p'+l[5]?2:k[0]==='p'?1:0; }; FCPages.ready(MUS,{scores:!STU&&!isPhoneDev(),first:mine}).catch(()=>{}); }
 if(MUS){ FCPages.show=MUS; FCPages.part=()=>{ try{ return INFO?myPart(where().q.mv):lsGet('fc_mpart'); }catch(e){ return null; } }; FCPages.hold.f=()=>!!(playing||testing||metLive()); setTimeout(()=>{ FCPages.tidyUp().catch(()=>{}); if(!STU) ownAhead(null); },6000); }
-const got=new Set(); function ahead(id,ph){ if(OWN){ if(!got.has(id||'s')){ got.add(id||'s'); setTimeout(()=>ownAhead(id),1500); } return; } if(!id) return; setTimeout(()=>{ KEY.forEach(mv=>{ const p=partIn(mv,id); if(p) (isPhoneDev()?[950,2150]:isPad?[1700,2150]:[]).forEach(W=>{ const n=`${p[2]}-${W}`; if(!got.has(n)){ got.add(n); muGet(n).catch(()=>got.delete(n)); } }); }); },1500); }
+const got=new Set(); function ahead(id,ph){ const sg=sgNow(); if(sg){ const k=sg.mv+'|'+(id||'s'); if(!got.has(k)){ got.add(k); setTimeout(()=>FCPages.ready({mv:[sg.pg],lines:[sg.lines],stand:{}},{scores:!isPhoneDev(),first:(S,q)=>{ const l=id&&sg.lines.find(x=>x[0]===id); return l&&q==='p'+l[5]?2:q[0]==='p'?1:0; }}).catch(()=>{}),1500); } return; } if(OWN){ if(!got.has(id||'s')){ got.add(id||'s'); setTimeout(()=>ownAhead(id),1500); } return; } if(!id) return; setTimeout(()=>{ KEY.forEach(mv=>{ const p=partIn(mv,id); if(p) (isPhoneDev()?[950,2150]:isPad?[1700,2150]:[]).forEach(W=>{ const n=`${p[2]}-${W}`; if(!got.has(n)){ got.add(n); muGet(n).catch(()=>got.delete(n)); } }); }); },1500); }
 addEventListener('online',()=>{ loadErr=false; retry=0; });
 
 /* ---------- Drill | Music ---------- */
