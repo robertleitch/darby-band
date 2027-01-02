@@ -43,14 +43,13 @@ const at=p=>{ const i=setIdxAtCount(p+1e-6); return {...setName(i),o:Math.round(
 // where the director is. Nothing loaded, or a practice chain of their own: no spot
 function spot(){ if(!SETS.length||ZERO&&!D.fromFiles||FC.mode!=='field'||(FC.metChain&&!RUN.id)||dlState()==='own') return null; const met=!onDrill(), id=FC.metChain?RUN.id:prefs.run||'show';
   if(!FC.metChain&&(met||(!MU.on&&dlState()==='none'))) return null; const r=runOf(id); if(!r) return null;
-  return {r,...at(met&&CUE>0?SETS[CUE-1].s:count),m:MU.on?'music':'drill'}; }
+  return {r,...at(count),m:MU.on?'music':'drill'}; }
 const want=s=>{ pend=s; due=Date.now()+SETTLE; };
 function lead(){ const now=Date.now();
   if(picked!=null){ const p=picked; picked=null; const r=runOf(RUN.id); if(r){ base=null; want({r,...at(p),m:MU.on?'music':'drill'}); } }
   if(live()) was=true;
   else { const s=spot(), k=s&&JSON.stringify(s);
-    // it just stopped. The Drill and the music stand where it stopped, so go there; the Met keeps no place, so the last pick stays
-    if(was){ was=false; if(s&&!onDrill()) base=k; }
+    was=false;   // it just stopped: every screen stands where it stopped, so go there
     if(k&&k!==base){ base=k; want(s); } }
   if(pend&&now>=due&&!busy&&now>=retry) push(); }
 async function push(){ const w=role(); if(!w||!w.lead) return; const s=pend, k=JSON.stringify(s); if(k===sent){ pend=null; return; } busy=true;
@@ -76,7 +75,7 @@ function apply(s){ const i=find(s); if(i<0) return;
   // an upright phone has no Drill: its Met marks the block that starts there
   if(up){ if(onDrill()) fcGo('met'); mcGo('sets'); } else if(!onDrill()&&!full) fcGo('drill');
   cur=i; count=o?Math.min(top,SETS[i].s+o):SETS[i].s; lastPanel=-1; render(); drawLoopZone(); infoLine();   // not goSet: on an upright phone that one goes to the Met
-  const [a,z]=rangeOf(id); cueSet(up&&i>=a&&i<z?i+1:-1); if(up){ const e=document.querySelector('#setGrid .sbk.cued'); if(e) e.scrollIntoView({block:'center'}); } }
+  if(up) trMark(true); }
 
 /* ---------- on and off ---------- */
 const ui=()=>{ btn.classList.toggle('on',on); btn.setAttribute('aria-pressed',on); };
