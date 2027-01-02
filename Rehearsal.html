@@ -1132,7 +1132,7 @@ body.met.freem #free .fgo{display:none!important}
 .c2pick[hidden],.c2pg[hidden]{display:none!important}
 .c2grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media (min-width:700px){ .c2grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px} }
-.c2sq.cfl{box-shadow:inset 0 0 0 3px #e8a317}html body .c2sq.cued:not(#a#b#c){box-shadow:inset 0 0 0 3px #e8a317!important}html body .c2sq.cued::after{content:'CUE';position:absolute;top:2px;right:3px;background:#e8a317;color:#fff;border-radius:4px;font:800 9px/1.4 system-ui;padding:0 4px}.c2sq .cfb{position:absolute;top:2px;right:3px;z-index:2;background:#e8a317;color:#fff;border-radius:99px;font:800 9px/1.4 system-ui;padding:0 4px;cursor:pointer}.c2sq{position:relative;aspect-ratio:1;border-radius:12px;background:#fff;border:2px solid #cce0f5;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform .12s}
+.c2sq.cfl{box-shadow:inset 0 0 0 3px #e8a317}html body .c2sq.cued:not(#a#b#c){box-shadow:inset 0 0 0 3px #e8a317!important}.c2sq .cfb{position:absolute;top:2px;right:3px;z-index:2;background:#e8a317;color:#fff;border-radius:99px;font:800 9px/1.4 system-ui;padding:0 4px;cursor:pointer}.c2sq{position:relative;aspect-ratio:1;border-radius:12px;background:#fff;border:2px solid #cce0f5;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform .12s}
 .c2sq .n{position:absolute;top:4px;left:7px;font:600 10px system-ui;color:#9aa3ad;z-index:1}
 .c2sq .t2{flex:1;display:flex;align-items:center;justify-content:center;padding:0 4px}
 .c2sq .t2 b{font:700 clamp(20px,6.4vw,32px) system-ui;letter-spacing:-.02em;white-space:nowrap}
@@ -1824,7 +1824,7 @@ html body .sslink:not(#a#b#c) svg{color:#fff;stroke:#fff}
 /* v53: the strip under the Met's top row (✕ / switch / LOOP) is always kept clear, so the wheel never slides under it or moves */
 html body.fc-field #free #fpTempo:not(#a#b#c){padding-top:32px!important;box-sizing:border-box!important}
 </style>
-<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=150" as="script">
+<link rel="preload" href="/fc-head.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-text-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fc-look.js?v=151" as="script">
 <style>
 /* ================= v71: loading screen. Sits first in the page so it is the first thing drawn; everything else loads underneath it.
    Field Commander's own for Met Only (no account), the school's own (.sch) for the full app. Every size is in --u so it fits any screen. ================= */
@@ -2162,8 +2162,8 @@ function splashDone(){ const s=document.getElementById('splash'); if(!s) return;
 <footer>
   Built from the drill writer's own files: performers, sets, counts, measures, notes and the count-by-count music timing come from the Pyware drill file; dot positions come from the printed coordinate sheets. Between sets, dots move in straight lines spread evenly over the counts (holds and staggered moves aren't modeled yet). Prototype for internal testing only. The drill design remains the property of its designer.
 </footer>
-<script src="/fc-drive.js?v=150"></script><script src="/fc-look.js?v=150"></script><script src="/fc-publish.js?v=150"></script><script src="/fc-carry.js?v=150"></script><script src="/fc-staff.js?v=150"></script>
-<script>if(!SBX.demo&&!SBX.zero&&!JOINED) try{ const p=localStorage.getItem('fc_showprev'); if(!localStorage.getItem('fc_show')||p==='app'||p==='!app') document.write('<script src="/old-show.js?v=150"><\/script>'); }catch(e){}</script>
+<script src="/fc-drive.js?v=151"></script><script src="/fc-look.js?v=151"></script><script src="/fc-publish.js?v=151"></script><script src="/fc-carry.js?v=151"></script><script src="/fc-staff.js?v=151"></script>
+<script>if(!SBX.demo&&!SBX.zero&&!JOINED) try{ const p=localStorage.getItem('fc_showprev'); if(!localStorage.getItem('fc_show')||p==='app'||p==='!app') document.write('<script src="/old-show.js?v=151"><\/script>'); }catch(e){}</script>
 <script>
 const CHAINI='<svg class="chi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="11" height="8" rx="4"/><rect x="10.5" y="8" width="11" height="8" rx="4"/></svg>';
 const SONGI='<svg class="chi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.5l11-2.2V16"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/></svg>';
@@ -2881,13 +2881,15 @@ const RITS=D.rits||[]; let ritPct={};
 try{ ritPct=JSON.parse(localStorage.getItem('rm_rits')||'{}'); }catch(e){}
 const ritKey=r=>r.k!==undefined?r.k:r.a;
 const ritOf=r=>ritPct[ritKey(r)]!==undefined?ritPct[ritKey(r)]:r.def;
+/* how many quarter notes one count of the show lasts: 1 in 4/4, 1½ in 6/8 marched in two */
+let CLEN=null; const countLen=c=>{ if(!CLEN){ CLEN=new Map(); (D.beats||[]).forEach(b=>{ const [n,d]=(b[5]||b[4]+'/4').split('/').map(Number); CLEN.set(b[0],n&&d&&b[4]?n*4/d/b[4]:1); }); } return CLEN.get(c)||1; };
 function steadyS(){ const base=D.steady;
   const dur=base.map((v,k)=>k?v-base[k-1]:0);            // dur[c] = length of beat c (count c to c+1)
   if(typeof sc!=='undefined'){ (D.score||[]).forEach(x=>{ const c=x.ctl;
     if(c.t==='freely'&&sc.ch[x.id]==='taps'&&D.sync) for(let k=c.a;k<c.b&&k<dur.length;k++) if(!addAt(k)) dur[k]=D.sync[k]-D.sync[k-1];
     if(c.t==='rit+atempo'&&sc.ch[x.id]==='120') for(let k=c.a;k<c.b&&k<dur.length;k++) if(!addAt(k)) dur[k]=0.5; }); }
-  RITS.forEach(r=>{ const o=ownCount(r.a), pct=ritOf(r)/100, b0=dur[newCount(o-1)]; if(!(b0>0)) return;
-    for(let j=0;j<r.n;j++){ const c=newCount(o+j); if(c<1||c>=dur.length) continue; dur[c]=b0/(1-pct*(j+1)/r.n); } });
+  RITS.forEach(r=>{ const o=ownCount(r.a), pct=ritOf(r)/100, b0=dur[newCount(o-1)], q=c=>D.fromFiles?countLen(c):1; if(!(b0>0)||!pct&&D.fromFiles) return;
+    for(let j=0;j<r.n;j++){ const c=newCount(o+j); if(c<1||c>=dur.length) continue; dur[c]=b0*q(c)/q(newCount(o-1))/(1-pct*(j+1)/r.n); } });
   const s=[base[0]]; for(let k=1;k<base.length;k++) s.push(s[k-1]+dur[k]); return s; }
 function ritsUI(){ const box=$('ritBox'); if(!box) return; box.innerHTML='';
   if(prefs.tsrc!=='steady'){ box.textContent='Rits follow the drill writer\'s taps in this mode.'; return; }
@@ -3399,8 +3401,9 @@ function svFrame(){ if(!svOpen) return; $('svPlay').textContent=playing?'■':'�
    Compare the drill writer's taps with the score's rits.
    Both slow → the rit is as deep as the drill's. Only one slows → a question to decide ("to check");
    until it's decided the block shows a ! . The blocks are rebuilt from the answer, and the met follows the blocks. */
-(function(){ if(!D.sync||!D.steady||!RITS) return; if(D.fromFiles&&D.sync.length===D.steady.length&&D.sync.every((v,i)=>Math.abs(v-D.steady[i])<1e-3)) return;   // no taps in the drill: nothing to learn from const sy=D.sync0||D.sync,   // the show's own counts, so added measures never change what it finds or its answers
-    N=sy.length, qs=new Map(), q=c=>{ if(!D.fromFiles) return 1; if(!qs.has(c)){ const k=newCount(c), x=BT.find(x=>Math.abs(x.p-k)<1e-6), [n,d]=x?x.pr.split('/').map(Number):[1,4]; qs.set(c,x?n*4/d/(x.pr===x.ts?x.bar:n/3):1); } return qs.get(c); },   // quarter notes in a count: a count that is longer because of its meter (6/8, 3/8) isn't the drill slowing down
+(function(){ if(!D.sync||!D.steady||!RITS) return; if(D.fromFiles&&D.sync.length===D.steady.length&&D.sync.every((v,i)=>Math.abs(v-D.steady[i])<1e-3)) return;   // no taps in the drill: nothing to learn from
+  const sy=D.sync0||D.sync,   // the show's own counts, so added measures never change what it finds or its answers
+    N=sy.length, q=c=>D.fromFiles?countLen(newCount(c)):1,   // a count that is longer because of its meter (6/8, 3/8) isn't the drill slowing down
     b=c=>60/(sy[c]-sy[c-1])*q(c);
   const med=a=>{ const q=a.slice().sort((x,y)=>x-y); return q[Math.floor(q.length/2)]; };
   const before=a=>med([0,1,2,3,4,5,6,7].map(k=>b(a-8+k)));
@@ -4694,12 +4697,12 @@ function c2RenderGrid(){ const c=c2Cur(); const g=$('c2Grid'); if(!g||!c) return
   if(s){ s.classList.toggle('bks',!!RUN.id&&c===RUN.chain); s.innerHTML=''; const live=C2.on&&C2.chain===CHS.sel&&C2.flat; const f=live?C2.flat:c2Flat(c.items), L=f.map(x=>x.it), fs=live?C2.segs:c2Resolve(L);
     f.forEach((x,i)=>{ const el=c2Square(x.it,fs[i],i,false,L); if(x.tag&&x.it.t!=='div'){ const t=document.createElement('span'); t.className='c2tag'; t.innerHTML=CHAINI+' '+c2Esc(x.tag.join(' › ')); el.appendChild(t); el.classList.add('tagged'); }
       if(c.items[x.top]&&c.items[x.top].t==='chain'&&x.it.t!=='div') el.classList.add('inch');
-      if(i===C2.cueI) el.classList.add('cued');
+      if(i===C2.cueI&&!RUN.id) el.classList.add('cued');
       el.onclick=()=>{ if(window.fcRemote&&fcRemote.isRemote()){ fcRemote.send('tile',i); return; } c2TapTile(i); }; s.appendChild(el); }); }
   c2Progress(true); }
 // tap a block in the chain strip: Play starts it now; Cue (Settings) lines it up for the next go
-function c2TapTile(i){ let cue=false; try{ cue=JSON.parse(localStorage.getItem('fc_tapblk')||'"play"')==='cue'; }catch(e){}
-  if(!cue){ C2.cueI=null; if(C2.on&&i===C2.cur){ c2Next(); return; } c2Jump(i); return; }
+function c2TapTile(i){ if(TAPSET!=='cue'){ C2.cueI=null; if(C2.on&&i===C2.cur){ c2Next(); return; } c2Jump(i); return; }
+  if(RUN.id&&c2Cur()===RUN.chain){ trTile(i); return; }   // a song or the show: its place is the Drill's and the music's too
   document.querySelectorAll('.c2sq.cued').forEach(x=>x.classList.remove('cued'));
   if(C2.cueI===i){ C2.cueI=null; if(!C2.on) C2.resume=null; return; }   // tap it again to take the cue off
   C2.cueI=i; C2.cueFrom=C2.i; if(!C2.on){ C2.resume=i; C2.chain=CHS.sel; }
@@ -4973,7 +4976,7 @@ function c2Bars(){ const tb=$('c2TopBar'), bb=$('c2BotBar'), bt=$('c2Beats'); if
   if(!C2.on) c2BeatUI(); }
 // big beat sections above the bottom bar
 let c2BeatKey='';
-function c2BeatUI(n,col,big){ const bt=$('c2Beats'); if(!bt) return; if(!n){ const c=c2Cur(); let ts=[4,4]; if(c&&!C2UI.unl){ const f=c2Flat(c.items), s=c2Resolve(f.map(x=>x.it)); const p=s.find(x=>x.ts); if(p){ ts=p.ts; big=p.big; } } n=ts[0]; }
+function c2BeatUI(n,col,big){ const bt=$('c2Beats'); if(!bt) return; if(!n){ const c=c2Cur(); let ts=[4,4]; if(c&&!C2UI.unl){ const f=c2Flat(c.items), s=c2Resolve(f.map(x=>x.it)); const w=trMet()&&trAt(), m=w&&RUN.btMap[w.j], p=m&&s[m.it]&&s[m.it].ts?s[m.it]:s.find(x=>x.ts); if(p){ ts=p.ts; big=p.big; } } n=ts[0]; }
   if(col==null) col=-1; const key=n+'|'+col+'|'+(big?1:0); if(key===c2BeatKey&&bt.children.length===n) return; c2BeatKey=key;
   if(bt.children.length!==n){ bt.innerHTML=''; for(let k=0;k<n;k++){ const i=document.createElement('i'); i.textContent=k+1; bt.appendChild(i); } bt.classList.toggle('many',n>6); }
   [...bt.children].forEach((d,k)=>{ d.classList.toggle('on',k===col); d.classList.toggle('big',!!big&&k%3===0); d.classList.toggle('q',!!big&&k%3>0); }); }   // q: shown, no click
@@ -5236,7 +5239,7 @@ function ownKeep(){ if(!FC.metChain&&prefs.own==null) prefs.own=prefs.testBpm; }
 function ownBack(){ SONG=null; if(prefs.own==null) return; prefs.testBpm=prefs.own; prefs.own=null; delete $('fTs').dataset.lk; $('tBpm').textContent=prefs.testBpm; freeUI(); setDial(prefs.testBpm,false); save(); }
 // where PLAY starts: the cued set, the block to continue from, or the top
 function songAt(){ const segs=_c2Resolve31(c2Flat(c2Cur().items).map(x=>x.it)), ok=s=>s.k==='play'||s.k==='loop'; let i=0, bar=0, beat=0;
-  const m=cueOn()?RUN.btMap[BT.findIndex(b=>b.p>SETS[CUE-1].s+.999)]:null; if(m){ i=m.it; bar=m.bar; beat=m.beat; } else if(C2.resume!=null&&C2.chain===CHS.sel) i=C2.resume;
+  const w=RUN.id&&trAt(), m=w&&RUN.btMap[w.j]; if(m){ i=m.it; bar=m.bar; beat=m.beat; } else if(C2.resume!=null&&C2.chain===CHS.sel) i=C2.resume;
   let k=i; while(segs[k]&&!ok(segs[k])) k++; const s=segs[k]||segs.find(ok); return s?{bpm:(k===i?c2Tempo(s,bar,beat):s.a)*CHF,ts:s.ts,big:s.big}:{bpm:(prefs.own||120)*CHF,ts:[4,4]}; }
 function songUI(){ if(C2.on||!songOn()) return; if(prefs.own==null) prefs.own=prefs.testBpm; SONG=songAt(); if(songAway()) return; const b=Math.round(SONG.bpm);
   if(prefs.testBpm!==b||$('dVal').textContent!==String(b)){ prefs.testBpm=b; $('tBpm').textContent=b; setDial(b,false); } }
@@ -5321,7 +5324,7 @@ function setGridUI(){ const sw=$('bkSw'), g=$('setGrid'), run=$('c2Run'); if(!sw
   sw.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.v===RV));
   if(!sets) return; const k=RUN.id+'|'+CHF+'|'+MU.on; if(sgKey===k&&g.children.length) return; sgKey=k;
   let h='', ptPrev=null; for(let i=RUN.a+1;i<=RUN.z;i++){ const s=SETS[i], A=SETS[i-1].s, B=s.s;
-    if(s.p!==ptPrev){ ptPrev=s.p; const rr=rangeOf('p:'+s.p); h+=`<div class="sgpt"><b>${c2Esc(s.p).toUpperCase()}</b><small>sets ${c2Esc(nmOf(Math.max(RUN.a+1,rr[0]+(rr[0]===0?0:1))))}–${c2Esc(SETS[Math.min(RUN.z,rr[1])].l)}</small></div>`; } const tl=[]; for(let c=A+0.5;c<B;c+=1) tl.push(60/beatAt(c)); if(!tl.length) tl.push(60/beatAt(A+0.5));
+    if(s.p!==ptPrev){ ptPrev=s.p; const rr=rangeOf('p:'+s.p); h+=`<div class="sgpt"><b>${c2Esc(s.p).toUpperCase()}</b><small>sets ${c2Esc(nmOf(Math.max(RUN.a+1,rr[0]+(rr[0]===0?0:1))))}–${c2Esc(SETS[Math.min(RUN.z,rr[1])].l)}</small></div>`; } const tl=[]; for(let c=A+1.5;c<B+1;c+=1) tl.push(60/beatAt(c)); if(!tl.length) tl.push(60/beatAt(A+1.5));
     const md=[...tl].sort((x,y)=>x-y)[Math.floor(tl.length/2)], ok=tl.filter(v=>v>=0.6*md); const b0=Math.round((ok[0]||md)*clkX(i)*CHF), b1=Math.round((ok[ok.length-1]||md)*clkX(i)*CHF);
     // the music of this move: the meter of its first beat, and the measures that start in it (none in a pause: then the drill's own MEAS, if it is a plain range)
     const J=[]; for(let j=lastIdx(BT,A+.999)+1;j<BT.length&&BT[j].p<B+.999;j++) J.push(BT[j]); const ts=J.length&&J[0].ts?J[0].ts:'', st=J.filter(b=>b.b===1); if(!st.length&&J.length) st.push(J[0]);
@@ -5402,7 +5405,7 @@ const _setFreeTs67=setFreeTs; setFreeTs=function(n,d){ if(C2.on||songOn()) retur
 let mcLineKey='', songKey='', songN=0;
 (function mcLineTick(){ requestAnimationFrame(mcLineTick); const d=$('mcLine'), sw=$('mcSw'), tr=$('fTs'); if(!d) return;
   // stopped: the dial keeps up with what is loaded, cued or edited
-  if(!C2.on&&songOn()){ const k=[RUN.id,CHS.sel,CHF,CUE,RV,C2.resume].join('|'); if(k!==songKey||++songN>15){ songKey=k; songN=0; try{ songUI(); }catch(e){} } } else songKey='';
+  if(!C2.on&&songOn()){ const k=[RUN.id,CHS.sel,CHF,count,RV,C2.resume].join('|'); if(k!==songKey||++songN>15){ songKey=k; songN=0; try{ songUI(); }catch(e){} } } else songKey='';
   const on=!!(C2.on&&sw&&!sw.hidden&&fPage==='tempo'&&!RUN.id);
   // chain line under the switch: block · bar (the run view's own words)
   let html=''; if(on){ const parts=(($('c2RunWhat')||{}).textContent||'').split(' · ').filter(x=>x&&!/^\d+ bpm$/.test(x)&&!/^\d+\/\d+$/.test(x)); html=c2Esc(parts.join(' · ')); }
@@ -5678,9 +5681,9 @@ function metPos(){ if(!ac) return null; const now=vNow(); let e=null, nx=null;
   if(e.hold||e.col<0) return null;
   const a=entAt(e); if(!a) return null; const span=Math.max(0.01,nx?nx.t-e.t:tNext>e.t?tNext-e.t:0.5), f=Math.max(0,Math.min(1,(now-e.t)/span)); return {p:a.p+f*a.d, col:e.col}; }
 let mvLast=null;
-(function metViewer(){ requestAnimationFrame(metViewer); if(!metLive()||view!=='drill'||freeOn) return;
+(function metViewer(){ requestAnimationFrame(metViewer); if(!metLive()) return;   // the place moves with the Met on every screen; the field is drawn only when it shows
   const r=metPos(); if(r){ mvLast=r.p; count=r.p; const ti=targetIdx(count); cur=Math.min(NS-1,Math.max(0,ti-(count<SETS[ti].s-1e-6?1:0))); }
-  try{ render(); }catch(e){}
+  if(view!=='drill'||freeOn) return; try{ render(); }catch(e){}
   if(r&&r.col!=null){ let k=null; try{ const s=C2.segs&&C2.segs[Math.max(0,C2.cur)]; k=r.ci?{n:s.ts[0],col:r.col,big:s.big}:r.col<0?{...cnt(count),col:-1}:cnt(count); }catch(e){} if(k&&k.n) c2BeatUI(Math.max(1,Math.min(12,k.n)),k.col,k.big); } })();
 // PLAY / STOP on the Drill stops the Met when the Met is the one playing
 (function(){ const g=$('fGo2'); if(!g) return; const prev=g.onclick; g.onclick=e=>{ if(metLive()&&view==='drill'){ c2Stop(); try{ fGoUI(); }catch(x){} return; } return prev&&prev.call(g,e); }; })();
@@ -5704,9 +5707,9 @@ function meterHear(j,n,v,three){ ac=ac||new (window.AudioContext||window.webkitA
   const bar=(k,on)=>{ for(let i=0;i<k;i++) if(on(i)) click(t+i*d/k,i===0||(k!==3&&i%3===0)?'bar':'beat',i===0||(k!==3&&i%3===0)?'acc':'q'); t+=d; }; if(three) bar(3,()=>1); for(let q=0;q<2;q++) v==='3'?bar(3,()=>1):bar(n,i=>v==='6'||i%3===0); }
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#hTs,#dLinfo .r1>div'); if(!t||!(t.id==='hTs'||t.querySelector('#dLts,[data-k="d"]'))) return; if(t.querySelector('[data-k="d"]')){ const w=window.fcWhere&&fcWhere(); meterAsk(w&&w.q&&w.q.j!=null?w.q.j:null); } else meterAsk(); });
 /* ================= v44: PLAY on the Drill also runs on the Met's clock, so switching screens never stops it ================= */
-function drillPlayOnMet(){ const id=prefs.run||'show'; const here=cur, sp=speed();
-  const r=runBuild(id); if(!r) return false; metLoadRun(id,true); FC.side='met'; try{ mcUI(); }catch(e){}
-  setCHF(sp); const i=Math.max(RUN.a+1,Math.min(RUN.z,here+1)); runFromSet(i); try{ fGoUI(); }catch(e){} return true; }
+function drillPlayOnMet(){ const id=prefs.run||'show', sp=speed(), w=trAt();
+  const r=runBuild(id); if(!r) return false; trKeep(()=>metLoadRun(id,true)); FC.side='met'; try{ mcUI(); }catch(e){}
+  setCHF(sp); if(w&&RUN.btMap[w.j]!=null) runFromBeat(w.j); else runFromSet(RUN.a+1); try{ fGoUI(); }catch(e){} return true; }
 (function(){ const g=$('fGo2'); if(!g) return; const prev=g.onclick;
   g.onclick=e=>{ if(FC.mode==='field'&&view==='drill'&&!freeOn){ if(metLive()){ c2Stop(); try{ fGoUI(); }catch(x){} return; }
       if(playing) stop(); if(drillPlayOnMet()) return; } return prev&&prev.call(g,e); }; })();
@@ -5787,6 +5790,7 @@ const liveDrill=()=>metLive()&&view==='drill'&&!freeOn;
 })();
 // space bar and voice "play" start on the Met's clock from the Drill
 document.addEventListener('keydown',e=>{ if(e.code!=='Space'||(typeof dlg!=='undefined'&&dlg.open)||/SELECT|INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if(FC.mode==='field'&&view==='met'&&freeOn&&!document.querySelector('#fcPop')&&!(window.fcPlanIsOpen&&fcPlanIsOpen())){ e.preventDefault(); e.stopImmediatePropagation(); $('fGo2').click(); return; }   // on the Met it presses PLAY / STOP
   if(FC.mode!=='field'||view!=='drill'||freeOn) return; e.preventDefault(); e.stopImmediatePropagation();
   if(metLive()||drillChain()){ c2Stop(); } else { if(playing) stop(); drillPlayOnMet(); } try{ fGoUI(); }catch(x){} },true);
 const _vStart48=vStart; vStart=function(){ if(FC.mode==='field'&&view==='drill'&&!freeOn){ if(!metLive()){ if(playing) stop(); if(VQ.on) VQ.q.push(()=>drillPlayOnMet()); else drillPlayOnMet(); } return 'Play'; } return _vStart48(); };
@@ -5885,7 +5889,7 @@ const _fcGo56=fcGo; fcGo=function(k){ _fcGo56(k);
   if(k!=='met'||FC.mode!=='field'||!RUN.id||!FC.metChain||playing||metLive()) return;
   const id=String(prefs.run||'show'); if(id===RUN.id||!/^(show$|p:|s:)/.test(id)) return;
   if(id.startsWith('s:')&&!sections[+id.slice(2)]) return;
-  try{ metLoadRun(id,true); }catch(e){} };
+  try{ trKeep(()=>metLoadRun(id,true)); }catch(e){} };
 const _setView48r=setView; setView=function(v){ _setView48r(v); rotApply(); };
 const _fcMode48r=fcMode; fcMode=function(m){ _fcMode48r(m); rotApply(); };
 setTimeout(()=>rotApply(),0);
@@ -5937,7 +5941,7 @@ function dlApply(){ const on=dlActive(); if(on===DL.on) return; DL.on=on; const 
   const st=dlState(), sho=st==='show', hv=q=>{ const e=document.querySelector('#hud '+q+' .v'); return e?e.textContent.trim():''; };
   tx('dLs',sho?$('hSet').textContent:'–'); tx('dLc',sho?$('hCount').textContent.replace(/\s/g,''):'–'); tx('dLm2',sho?$('hMeas').textContent:'–');
   tx('dLts',sho?[...$('hTs').children].map(e=>e.textContent).join('/')||'–':'–'); tx('dLbp',sho?hv('.hbpm'):'–'); tx('dLpt',sho?hv('.hpart'):'–'); tx('dLnt',sho?hv('.hnext').replace(/\s*in.*$/,''):'–');
-  const g=$('fGo2'); if(g){ const pl=/STOP/i.test(g.textContent); tx('dLgo',pl?'■ STOP':g.classList.contains('tap')?'GO':'▶ PLAY'); $('dLgo').classList.toggle('on',pl); }
+  const g=$('fGo2'); if(g){ const pl=/STOP/i.test(g.textContent); tx('dLgo',pl?'■ STOP':g.classList.contains('tap')?'GO':/M\. /.test(g.textContent)?g.textContent.replace(/\s+/g,' '):'▶ PLAY'); $('dLgo').classList.toggle('on',pl); }
   tx('dLsp',$('tVal').textContent); $('dLmu').classList.toggle('on',$('bMusic').classList.contains('on')); $('dLzo').classList.toggle('on',DL.fol);
   const uc=$('upCard'); tx('dLnx',st==='none'?'Nothing loaded · tap SONGS':st==='own'?'This chain has no drill':uc?['ucHead','ucInstr','ucNote'].map(id=>($(id)||{}).textContent||'').filter(Boolean).join(' · '):'');
   const me2=$('dLme'); const k=me+'|'+cur+'|'+(typeof dlProp==='function'?dlProp():'');
@@ -5970,7 +5974,7 @@ function asTap(i){ if(AS.pick==='A'){ abA=i; AS.pick='B'; asRunUI(); return; }
     sections.push({name:String(n),a,b,c:RUNC[sections.length%RUNC.length]}); abA=null; prefs.run='s:'+(sections.length-1); runChips(); drawLoopZone(); save(); asRunUI(); return; }
   if(metLive()&&RUN.id&&i>RUN.a&&i<=RUN.z){ metJumpSet(i); return; } goSet(i); }
 function asTempo(i){ if(i<1) return ['',''];
-  const A=SETS[i-1].s, B=SETS[i].s, tl=[]; for(let c=A+0.5;c<B;c+=1) tl.push(60/beatAt(c)); if(!tl.length) tl.push(60/beatAt(A+0.5));
+  const A=SETS[i-1].s, B=SETS[i].s, tl=[]; for(let c=A+1.5;c<B+1;c+=1) tl.push(60/beatAt(c)); if(!tl.length) tl.push(60/beatAt(A+1.5));
   const md=[...tl].sort((x,y)=>x-y)[Math.floor(tl.length/2)], ok=tl.filter(v=>v>=0.6*md), b0=Math.round((ok[0]||md)*clkX(i)), b1=Math.round((ok[ok.length-1]||md)*clkX(i));
   const mu=musicAt(A+0.5); return [b0===b1?String(b0):`<span class="r">${b0}${b1<b0?'↘':'↗'}${b1}</span>`, mu&&mu.ts?mu.ts:'']; }
 function asBuild(force){ const g=$('asGrid'); if(!g) return; const k=NS+'|'+SETS.map(s=>s.l).join(); if(!force&&AS.key===k&&g.children.length) return; AS.key=k;
@@ -6173,7 +6177,7 @@ async function chkNew(only){ if(CHK_BUSY) return; CHK_BUSY=true; CHK_MSG=''; aps
   apsRender();
   if(ZERO&&!D.fromFiles&&APS&&!GD.asked&&GD.id&&!GD_MSG&&((GD.files.Drill||[]).length||(GD.files['Show Music']||[]).length)){ GD.asked=true; gdSave(); anaOpen(); } }
 // the show analysis (fc-show.js): loaded the first time it is needed. A new band's first files open it by themselves
-let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=150'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
+let ANA=null; const anaLib=()=>ANA||(ANA=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/fc-show.js?v=151'; s.onload=ok; s.onerror=()=>{ ANA=null; s.remove(); no(new Error('offline')); }; document.head.appendChild(s); }));
 async function anaOpen(mode){ try{ await anaLib(); }catch(e){ FCLook.tell('The show analysis needs the internet. Check the connection and try again.'); return; } if(playing) stop(); const use=k=>(GD.files[k]||[]).filter(f=>GD.sel[f.id]);
   FCShow.open({mode:mode||'show',files:{Drill:use('Drill'),'Show Music':use('Show Music')},band:BR.name,logo:BR.logo||SCH_LOGO,end:{say:'This takes the place of the show in the app now. Your chains, plans and recordings stay.',label:'Open the show',go:(D,src)=>{ FCShow.save(D,'',src); FCShow.open1(); location.reload(); }}}); }
 /* a show made before the debrief was there: made again on this device from what the analysis kept, so nobody has to press RUN again. Only answers the director really gave go along (FCShow.oldAns). Then the debrief opens by itself, once */
@@ -6261,22 +6265,63 @@ setTimeout(()=>{ if(ui.side&&metNoShow()) applyUI(); },0);
 html body.met.fc-field #edge:not(#a#b#c){display:none!important}
 #setGrid .sbk.cued{outline:4px solid #253d56!important;outline-offset:-2px;background:#dfe9f5!important}
 `; document.head.appendChild(st); })();
-// tap a set: 'play' = starts it (as before) · 'cue' = picks it, PLAY starts from it
-let TAPSET='play'; try{ if(localStorage.getItem('rm_tapset')==='cue') TAPSET='cue'; }catch(e){}
-let CUE=-1, cueKey='';
-// a set can be cued either way: by a tap when the setting is Cue, or by GO on a to-do (then it stays until another set is tapped or something else is loaded)
-function cueOn(){ return CUE>=0&&FC.mode==='field'&&view==='met'&&RV==='sets'&&!!RUN.id&&CUE>RUN.a&&CUE<=RUN.z; }
-function cueMark(){ const g=$('setGrid'); if(!g) return; g.querySelectorAll('.sbk').forEach(e=>e.classList.toggle('cued',+e.dataset.i===CUE)); }
-function cueSet(i){ CUE=i; cueMark(); try{ fGoUI(); }catch(e){} }
-const _setGridUI59=setGridUI; setGridUI=function(){ const k=RUN.id+'|'+RUN.a+'|'+RUN.z; if(k!==cueKey){ cueKey=k; CUE=-1; } _setGridUI59(); const g=$('setGrid'); if(!g) return;
-  g.querySelectorAll('.sbk').forEach(e=>e.onclick=()=>{ const i=+e.dataset.i; if(TAPSET==='cue'){ cueSet(CUE===i?-1:i); return; } if(CUE!==i) cueSet(-1); runFromSet(i); }); cueMark(); };
-const _metLoadRun59=metLoadRun; metLoadRun=function(id,q){ if(TAPSET==='play') CUE=-1; return _metLoadRun59(id,q); };
-const _fGoUI59=fGoUI; fGoUI=function(){ _fGoUI59(); const b=$('fGo2'); if(!b||testing||playing||!cueOn()) return; if(/PLAY/.test(b.textContent)) { const w=MU.on&&window.fcMuWhere?fcMuWhere(CUE-1,CUE,true):''; b.textContent='▶  PLAY FROM '+(w?'M. '+w.split('–')[0]:nmOf(CUE)); } };
-(function(){ const g=$('fGo2'); if(!g) return; const prev=g.onclick; g.onclick=e=>{ if(cueOn()&&!testing&&!playing){ runFromSet(CUE); try{ fGoUI(); }catch(x){} return; } return prev&&prev.call(g,e); }; })();
+/* ================= v151: one place for the Met, the Drill and the music =================
+   `count` (and `cur`) is the place, on every screen: while the Met plays it moves with the clock, and STOP leaves it where it stopped. Nothing else remembers a place.
+   PLAY starts on trAt(): at a set, the first beat of the next move; anywhere else, the start of that measure; at the end, or outside what is loaded, the top.
+   PEND: a place picked while it plays (Cue). It counts when it stops; a block picked in the music view is also gone to when the block that plays is over. */
+// tap a box on the Met: 'play' = starts it · 'cue' = PLAY starts from it. One setting for the sets and the music view
+let TAPSET='play'; try{ if(localStorage.getItem('rm_tapset')==='cue'||JSON.parse(localStorage.getItem('fc_tapblk')||'""')==='cue') TAPSET='cue'; }catch(e){}
+function tapMode(v){ TAPSET=v==='cue'?'cue':'play'; try{ localStorage.setItem('rm_tapset',TAPSET); localStorage.setItem('fc_tapblk',JSON.stringify(TAPSET)); }catch(e){} const g=$('tapSetSeg'); if(g) g.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.v===TAPSET)); }
+let PEND=null, pendTile=false, trX=null, trM={k:''}, trLast='', trBeats='';
+function trMet(){ return !!window.fcRehearsal&&FC.mode==='field'&&view==='met'&&freeOn&&!!RUN.id&&!METONLY&&songOn()&&(fPage==='tempo'||(fPage==='chain'&&C2UI.sub==='run')); }
+function trOn(){ return trMet()||(onDrill()&&!METONLY&&dlState()==='show'); }
+function trMap(id,a,z){ if(RUN.id===id&&RUN.a===a&&RUN.z===z) return RUN.btMap; const k=id+'|'+a+'|'+z; if(trM.k!==k){ const r=runBuild(id); trM={k,m:r?r.btMap:{}}; } return trM.m; }
+function trAt(){ try{ const met=!onDrill()&&!!RUN.id, id=met?RUN.id:String(prefs.run||'show'), [a,z]=met?[RUN.a,RUN.z]:rangeOf(id), lo=SETS[a].s, hi=SETS[z].s, map=trMap(id,a,z); let c=metLive()&&PEND!=null?PEND:count, end=false, j;
+    if(c<lo-1e-6||c>=hi-.01){ end=c>=hi-.01; c=lo; }
+    const edge=SETS.some(s=>Math.abs(s.s-c)<1e-6);
+    if(trX&&trX.c===c&&map[trX.j]!=null) j=trX.j;
+    else { j=BT.findIndex(b=>b.p>c+(edge?.999:1e-6)); if(j<0) return null; if(!edge) while(j>0&&BT[j].b!==1&&BT[j-1].m===BT[j].m&&BT[j-1].mv===BT[j].mv&&map[j-1]!=null) j--; }
+    while(j<BT.length&&map[j]==null) j++; if(!BT[j]) return null; return {j,p:BT[j].p,c,edge,end}; }catch(e){ return null; } }
+// go to a place without playing. While it plays, it is kept for when it stops
+function trTo(c,j){ trX=j!=null?{c,j}:null; if(metLive()){ PEND=c; pendTile=false; return; } PEND=null; if(playing) stop(); count=c; cur=Math.min(NS-1,setIdxAtCount(c+1e-6)); lastPanel=-1; try{ render(); drawLoopZone(); infoLine(); }catch(e){} }
+function trKeep(f){ const c=count, x=trX; f(); if(c>=SETS[RUN.a].s-1e-6&&c<=SETS[RUN.z].s+1e-6){ PEND=null; trTo(c); trX=x; } }
+function cueSet(i){ const c=SETS[i-1].s; if(metLive()&&PEND===c){ PEND=null; C2.cueI=null; return; } if(metLive()) C2.cueI=null; trTo(c); trMark(true); }
+function trTile(i){ const js=Object.keys(RUN.btMap).map(Number).sort((x,y)=>x-y), j=js.find(k=>RUN.btMap[k].it>=i); if(j==null) return;
+  if(metLive()&&C2.cueI===i){ C2.cueI=PEND=null; return; } trTo(Math.max(j>0?BT[j-1].p:SETS[0].s,BT[j].p-1),j); if(metLive()){ C2.cueI=i; C2.cueFrom=C2.i; pendTile=true; } trMark(true); }
+function trName(w){ const b=w&&BT[w.j]; return b&&b.m!=null&&b.m!==''&&!(addAt(b.p)||{}).lab?String(b.m):''; }
+// the words under the title: where it is, and where PLAY starts
+function trWords(w){ if(!w) return ''; const m=trName(w), live=metLive()&&PEND==null, i=targetIdx(w.p), L=k=>SETS[k]?SETS[k].l:'', M=m?' · m. '+m:''; if(MU.on) return m?(live?'':'Next is ')+'m. '+m:'';
+  if(w.end&&!live) return 'The end · PLAY starts over'+M; return (w.edge&&!live?`Set ${L(Math.max(0,i-1))} · next is ${L(i)}`:`Set ${L(Math.max(0,i-1))} to ${L(i)}`)+M; }
+const trTtl=()=>{ const t=$('metTitle'); if(!t) return ''; const e=t.querySelector('.trl'); return e?t.textContent.slice(0,-e.textContent.length||undefined):t.textContent; };
+const trLab=()=>{ const m=trName(trAt()); return '▶  PLAY'+(m?' M. '+m:''); };
+// PLAY with a measure on it is longer: smaller letters only where it doesn't fit
+function trFit(b){ if(!b||!b.clientWidth||ROT.on) return; const k=b.textContent+'|'+b.clientWidth; if(b.dataset.tf===k) return; b.dataset.tf=k; b.style.removeProperty('font-size'); if(!/M\. /.test(b.textContent)) return;
+  const g=document.createRange(); g.selectNodeContents(b); let f=parseFloat(getComputedStyle(b).fontSize); b.style.whiteSpace='nowrap'; while(f>11&&g.getBoundingClientRect().width>b.clientWidth-16){ f--; b.style.setProperty('font-size',f+'px','important'); } }
+function trMark(see){ const met=trMet(), w=trOn()?trAt():null, on=met&&w&&(!metLive()||PEND!=null), si=on?targetIdx(w.p):-1, ti=on&&RUN.btMap[w.j]?RUN.btMap[w.j].it:-1;
+  const go=$('fGo2'); if(go&&w&&!testing&&!playing&&/PLAY|CONTINUE/.test(go.textContent)){ const l=trLab(); if(go.textContent!==l) go.textContent=l; } trFit(go); trFit($('dLgo'));
+  const g=$('setGrid'); if(g) g.querySelectorAll('.sbk').forEach(e=>{ const v=+e.dataset.i===si; if(e.classList.contains('cued')!==v) e.classList.toggle('cued',v); });
+  if(RUN.id) document.querySelectorAll('#c2Strip .c2sq').forEach(e=>{ const v=+e.dataset.i===ti; if(e.classList.contains('cued')!==v) e.classList.toggle('cued',v); });
+  const t=$('metTitle'); if(t&&!t.hidden){ let e=t.querySelector('.trl'); const v=met?trWords(w):''; if(!v){ if(e){ e.remove(); metTitle(); } } else if(!e||e.textContent!==v){ if(!e){ e=document.createElement('span'); e.className='trl'; t.appendChild(e); } e.textContent=v; metTitle(); } }
+  if(met&&!C2.on){ const k=w?w.j+'|'+RUN.id:''; if(k!==trBeats){ trBeats=k; try{ c2BeatUI(); }catch(e){} } } else trBeats='';
+  const k=si+'|'+ti+'|'+RV+'|'+fPage+'|'+view; if(on&&(see||k!==trLast)) requestAnimationFrame(()=>{ const e=[...document.querySelectorAll('#setGrid .sbk.cued,#c2Strip .c2sq.cued')].find(x=>x.offsetParent); if(e) try{ e.scrollIntoView({block:'nearest'}); }catch(x){} }); trLast=k; }
+(function trTick(){ requestAnimationFrame(trTick); if(PEND!=null){ if(!metLive()){ const c=PEND; trTo(c,trX&&trX.c===c?trX.j:null); } else if(pendTile&&C2.cueI==null) PEND=null; } trMark(); })();
+const _c2StopTr=c2Stop; c2Stop=function(k){ const L=metLive(), end=L&&C2.end&&vNow()>=C2.end-.02, r=L&&!end&&metPos(), n=PEND; _c2StopTr(k); if(!L) return; C2.cueI=null; if(n!=null) trTo(n,trX&&trX.c===n?trX.j:null); else if(end) trTo(SETS[RUN.z].s); else if(r) trTo(r.p,r.ci&&trX&&trX.c===r.p?trX.j:null); fGoUI(); };
+const _runFromBeatTr=runFromBeat; runFromBeat=function(j){ const v=_runFromBeatTr(j); PEND=null; C2.cueI=null; if(C2.on&&C2.startP!=null) trX={c:C2.startP,j}; return v; };
+const _c2StartTr=c2Start; c2Start=function(f){ PEND=null; return _c2StartTr(f); };
+const _setGridUI59=setGridUI; setGridUI=function(){ _setGridUI59(); const g=$('setGrid'); if(!g) return;
+  g.querySelectorAll('.sbk').forEach(e=>e.onclick=()=>{ const i=+e.dataset.i; if(TAPSET==='cue') cueSet(i); else runFromSet(i); }); };
+const _fGoUI59=fGoUI; fGoUI=function(){ _fGoUI59(); const b=$('fGo2'); if(b&&!testing&&!playing&&trOn()&&/PLAY|CONTINUE/.test(b.textContent)) b.textContent=trLab(); };
+(function(){ const g=$('fGo2'); if(!g) return; const prev=g.onclick; g.onclick=e=>{ if(trMet()&&!testing&&!playing){ const w=trAt(); if(w){ runFromBeat(w.j); try{ fGoUI(); }catch(x){} return; } } return prev&&prev.call(g,e); };
+  const st=document.createElement('style'); st.textContent=`:is(#metTitle,#moTtl):has(.trl){flex-wrap:wrap}:is(#metTitle,#moTtl,#mcNm) .trl{flex:0 0 100%;width:100%;font:600 14px/1.25 system-ui;letter-spacing:0;text-transform:none;font-style:normal;color:var(--b-deep,#253d56)}
+html body.mcsw #metTitle:has(.trl):not(#zz){position:sticky;top:0;z-index:7;margin:0 -12px 8px!important;padding:26px 12px 6px;background:var(--mo-t1,#ecf3fb);box-shadow:0 -10px 0 var(--mo-t1,#ecf3fb)}
+#setGrid .sbk,#c2Strip .c2sq{scroll-margin:96px 0 10px}html body.lay-phoneP :is(#setGrid .sbk,#c2Strip .c2sq){scroll-margin:84px 0 10px}
+html body.lay-phoneP #mcNm:has(.trl):not(#q1#q2#q3#q4#q5#q6#q7#q8#q9#r1#r2#r3#r4#r5#r6#r7#r8#r9#s1){display:grid!important;grid-template-columns:32px 1fr;gap:0 8px;top:2px;height:40px;line-height:22px!important;font-size:22px!important}
+html body.lay-phoneP #mcNm:has(.trl) small:not(#q1#q2#q3#q4#q5#q6#q7#q8#q9#r1#r2#r3#r4#r5#r6#r7#r8#r9#s1){display:none!important}
+html body.lay-phoneP #mcNm:has(.trl) .chi:not(#q1#q2#q3#q4#q5#q6#q7#q8#q9#r1#r2#r3#r4#r5#r6#r7#r8#r9#s1){grid-row:1 / 3;align-self:center}
+html body.lay-phoneP #mcNm .trl{font-size:13px;line-height:16px}`; document.head.appendChild(st); })();
 (function(){ const fv=$('vBottom'); const row=fv&&fv.closest('.srow'); if(!row) return; const r=document.createElement('div'); r.className='srow'; r.id='tapSetRow';
-  r.innerHTML='<div class="sl">Tap a set (Met)<br><small>Cue: a tap picks the set, PLAY starts it · Play: a tap starts it right away</small></div><div class="seg" role="group" id="tapSetSeg"><button data-v="cue">Cue</button><button data-v="play">Play</button></div>';
-  row.after(r); const ui=()=>r.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.v===TAPSET));
-  r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ TAPSET=b.dataset.v; try{ localStorage.setItem('rm_tapset',TAPSET); }catch(e){} if(TAPSET==='play') CUE=-1; ui(); cueMark(); try{ fGoUI(); }catch(e){} }); ui(); })();
+  r.innerHTML='<div class="sl">Tap a box (Met)<br><small>Cue: a tap picks where PLAY starts · Play: a tap starts it right away</small></div><div class="seg" role="group" id="tapSetSeg"><button data-v="cue">Cue</button><button data-v="play">Play</button></div>';
+  row.after(r); r.querySelectorAll('button').forEach(b=>b.onclick=()=>tapMode(b.dataset.v)); tapMode(TAPSET); })();
 try{ setGridUI(); }catch(e){}
 /* ================= v69: chain name on the Met side too, and the chain's tempo change beside the ✕ ================= */
 (function(){ const fr=$('free'), bar=$('mcBar'); if(!fr||!bar) return;
@@ -6514,7 +6559,7 @@ html body.turnPhone #fcNav:not(#k0#k1#k2#k3#k4#k5#k6#k7#k8#k9#k10#k11#k12#k13#k1
   let pick=null; const _load=metLoadRun; metLoadRun=function(id,q){ pick=null; const b0=busy; busy=true; try{ return _load(id,q); }finally{ busy=b0; } }; const _loadC=metLoadChain; metLoadChain=function(i){ pick=null; return _loadC(i); };
   const _un=metUnload; metUnload=function(){ pick=null; return _un(); };
   const _vS=vStart; vStart=function(){ if(pick==null||!upNow()||FC.mode!=='field'||testing||playing) return _vS();
-    const go=(at=>()=>{ cur=at; drillPlayOnMet(); fcGo('met'); })(pick); pick=null; if(VQ.on) VQ.q.push(go); else go(); return 'Play'; };
+    const go=(at=>()=>{ cur=at; count=SETS[at].s; drillPlayOnMet(); fcGo('met'); })(pick); pick=null; if(VQ.on) VQ.q.push(go); else go(); return 'Play'; };
   // the DRILL button (or voice) on an upright phone
   const TURN='Turn your phone sideways', say=()=>vShow(TURN,MU.on?'The music shows when the phone is on its side':'The Drill shows when the phone is on its side',true);
   const _go=fcGo; fcGo=function(k){ if(k==='drill'&&!MU.on&&turnPhone()&&FC.mode==='field'&&nIH()>nIW()){ say(); return; } return _go(k); };
@@ -6636,7 +6681,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',pageTopSoon);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pageTopSoon(); });
 
 /* ---------- updates: the home-screen app has no reload button, so check for a newer copy here ---------- */
-const APP_V=150;
+const APP_V=151;
 try{ $('verNum').textContent=$('aboutVer').textContent=APP_V; $('setVer').textContent='SETTINGS · VERSION '+APP_V; }catch(e){}
 try{ const u=new URL(location.href); if(u.searchParams.has('fcu')){ u.searchParams.delete('fcu'); history.replaceState(null,'',u.pathname+u.search+u.hash); } }catch(e){}
 async function fcCheck(manual){
@@ -6946,7 +6991,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     <div class="box"><div class="two"><div><div class="lb">CHEATER</div><div class="sub" style="margin-top:4px">Extra clicks in the last measure of every block</div></div><div id="msCh">${seg([[1,'On'],[0,'Off']],prefs.cheat?1:0)}</div></div>
       <div class="cg${prefs.cheat?'':' off'}" id="msCg">${SUBL.map((l,k)=>(k&&k%4===0?'<i></i>':'')+`<button data-k="${k}" class="${k%4===0?'dn':CHEAT16[k]?'pk':''}">${l}</button>`).join('')}</div></div>
     <div class="box"><div class="lb" style="display:flex;align-items:center;gap:6px">${RMICO}REMOTE</div><div class="row" id="msRm"><button data-a="text">Text a code</button><button data-a="enter">Enter code</button></div></div>
-    <div class="box"><div class="two"><div><div class="lb">TAP A BLOCK</div><div class="sub" style="margin-top:4px">What tapping a block in a chain does</div></div><div id="msTb">${seg([['play','Play'],['cue','Cue']],moLS('fc_tapblk','play')==='cue'?'cue':'play')}</div></div></div>
+    <div class="box"><div class="two"><div><div class="lb">TAP A BLOCK</div><div class="sub" style="margin-top:4px">What tapping a block in a chain does</div></div><div id="msTb">${seg([['play','Play'],['cue','Cue']],TAPSET)}</div></div></div>
     <div class="box"><div class="two"><div><div class="lb">FINAL DOWNBEAT</div><div class="sub" style="margin-top:4px">One extra “1” when a chain ends</div></div><div id="msFdb">${seg([[1,'On'],[0,'Off']],prefs.fdb?1:0)}</div></div></div>
     <div class="box"><div class="lb">CLICK SOUND</div><div class="sub">Tap a sound to hear it</div><div id="msSnd">${seg(Object.entries(SOUNDS).map(([k,v])=>[k,v.name]),prefs.snd||'pip','g2')}</div></div>
     <div class="box"><div class="lb">COLOR THEME</div><div class="sws">${MO_THEMES.map(t=>`<div class="sw"><button data-t="${t[0]}" class="${t[0]===th?'sel':''}" style="background:linear-gradient(90deg,${t[2]} 50%,${t[3]} 50%)!important">${t[0]===th?'✓':''}</button><small>${t[1]}</small></div>`).join('')}</div></div>
@@ -6970,14 +7015,14 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     const vset=d=>{ VSYNC=Math.max(-200,Math.min(400,(VSYNC||0)+d)); try{ localStorage.setItem('rm_vsync',VSYNC); }catch(e){} vs(); };
     q('#msVm').onclick=()=>vset(-10); q('#msVp').onclick=()=>vset(10); vs();
     q('#msTap').onclick=()=>{ closeSet(); const t=$('vsTap'); if(t) t.click(); };
-    qa('#msTb button').forEach(b=>b.onclick=()=>{ moSV('fc_tapblk',b.dataset.v); re(); });
+    qa('#msTb button').forEach(b=>b.onclick=()=>{ tapMode(b.dataset.v); re(); });
     qa('#msRm button').forEach(b=>b.onclick=()=>{ closeSet(); if(window.fcRemote) fcRemote.open(b.dataset.a); });
     qa('.sw button').forEach(b=>b.onclick=()=>{ moSV('fc_mo_theme',b.dataset.t); moTheme(b.dataset.t); re(); });
     q('#msReset').onclick=()=>{ moReset(); re(); }; }
   // the settings both versions have, back to how they came
   function moReset(){ prefs.snd='pip'; BUF=null; prefs.ciMode='std'; prefs.ciStd=4; prefs.loopCi=true; prefs.fdb=true; prefs.cheat=false;
       CHEAT16=Array(16).fill(0); CHEAT16[1]=1; moSV('fc_cheat16',CHEAT16); VSYNC=0; try{ localStorage.setItem('rm_vsync',0); localStorage.setItem('rm_hap','1'); }catch(e){} HAP=true;
-      moSV('fc_tapblk','play'); if(METONLY){ moSV('fc_mo_theme','blue'); moTheme('blue'); } save(); try{ refreshSettings(); }catch(e){} }
+      tapMode('play'); if(METONLY){ moSV('fc_mo_theme','blue'); moTheme('blue'); } save(); try{ refreshSettings(); }catch(e){} }
   function openSet(){ if(setEl){ closeSet(); return; } setEl=document.createElement('div'); setEl.id='moSet';
     setEl.style.top=Math.round(barB())+'px'; setEl.innerHTML=setHTML(); document.body.appendChild(setEl); setWire(); $('bGear').classList.add('moon'); }
   function closeSet(){ TSET_OPEN=false; if(!METONLY&&dlg.open) dlg.close(); if(setEl){ setEl.remove(); setEl=null; } $('bGear').classList.remove('moon'); }
@@ -6991,7 +7036,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
       cg.innerHTML=SUBL.map((l,k)=>(k&&k%4===0?'<i></i>':'')+`<button data-k="${k}" class="${k%4===0?'dn':CHEAT16[k]?'pk':''}">${l}</button>`).join('');
       cg.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; if(k%4===0) return; CHEAT16[k]=CHEAT16[k]?0:1; moSV('fc_cheat16',CHEAT16); cgUI(); }); };
     if(cr){ cr.querySelector('small').textContent='Extra clicks in the last measure of every block. Every beat stays on time.'; cr.style.flexWrap='wrap'; cg=document.createElement('div'); cg.id='cg16'; cr.appendChild(cg); cr.addEventListener('click',()=>cg.classList.toggle('off',!prefs.cheat)); cgUI(); }
-    let tb=null; if(tr) tb=segRow('tapBlkRow','Tap a block (chains)','Cue: a tap picks the block to go to next · Play: a tap starts it right away',[['cue','Cue'],['play','Play']],()=>moLS('fc_tapblk','play')==='cue'?'cue':'play',v=>moSV('fc_tapblk',v),tr);
+    const tb=null;
     if(tr){ const r=document.createElement('div'); r.className='srow'; r.id='rmRow'; r.innerHTML='<div class="sl">Remote<small>Run this phone’s metronome from another phone</small></div><div class="seg"><button data-a="text">Text a code</button><button data-a="enter">Enter code</button></div>';
       (tb||tr).after(r); r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ closeSet(); if(window.fcRemote) fcRemote.open(b.dataset.a); }); }
     // MIXER (was BUILD > SOUNDS): the same volume sliders and beat boxes, in a folding box above Wheel clicks. Closed each time Settings opens.
@@ -7005,7 +7050,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
       $('mxVol').onclick=()=>page(true); $('mxPat').onclick=()=>page(false); page(true); fold(false);
       dlg.addEventListener('close',()=>{ page(true); fold(false); }); }
     const rr=document.createElement('div'); rr.className='srow'; rr.id='rstRow'; rr.innerHTML='<div class="sl">Reset to defaults<small>Click sound, count-in, loop, final downbeat, cheater, tap a block, light sync and wheel clicks</small></div><button class="act">Reset</button>';
-    rr.querySelector('button').onclick=()=>{ moReset(); ['lpciRow','fdbRow','cheatRow','tapBlkRow'].forEach(id=>{ const e=$(id); if(e&&e._ui) e._ui(); }); cgUI(); if($('vsV')) $('vsV').textContent='0 ms'; document.querySelectorAll('#hapSeg button').forEach((b,k)=>b.classList.toggle('sel',!k)); };
+    rr.querySelector('button').onclick=()=>{ moReset(); ['lpciRow','fdbRow','cheatRow'].forEach(id=>{ const e=$(id); if(e&&e._ui) e._ui(); }); cgUI(); if($('vsV')) $('vsV').textContent='0 ms'; document.querySelectorAll('#hapSeg button').forEach((b,k)=>b.classList.toggle('sel',!k)); };
     const last=$('fcolRow'); if(last) last.after(rr); else foot.before(rr); setTab(SETT); })();
   addEventListener('resize',()=>{ if(setEl) setEl.style.top=Math.round(barB())+'px'; });
   // keep it on the Met (no Drill) even if something switches the view
@@ -7063,7 +7108,7 @@ html body.metonly #metDrawer>div:not(#metDrPan):not(#q1#q2#q3#q4#q5#q6){backgrou
     // A to-do made at a set in the Drill goes back to the Drill, at that set (a phone held upright can't show the Drill, so it gets the Met)
     open(b,t,set){ closeBuild(); if(playing) stop(); const q=showTie.part(b.p), at=l=>{ for(let j=q.a;j<=q.z;j++) if(SETS[j].l===l) return j; return -1; };
       if(t&&t.set&&!(isPhoneDev()&&nIH()>nIW())){ const i=at(t.set); if(i>=0){ metLoadRun('p:'+b.p,true); fcGo('drill'); goSet(i); return; } }
-      if(view!=='met'||!freeOn) fcGo('met'); metLoadRun('p:'+b.p); mcGo('sets'); C2.resume=C2.tied=b.i; C2.chain=CHS.sel; C2.cueI=b.i; C2.cueFrom=C2.i; c2Render();
+      if(view!=='met'||!freeOn) fcGo('met'); metLoadRun('p:'+b.p); mcGo('sets'); c2Render();
       let i=at(t&&t.set||set); if(i<0) for(i=q.a+1;i<q.z&&SETS[i].s<=b.p0+1e-3;) i++; cueSet(Math.max(q.a+1,i>=0&&SETS[i].nm?i+1:i));
       const see=()=>{ const el=document.querySelector('#setGrid .sbk.cued'); if(el) el.scrollIntoView({block:'center'}); }; see(); requestAnimationFrame(see); } };
   // PLAN: a full page over whatever is on the screen (Met, Drill or BUILD). Nothing under it changes or stops, so RETURN only takes the page away.
@@ -7135,14 +7180,14 @@ function spotSecs(){ const ORD=['Flute','Clarinet','Sax','Tenor Sax','Bari Sax',
     const l=localStorage.getItem('fc_spot'); pickSec(l?`${l} isn’t in the new drill.`:''); }; setTimeout(ask,300); });
   window.fcSpot={at:spot,pick:()=>pickSec(),nice,ui}; setTab('field'); })();
 </script>
-<script src="/fc-pages.js?v=150"></script>
-<script src="/fc-people.js?v=150"></script>
+<script src="/fc-pages.js?v=151"></script>
+<script src="/fc-people.js?v=151"></script>
 <script>FCPub.start(); FCStaff.start(); FCPub.onSent(()=>ssuPublish()); FCPub.onChange(()=>{ if(!$('ssu').hidden) ssuRender(); });</script>
-<script src="/fc-music.js?v=150"></script>
-<script src="/fc-rehearse.js?v=150"></script>
+<script src="/fc-music.js?v=151"></script>
+<script src="/fc-rehearse.js?v=151"></script>
 <script>
 // a director signed in on this device: keep the setup and the show the same as on their other devices (fc-save.js). Everyone else never loads it
-if(!METONLY&&!STU&&!SBX.demo&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=150'; s.onload=acWatch; document.head.appendChild(s); }
+if(!METONLY&&!STU&&!SBX.demo&&SBX.std('fc_acct')){ const s=document.createElement('script'); s.src='/fc-save.js?v=151'; s.onload=acWatch; document.head.appendChild(s); }
 </script>
 <script>
 /* ================= Remote (v66; in the full app since v76) =================
@@ -7252,7 +7297,7 @@ function strip(){ let s=document.getElementById('rmStrip');
   s.querySelector('button').onclick=()=>end(true); }
 // ---------- MAIN: publish what the remote needs to show, and press its own buttons for the remote ----------
 function pubState(){ if(RM.role!=='main'||!RM.linked) return;
-  const g=document.getElementById('fGo2'), st={bpm:(document.getElementById('dVal')||{}).textContent||'',go:g?g.textContent.trim():'',gc:g?g.className:'',ts:freeTs(),mc:!!FC.metChain,run:METONLY?'':runId(RUN.id),ad:METONLY?'':JSON.stringify(loadAdds()),chf:CHF,sel:CHS.sel,on:!!C2.on,cur:C2.on?C2.cur:-1,cue:C2.cueI==null?-1:C2.cueI,ttl:(document.getElementById('metTitle')||{}).textContent||''};
+  const g=document.getElementById('fGo2'), st={bpm:(document.getElementById('dVal')||{}).textContent||'',go:g?g.textContent.trim():'',gc:g?g.className:'',ts:freeTs(),mc:!!FC.metChain,run:METONLY?'':runId(RUN.id),ad:METONLY?'':JSON.stringify(loadAdds()),chf:CHF,sel:CHS.sel,on:!!C2.on,cur:C2.on?C2.cur:-1,cue:C2.cueI==null?-1:C2.cueI,ttl:trTtl(),p:!METONLY&&RUN.id?(metLive()?PEND:Math.round(count*1000)/1000):null};
   const j=JSON.stringify(st); if(j!==RM.last){ RM.last=j; api(RM.code,'/state','PUT',st).catch(()=>{}); }
   const lj=JSON.stringify({blocks:LIB.blocks,chains:CHS.list,reh:REH}); if(lj!==RM.lib){ RM.lib=lj; api(RM.code,'/lib','PUT',{j:lj}).catch(()=>{}); } }
 const q=s=>document.querySelector(s);
@@ -7284,13 +7329,14 @@ function applyState(st){
   else if(st.mc&&(!FC.metChain||RUN.id||CHS.sel!==st.sel)&&CHS.list[st.sel]) metLoadChain(st.sel);
   else if(!st.mc&&FC.metChain) metUnload();
   if(st.mc&&st.chf) setCHF(st.chf);
+  if(!METONLY&&st.p!=null&&RUN.id&&Math.abs(count-st.p)>1e-6) trTo(st.p);
   const f=freeTs(); if(st.ts&&(st.ts[0]!==f[0]||st.ts[1]!==f[1])) setFreeTs(st.ts[0],st.ts[1]);
   paint(); }
 function paint(){ const st=RM.st; if(!st||RM.role!=='remote') return;
   const d=document.getElementById('dVal'); if(d&&!drag&&st.bpm&&d.textContent!==st.bpm){ d.textContent=st.bpm; const b=+st.bpm; if(b){ prefs.testBpm=b; setDial(b,false); } }
   const g=document.getElementById('fGo2'); if(g&&st.go){ if(g.textContent.trim()!==st.go) g.textContent=st.go; if(g.className!==st.gc) g.className=st.gc; }
-  const t=document.getElementById('metTitle'); if(t&&st.ttl&&t.textContent!==st.ttl) t.textContent=st.ttl;
-  document.querySelectorAll('#c2Strip .c2sq').forEach(el=>{ const i=+el.dataset.i; el.classList.toggle('rmcur',i===st.cur); el.classList.toggle('cued',i===st.cue); }); }
+  const t=document.getElementById('metTitle'); if(t&&st.ttl&&trTtl()!==st.ttl) t.textContent=st.ttl;
+  document.querySelectorAll('#c2Strip .c2sq').forEach(el=>{ const i=+el.dataset.i; el.classList.toggle('rmcur',i===st.cur); if(!RUN.id) el.classList.toggle('cued',i===st.cue); }); }
 (function loop(){ requestAnimationFrame(loop); if(RM.role==='remote') paint(); })();
 function send(k,v){ if(!RM.code) return; api(RM.code,'/cmd','POST',{k,v:v===undefined?null:v,t:{'.sv':'timestamp'}}).catch(()=>{ strip(); }); }
 const isRemote=()=>RM.role==='remote'&&!!RM.code;

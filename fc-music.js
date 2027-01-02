@@ -313,10 +313,6 @@ function marks(l){ const seen=new Set(), out=[]; l.forEach((q,i)=>{ if(q.j==null
 function goBeat(j){ if(metLive()){ if(RUN.btMap[j]!=null) runFromBeat(j); return; } if(playing) stop();
   count=Math.max(j>0?BT[j-1].p:SETS[0].s,BT[j].p-1); cur=Math.min(NS-1,setIdxAtCount(count)); lastPanel=-1; try{ render(); infoLine(); }catch(e){} }
 function goMark(d){ if(!INFO) return; const w=where(), l=marks(span(w.q)), at=w.q.p; const t=d<0?l.filter(q=>q.p<at-1e-6).pop():l.find(q=>q.p>at+1e-6); if(t) goBeat(t.j); }
-// PLAY starts on the measure that is marked, on the Met's clock like the Drill's PLAY
-const _play=drillPlayOnMet; drillPlayOnMet=function(){ if(!MU.on||(window.fcChainMine&&fcChainMine())) return _play(); const w=where(), id=prefs.run||'show', sp=speed();
-  if(!runBuild(id)) return false; metLoadRun(id,true); FC.side='met'; try{ mcUI(); }catch(e){} setCHF(sp); let j=w.q.j; const js=Object.keys(RUN.btMap).map(Number).sort((x,y)=>x-y); if(!js.length) return false; if(j==null||RUN.btMap[j]==null) j=js.find(x=>x>=(j||0))??js[0];
-  runFromBeat(j); try{ fGoUI(); }catch(e){} return true; };
 // v118: UNLOAD empties Music like it empties the Drill, and it stays empty (also after the app is closed) until a song is picked
 const unl=()=>!FC.metChain&&lsGet('rm_unl')==='1';
 { const _un=metUnload; metUnload=function(){ if(playing) stop(); lsSet('rm_unl','1'); fsClose(); const r=_un(); try{ fcUI(); }catch(e){} return r; };
@@ -431,7 +427,7 @@ let sameNo='', onAt=0; function same(){ if(sl||playing||testing||unl()||FC.mode!
   if(G.on){ const px=$id('muFC').clientWidth, h=F.clientHeight, small=h<500, k=JSON.stringify({part:id||myPart(w.q.mv)})+'|'+vk+'|'+px;
     if(full.want!==k&&px>50) full.set(k,{part:id||myPart(w.q.mv)},l,px,small,()=>{ G.last=-1; const i=G.fresh||!G.bar?-1:full.at(G.bar.mv,G.bar.n); G.fresh=false; G.top=0; if(i>=0) fsTurn(i); }).catch(()=>{ trouble(); fsClose(); });
     tx($id('muFn'),partName(w.q.mv,id||myPart(w.q.mv))); tx($id('muFi').firstChild,$id('muFn').textContent); hid($id('muFi'),one); cls(F,'list',!one); tx($id('muFp'),'PART '+IN.children[5].lastChild.textContent);
-    tx($id('muFsp').firstChild,$id('tVal').textContent); { const g=$id('fGo2'), st=/STOP/i.test(g.textContent), e=$id('muFgo'), v=st?'STOP':g.classList.contains('tap')?'GO':'PLAY'; if(e.dataset.v!==v){ e.dataset.v=v; e.innerHTML=(st?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5h14v14H5z"/></svg>':RTI)+`<span>${v}</span>`; cls(e,'on',st); } }
+    tx($id('muFsp').firstChild,$id('tVal').textContent); { const g=$id('fGo2'), st=/STOP/i.test(g.textContent), e=$id('muFgo'), v=st?'STOP':g.classList.contains('tap')?'GO':(g.textContent.match(/PLAY.*/)||['PLAY'])[0]; if(e.dataset.v!==v){ e.dataset.v=v; e.innerHTML=(st?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5h14v14H5z"/></svg>':RTI)+`<span>${v}</span>`; cls(e,'on',st); } }
     F.style.setProperty('--fb',F.classList.contains('ctl')?$id('muFb').offsetHeight+'px':'0px');
     if(full.key===k){ const c=full.at(w.q.mv,w.q.n), sy=full.sys; let g=pageOf(G.top);
       if(c>=0&&c!==G.last){ if(c<G.top||c>g.z) fsTurn(c>g.z&&G.last<0&&!w.live?c:c); else if(w.live&&c===g.z&&c>G.top&&g.z<sy.length-1) fsTurn(c); G.last=c; g=pageOf(G.top); }
