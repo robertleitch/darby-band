@@ -1,7 +1,8 @@
 // The small server between Field Commander and Claude. Cloudflare builds it from this folder each time main changes.
-// Two things are typed into Cloudflare by hand and never go in this file, because this repository is public:
+// Three things are typed into Cloudflare by hand and never go in this file, because this repository is public:
 //   ANTHROPIC_API_KEY  the key
 //   DIRECTORS          the sign-in emails that may use the AI, with commas between them
+//   GOOGLE_CLIENT_SECRET  Google's secret for the app, so it can keep a director's OK for Google Drive (src/drive.js). Not there = backups ask with a tap
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "field-commander-ai",
@@ -17,6 +18,8 @@
   "vars": {
     "PROJECT": "field-commander-caddf",
     "ORIGINS": "https://darbybandscores.org",
+    // the app's own number at Google. Not a secret: it is in the app too
+    "GOOGLE_CLIENT_ID": "415613880947-j5kevutqhu88ujobbrfn6fhc1lsactka.apps.googleusercontent.com",
     // the most everybody together may ever spend, in dollars. "0" = nothing is ever sent to Claude that costs money
     "SPEND_USD": "4",
     // the most one director may spend, and what one app token stands for. Both are guesses until the first real test

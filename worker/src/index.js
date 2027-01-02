@@ -2,11 +2,13 @@
    GET  /hello    what this director may do and how much is used. Costs nothing.
    POST /count    how big the show is (Claude's free counter). Costs nothing.
    POST /ask      {kind: look | think | next | story, rid, ...}: one question to Claude. The answer comes as lines of JSON: {"p":n} while it works, then {"ok":...} or {"err":...}
+   GET  /drive, POST /drive/code, /drive/pass    the lasting Google Drive pass (drive.js). Costs nothing. Open to every director, not only the ones in DIRECTORS.
    Every paid answer is kept a day under its rid, so a dropped connection never pays twice. */
 import { DurableObject } from 'cloudflare:workers';
 import Anthropic from '@anthropic-ai/sdk';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { KINDS, build, MAX } from './words.js';
+import { drive } from './drive.js';
 
 const JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
 // dollars for a million: in, out, read again, kept for reading again
@@ -19,7 +21,7 @@ async function who(req, env) {
   let p; try { ({ payload: p } = await jwtVerify(t, env.TEST_KEY ? new TextEncoder().encode(env.TEST_KEY) : JWKS, { audience: env.PROJECT, issuer: 'https://securetoken.google.com/' + env.PROJECT })); }
   catch (e) { throw no(401, 'Your sign-in has run out. Sign in again.', 'signin'); }
   const email = String(p.email || '').toLowerCase(), list = String(env.DIRECTORS || '').toLowerCase().split(/[\s,;]+/).filter(Boolean);
-  return { uid: p.sub, ok: !!p.sub && p.email_verified === true && list.includes(email) };
+  return { uid: p.sub, google: !!p.sub && p.email_verified === true && (p.firebase || {}).sign_in_provider === 'google.com', ok: !!p.sub && p.email_verified === true && list.includes(email) };
 }
 
 export default {
@@ -28,11 +30,11 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...H, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST', 'access-control-max-age': '86400' } });
     try {
       if (!fine) throw no(403, 'Only Field Commander can use this.', 'origin');
-      const path = new URL(req.url).pathname; if (!['/hello', '/count', '/ask'].includes(path)) throw no(404, 'Nothing here.', 'path');
-      const me = await who(req, env); if (!me.ok && path !== '/hello') throw no(403, 'The analysis with tokens isn’t open for this account yet.', 'closed');
-      if (+(req.headers.get('content-length') || 0) > MAX.body) throw no(413, 'That is too much at once.', 'big');
+      const path = new URL(req.url).pathname; const dr = path === '/drive' || path === '/drive/code' || path === '/drive/pass'; if (!dr && !['/hello', '/count', '/ask'].includes(path)) throw no(404, 'Nothing here.', 'path');
+      const me = await who(req, env); if (dr) { if (!me.google) throw no(403, 'Sign in with Google first.', 'signin'); if (path !== '/drive' && req.method !== 'POST') throw no(405, 'Nothing here.', 'path'); } else if (!me.ok && path !== '/hello') throw no(403, 'The analysis with tokens isn’t open for this account yet.', 'closed');
+      if (+(req.headers.get('content-length') || 0) > (dr ? 5000 : MAX.body)) throw no(413, 'That is too much at once.', 'big');
       // the director's own desk does the work: it may think longer than this page may, and it goes on if the phone goes to sleep
-      const r = await env.DESK.get(env.DESK.idFromName('uid:' + me.uid)).fetch(new Request('https://desk' + path + (me.ok ? '?open=1' : ''), { method: req.method, body: req.body, headers: { 'content-type': 'application/json' } }));
+      const r = await env.DESK.get(env.DESK.idFromName('uid:' + me.uid)).fetch(new Request('https://desk' + path + (me.ok ? '?open=1' : ''), { method: req.method, body: req.body, headers: { 'content-type': 'application/json', 'x-from': o } }));
       const h = new Headers(r.headers); for (const k in H) h.set(k, H[k]); return new Response(r.body, { status: r.status, headers: h });
     } catch (e) { if (!e.status) console.error(e); return Response.json({ err: e.status ? e.message : 'The server had a problem.', code: e.code || 'server' }, { status: e.status || 500, headers: H }); }
   },
@@ -54,6 +56,7 @@ export class Desk extends DurableObject {
     const u = new URL(req.url);
     try {
       if (u.pathname === '/hello') { const open = u.searchParams.has('open'), all = this.env.DESK.get(this.env.DESK.idFromName('all')); return Response.json({ open, key: open && !!this.env.ANTHROPIC_API_KEY, pay: open && money(this.env.SPEND_USD, 0) > 0 && (await all.total()) < money(this.env.SPEND_USD, 0), ...(open ? this.state() : {}) }); }
+      if (u.pathname.startsWith('/drive')) return Response.json(await drive(this.s, this.env, u.pathname, req.method === 'POST' ? await req.json().catch(() => ({})) : null, req.headers.get('x-from')));
       if (!this.env.ANTHROPIC_API_KEY) throw no(503, 'The analysis isn’t ready yet: its key isn’t in.', 'nokey');
       const b = await req.json().catch(() => { throw no(400, 'That question didn’t make sense.', 'bad'); });
       if (!Object.hasOwn(KINDS, b.kind)) throw no(400, 'That question didn’t make sense.', 'bad');
