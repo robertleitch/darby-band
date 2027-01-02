@@ -1,7 +1,8 @@
 name: Release check
 # Every update to the app is checked before it can go live: the clicks and the music in every meter, the drill and the count (tools/meter-check.js),
 # one place on every screen, slow-downs, and everyone where the drill puts them (tools/place-check.js),
-# and the songs from Other Music (tools/songs-check.js).
+# the songs from Other Music (tools/songs-check.js),
+# and everything with no service, a weak signal, and an update that is cut off (tools/offline-check.js).
 # On a pull request it only reports. On main the site goes live from here, and only when every check passed. Otherwise the version before stays up.
 # That needs Settings > Pages > Source: GitHub Actions. With "Deploy from a branch" GitHub puts main live by itself and doesn't wait for this.
 on:
@@ -26,6 +27,7 @@ jobs:
         include:
           - { name: 'One place, slow-downs and people', run: 'tools/place-check.js' }
           - { name: 'Other Music', run: 'tools/songs-check.js' }
+          - { name: 'No service', run: 'tools/offline-check.js' }
           - { name: 'Clicks and music 1 of 4', run: 'tools/meter-check.js 1of4' }
           - { name: 'Clicks and music 2 of 4', run: 'tools/meter-check.js 2of4' }
           - { name: 'Clicks and music 3 of 4', run: 'tools/meter-check.js 3of4' }
